@@ -1,6 +1,6 @@
 // pounfy service worker: /yakin sayfası internet yokken de açılsın diye
 // o sayfayı ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
-const CACHE = "pervay-v1";
+const CACHE = "pervay-v2"; // değişince eski önbellek silinir
 const OFFLINE_PAGE = "/yakin";
 const STATIC = [
   "/logo.svg",
@@ -10,6 +10,8 @@ const STATIC = [
   "/apple-touch-icon.png",
 ];
 const FILE_RE = /\.(?:js|mjs|css|svg|png|ico|woff2?)$/;
+
+const hashed = (path) => path.startsWith("/assets/");
 
 function sameOrigin(url) {
   return new URL(url, self.location.origin).origin === self.location.origin;
@@ -39,7 +41,9 @@ async function refresh() {
     if (seen.has(path)) continue;
     seen.add(path);
     try {
-      let r = await cache.match(path);
+      // Adı içeriğe göre değişen derleme dosyaları (/assets/) hiç değişmez; önbellekteyse yeniden
+      // indirilmez. Logo, simgeler gibi sabit adlı dosyalar ise her seferinde tazelenir.
+      let r = hashed(path) ? await cache.match(path) : undefined;
       if (!r) {
         r = await fetch(path);
         if (!r.ok) continue;
@@ -108,21 +112,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Derlenmiş dosyalar ve yazı tipleri: önce önbellek, yoksa ağdan alıp sakla.
-  const isFile = sameOrigin(req.url) && FILE_RE.test(url.pathname);
-  const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  if (!isFile && !isFont) return;
+  if (!sameOrigin(req.url) || !FILE_RE.test(url.pathname)) return;
+  const key = url.pathname;
+  const save = (res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(key, copy));
+    }
+    return res;
+  };
+
+  // Derleme dosyaları: önce önbellek (adları içerikle değiştiği için hep günceldir).
+  if (hashed(key)) {
+    event.respondWith(caches.match(key).then((hit) => hit || fetch(req).then(save)));
+    return;
+  }
+  // Logo, simgeler, manifest: önce ağ (güncel olan gelsin), ağ yoksa önbellek.
   event.respondWith(
-    caches.match(isFile ? url.pathname : req).then(
-      (hit) =>
-        hit ||
-        fetch(req).then((res) => {
-          if (res.ok || res.type === "opaque") {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(isFile ? url.pathname : req, copy));
-          }
-          return res;
-        }),
-    ),
+    fetch(req)
+      .then(save)
+      .catch(() => caches.match(key).then((hit) => hit || Response.error())),
   );
 });
+
