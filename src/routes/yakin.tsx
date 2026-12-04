@@ -10,6 +10,7 @@ import {
   createInvite,
   newPeer,
   parseWire,
+  signalLink,
   unpackSignal,
   type Signal,
   type Wire,
@@ -18,8 +19,11 @@ import {
 export const Route = createFileRoute("/yakin")({
   head: () => ({
     meta: [
-      { title: "yakın sohbet — pervay" },
-      { name: "description", content: "İnternet olmadan, yakındaki biriyle doğrudan konuş." },
+      { title: "sunucusuz konuş — pervay" },
+      {
+        name: "description",
+        content: "Yan yanaysanız mesajlar sunucuya uğramadan doğrudan telefondan telefona gider.",
+      },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -30,7 +34,7 @@ type Step =
   | { s: "basla" }
   | { s: "hazirlaniyor" }
   | { s: "davet"; code: string } // A: kendi kodunu gösterir, sonra cevabı okutur
-  | { s: "okut" } // B: davet kodunu okutur
+  | { s: "okut" } // B: davet kodunu site içinden okutur
   | { s: "cevap"; code: string } // B: cevap kodunu gösterir
   | { s: "baglaniyor" }
   | { s: "sohbet" }
@@ -38,8 +42,21 @@ type Step =
 
 type Msg = { id: number; mine: boolean; name: string; body: string; at: number };
 
+const CHANNEL = "pervay-yakin";
+
 const timeFmt = (at: number) =>
   new Date(at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+async function openCamera() {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false,
+    });
+  } catch {
+    return null;
+  }
+}
 
 function Nearby() {
   const [name, setName] = useState("");
@@ -48,10 +65,19 @@ function Nearby() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [scanKey, setScanKey] = useState(0);
+  // Bağlantıyla gelen davet (B) ya da başka sekmeye iletilen cevap kodu
+  const [incoming, setIncoming] = useState<Signal | null>(null);
+  const [handoff, setHandoff] = useState<"bekliyor" | "iletildi" | "iletilemedi" | null>(null);
   const pc = useRef<RTCPeerConnection | null>(null);
   const dc = useRef<RTCDataChannel | null>(null);
+  const camera = useRef<MediaStream | null>(null);
   const nextId = useRef(1);
   const me = cleanName(name);
+
+  const stopCamera = useCallback(() => {
+    camera.current?.getTracks().forEach((t) => t.stop());
+    camera.current = null;
+  }, []);
 
   const stop = useCallback(() => {
     if (dc.current) dc.current.onclose = null;
@@ -63,12 +89,42 @@ function Nearby() {
   }, []);
 
   useEffect(() => {
-    window.addEventListener("pagehide", stop);
-    return () => {
-      window.removeEventListener("pagehide", stop);
+    const bye = () => {
       stop();
+      stopCamera();
     };
-  }, [stop]);
+    window.addEventListener("pagehide", bye);
+    return () => {
+      window.removeEventListener("pagehide", bye);
+      bye();
+    };
+  }, [stop, stopCamera]);
+
+  // Sayfa bir QR bağlantısıyla açıldıysa kodu adresten al ve adresten sil.
+  useEffect(() => {
+    const sig = window.location.hash.length > 1 ? unpackSignal(window.location.hash) : null;
+    if (!sig) return;
+    history.replaceState(null, "", window.location.pathname);
+    if (sig.kind === "o") {
+      setIncoming(sig);
+      return;
+    }
+    // Cevap kodu yeni bir sekmede açıldı: davet eden sekmeye ilet.
+    setHandoff("bekliyor");
+    const ch = new BroadcastChannel(CHANNEL);
+    const timer = setTimeout(() => setHandoff("iletilemedi"), 1200);
+    ch.onmessage = (e) => {
+      if (e.data?.t === "alindi") {
+        clearTimeout(timer);
+        setHandoff("iletildi");
+      }
+    };
+    ch.postMessage({ t: "cevap", sig });
+    return () => {
+      clearTimeout(timer);
+      ch.close();
+    };
+  }, []);
 
   const send = useCallback((w: Wire) => {
     if (dc.current?.readyState === "open") dc.current.send(JSON.stringify(w));
@@ -79,6 +135,7 @@ function Nearby() {
       dc.current = ch;
       ch.onopen = () => {
         send({ t: "ad", name: me });
+        stopCamera();
         setStep({ s: "sohbet" });
       };
       ch.onclose = () => setStep({ s: "koptu", why: "Bağlantı kapandı." });
@@ -93,7 +150,7 @@ function Nearby() {
           ]);
       };
     },
-    [me, send],
+    [me, send, stopCamera],
   );
 
   const makePeer = useCallback(() => {
@@ -103,47 +160,69 @@ function Nearby() {
     setError(null);
     const p = newPeer();
     p.onconnectionstatechange = () => {
-      if (p.connectionState === "failed")
+      if (p.connectionState === "failed") {
+        stopCamera();
         setStep({
           s: "koptu",
           why: "Bağlantı kurulamadı. İkiniz aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?",
         });
+      }
     };
     pc.current = p;
     return p;
-  }, [stop]);
+  }, [stop, stopCamera]);
 
-  // A: davet et
+  // A: davet et. Kamera önce açılır: hem cevabı okutmak için lazım, hem de açıkken
+  // tarayıcı yerel adresi gizlemez, bu da bağlantının kurulmasını kolaylaştırır.
   const invite = async () => {
     setStep({ s: "hazirlaniyor" });
+    camera.current = await openCamera();
     try {
       const p = makePeer();
       wireChannel(p.createDataChannel("pervay", { ordered: true }));
       setStep({ s: "davet", code: await createInvite(p) });
     } catch {
+      stopCamera();
       setStep({ s: "basla" });
       setError("Bu tarayıcı doğrudan bağlantıyı desteklemiyor.");
     }
   };
 
-  // A: cevabı okuttu
-  const onAnswer = async (sig: Signal) => {
-    if (!pc.current) return;
+  // A: cevabı okuttu (bu sayfadaki kamerayla ya da başka sekmeden iletildi)
+  const onAnswer = useCallback(async (sig: Signal) => {
+    const p = pc.current;
+    if (!p || p.signalingState !== "have-local-offer") return;
     try {
-      await acceptAnswer(pc.current, sig);
+      await acceptAnswer(p, sig);
+      camera.current?.getTracks().forEach((t) => t.stop());
+      camera.current = null;
       setStep({ s: "baglaniyor" });
     } catch {
       setError("Kod okunamadı ya da süresi geçti. Tekrar okut ya da baştan başlayın.");
       setScanKey((k) => k + 1);
     }
-  };
+  }, []);
 
-  // B: daveti okuttu
+  // A beklerken: cevap kodu aynı telefonda başka sekmede açılırsa onu buraya al.
+  useEffect(() => {
+    if (step.s !== "davet") return;
+    const ch = new BroadcastChannel(CHANNEL);
+    ch.onmessage = (e) => {
+      const sig = e.data?.t === "cevap" && e.data.sig ? (e.data.sig as Signal) : null;
+      if (sig?.kind !== "a") return;
+      ch.postMessage({ t: "alindi" });
+      void onAnswer(sig);
+    };
+    return () => ch.close();
+  }, [step.s, onAnswer]);
+
+  // B: daveti aldı
   const onInvite = async (sig: Signal) => {
     try {
       const p = makePeer();
       p.ondatachannel = (e) => wireChannel(e.channel);
       setStep({ s: "cevap", code: await answerInvite(p, sig) });
+      setIncoming(null);
     } catch {
       setError("Kod okunamadı. Arkadaşından yeni bir kod oluşturmasını iste.");
       setScanKey((k) => k + 1);
@@ -152,7 +231,9 @@ function Nearby() {
 
   const reset = () => {
     stop();
+    stopCamera();
     setError(null);
+    setIncoming(null);
     setStep({ s: "basla" });
   };
 
@@ -175,17 +256,34 @@ function Nearby() {
       />
     );
 
+  if (handoff)
+    return (
+      <section className="pt-4 max-sm:pt-0">
+        <h1 className="mb-2.5 text-[32px] leading-[1.15] font-semibold tracking-tight">
+          {handoff === "iletildi" ? "Kod iletildi" : "Sunucusuz konuş"}
+        </h1>
+        <p className="pv-muted text-lg">
+          {handoff === "bekliyor" && "kod iletiliyor…"}
+          {handoff === "iletildi" &&
+            "Davet ettiğin sekmeye geri dön, bağlantı orada kuruluyor. Bu sekmeyi kapatabilirsin."}
+          {handoff === "iletilemedi" &&
+            "Bu, arkadaşının cevap kodu. Onu, davet ettiğin sayfadaki kamerayla okutman gerekiyor. O sayfaya dönüp kodu orada okut."}
+        </p>
+      </section>
+    );
+
   return (
     <section className="pt-4 max-sm:pt-0">
       <Link to="/" className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
         <ArrowLeft size={15} aria-hidden="true" /> gizli oda
       </Link>
       <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
-        Yakın sohbet
+        Sunucusuz konuş
       </h1>
       <p className="pv-muted mb-8 text-lg">
-        İnternet gerekmez. İkiniz aynı Wi-Fi'da olun ya da biriniz telefonundan hotspot açsın.
-        Mesajlar doğrudan cihazdan cihaza gider, hiçbir yere kaydedilmez.
+        Yan yanaysanız mesajlar hiçbir sunucuya uğramadan doğrudan telefondan telefona gider. İkiniz
+        aynı Wi-Fi'da olun ya da biriniz hotspot açsın; internet olması gerekmez. Hiçbir yere
+        kaydedilmez.
       </p>
 
       {error && (
@@ -196,6 +294,11 @@ function Nearby() {
 
       {step.s === "basla" && (
         <div className="flex max-w-[480px] flex-col gap-1.5">
+          {incoming && (
+            <p className="mb-4 rounded-[10px] border border-[#E2E2E2] px-4 py-3">
+              Bir davet aldın. Mahlasını yaz ve katıl.
+            </p>
+          )}
           <label htmlFor="mahlas" className="text-sm font-medium">
             mahlas
           </label>
@@ -209,30 +312,52 @@ function Nearby() {
             onChange={(e) => setName(e.target.value)}
           />
           <p className="pv-muted text-[13px]">Zorunlu, 2–24 karakter.</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-            <button className="pv-btn h-[50px]" disabled={!validName(name)} onClick={invite}>
-              <QrCode size={16} aria-hidden="true" /> davet et
-            </button>
+          {incoming ? (
             <button
-              className="pv-btn-secondary h-[50px]"
+              className="pv-btn mt-4 h-[50px]"
               disabled={!validName(name)}
               onClick={() => {
-                setError(null);
-                setStep({ s: "okut" });
+                setStep({ s: "hazirlaniyor" });
+                void onInvite(incoming);
               }}
             >
-              <ScanLine size={16} aria-hidden="true" /> davete katıl
+              <ScanLine size={16} aria-hidden="true" /> katıl
             </button>
-          </div>
-          <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
-            <li>Biriniz "davet et"e basar, ekranında bir kod çıkar.</li>
-            <li>Diğeri "davete katıl"a basıp o kodu kamerayla okutur, onda da bir kod çıkar.</li>
-            <li>İlk kişi bu ikinci kodu okutur. Bağlantı kurulur.</li>
-          </ol>
-          <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
-            <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Bu sayfayı bir kez internetle açtıysan sonra internetsiz de açılır.
-          </p>
+          ) : (
+            <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+              <button className="pv-btn h-[50px]" disabled={!validName(name)} onClick={invite}>
+                <QrCode size={16} aria-hidden="true" /> davet et
+              </button>
+              <button
+                className="pv-btn-secondary h-[50px]"
+                disabled={!validName(name)}
+                onClick={() => {
+                  setError(null);
+                  setStep({ s: "okut" });
+                }}
+              >
+                <ScanLine size={16} aria-hidden="true" /> davete katıl
+              </button>
+            </div>
+          )}
+          {!incoming && (
+            <>
+              <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
+                <li>Biriniz "davet et"e basar, ekranında bir QR çıkar.</li>
+                <li>
+                  Diğeri bu QR'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar. Onun
+                  ekranında da bir QR çıkar.
+                </li>
+                <li>
+                  İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.
+                </li>
+              </ol>
+              <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
+                <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -241,13 +366,15 @@ function Nearby() {
       {step.s === "davet" && (
         <div className="flex flex-col gap-8">
           <CodeCard
-            title="1. Arkadaşın bu kodu okutsun"
-            hint={`"davete katıl"a basıp kamerasını bu koda tutsun.`}
+            title="1. Arkadaşın bu QR'ı okutsun"
+            hint="Telefonunun kamerasını tutması yeter, site açılır."
             code={step.code}
           />
           <div>
-            <h2 className="mb-1 text-base font-semibold">2. Onun ekranında çıkan kodu sen okut</h2>
-            <Scanner key={scanKey} expect="a" onCode={onAnswer} />
+            <h2 className="mb-1 text-base font-semibold">
+              2. Onun ekranında çıkan QR'ı buradan okut
+            </h2>
+            <Scanner key={scanKey} expect="a" stream={camera.current} onCode={onAnswer} />
           </div>
           <button className="pv-btn-secondary self-start" onClick={reset}>
             vazgeç
@@ -258,7 +385,7 @@ function Nearby() {
       {step.s === "okut" && (
         <div className="flex flex-col gap-6">
           <div>
-            <h2 className="mb-1 text-base font-semibold">Arkadaşının ekranındaki kodu okut</h2>
+            <h2 className="mb-1 text-base font-semibold">Arkadaşının ekranındaki QR'ı okut</h2>
             <Scanner key={scanKey} expect="o" onCode={onInvite} />
           </div>
           <button className="pv-btn-secondary self-start" onClick={reset}>
@@ -270,8 +397,8 @@ function Nearby() {
       {step.s === "cevap" && (
         <div className="flex flex-col gap-6">
           <CodeCard
-            title="Şimdi arkadaşın bu kodu okutsun"
-            hint="Okuttuğu anda bağlanacaksınız."
+            title="Şimdi arkadaşın bu QR'ı okutsun"
+            hint="Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız."
             code={step.code}
           />
           <p className="pv-muted text-sm">bağlantı bekleniyor…</p>
@@ -299,8 +426,11 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
   const [src, setSrc] = useState("");
   const [copied, setCopied] = useState(false);
   const [showText, setShowText] = useState(false);
+  const [link, setLink] = useState(code);
   useEffect(() => {
-    QRCode.toDataURL(code, { errorCorrectionLevel: "L", margin: 2, width: 640 })
+    const l = signalLink(code);
+    setLink(l);
+    QRCode.toDataURL(l, { errorCorrectionLevel: "L", margin: 2, width: 640 })
       .then(setSrc)
       .catch(() => setSrc(""));
   }, [code]);
@@ -322,7 +452,7 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
           className="pv-btn-secondary"
           onClick={async () => {
             try {
-              await navigator.clipboard.writeText(code);
+              await navigator.clipboard.writeText(link);
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             } catch {
@@ -330,7 +460,7 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
             }
           }}
         >
-          <Copy size={16} aria-hidden="true" /> {copied ? "kopyalandı" : "kodu kopyala"}
+          <Copy size={16} aria-hidden="true" /> {copied ? "kopyalandı" : "bağlantıyı kopyala"}
         </button>
         <button className="pv-btn-secondary" onClick={() => setShowText((v) => !v)}>
           {showText ? "metni gizle" : "metin olarak göster"}
@@ -339,7 +469,7 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
       {showText && (
         <textarea
           readOnly
-          value={code}
+          value={link}
           aria-label="Bağlantı kodu"
           className="pv-input mt-3 h-24 w-full max-w-[480px] py-2 font-mono text-xs"
           onFocus={(e) => e.currentTarget.select()}
@@ -352,15 +482,18 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
 function Scanner({
   expect,
   onCode,
+  stream: given,
 }: {
   expect: Signal["kind"];
   onCode: (sig: Signal) => void | Promise<void>;
+  stream?: MediaStream | null;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const [camera, setCamera] = useState<"kapali" | "acik" | "yok">("kapali");
+  const [camera, setCamera] = useState<"kapali" | "acik" | "yok">(given ? "acik" : "kapali");
   const [paste, setPaste] = useState("");
   const [wrong, setWrong] = useState<string | null>(null);
-  const stream = useRef<MediaStream | null>(null);
+  const stream = useRef<MediaStream | null>(given ?? null);
+  const owned = useRef(!given);
   const done = useRef(false);
   const [read, setRead] = useState(false);
 
@@ -437,7 +570,8 @@ function Scanner({
 
   useEffect(
     () => () => {
-      stream.current?.getTracks().forEach((t) => t.stop());
+      // Dışarıdan verilen kamerayı sahibi kapatır; kendi açtığını burada kapat.
+      if (owned.current) stream.current?.getTracks().forEach((t) => t.stop());
       stream.current = null;
     },
     [],

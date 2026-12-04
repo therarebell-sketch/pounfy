@@ -14,12 +14,18 @@ export type Signal = {
 
 const PREFIX = "pv1";
 
+const SEP = "~";
+
 function hexToB64(hex: string) {
   const bytes = hex.split(":").map((h) => parseInt(h, 16));
-  return btoa(String.fromCharCode(...bytes));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
-function b64ToHex(b64: string) {
+function b64ToHex(b64url: string) {
+  const b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
   return Array.from(atob(b64), (c) => c.charCodeAt(0).toString(16).padStart(2, "0"))
     .join(":")
     .toUpperCase();
@@ -42,11 +48,26 @@ export function packSignal(sdp: string, kind: Signal["kind"]): string {
     if (!candidates.includes(c)) candidates.push(c);
   }
   if (!ufrag || !pwd || !fp) throw new Error("sdp_eksik");
-  return [PREFIX, kind, setup, mid, ufrag, pwd, hexToB64(fp), candidates.join(",")].join("|");
+  return [PREFIX, kind, setup, mid, ufrag, pwd, hexToB64(fp), candidates.join(",")].join(SEP);
 }
 
-export function unpackSignal(code: string): Signal | null {
-  const parts = code.trim().split("|");
+/** Kodu, telefon kamerasıyla okutulunca siteyi açan bir bağlantıya çevirir.
+ *  Kod # işaretinden sonra durur; bu kısım tarayıcıdan sunucuya hiç gönderilmez. */
+export function signalLink(code: string) {
+  return `${window.location.origin}/yakin#${code}`;
+}
+
+/** Ham kodu ya da bağlantıyı (QR'dan, yapıştırmadan) çözer. */
+export function unpackSignal(input: string): Signal | null {
+  let code = input.trim();
+  const hash = code.indexOf("#");
+  if (hash >= 0) code = code.slice(hash + 1);
+  try {
+    code = decodeURIComponent(code);
+  } catch {
+    return null;
+  }
+  const parts = code.split(SEP);
   if (parts.length !== 8 || parts[0] !== PREFIX) return null;
   const [, kind, setup, mid, ufrag, pwd, fp, cands] = parts;
   if (kind !== "o" && kind !== "a") return null;

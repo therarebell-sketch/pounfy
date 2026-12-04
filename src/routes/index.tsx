@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, KeyRound, Share2, Shuffle, Trash2, WifiOff } from "lucide-react";
+import { ArrowRight, KeyRound, Radio, Share2, Shuffle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   randomRoomCode,
@@ -121,11 +121,11 @@ function Index() {
         to="/yakin"
         className="mt-10 flex max-w-[480px] items-center gap-3 rounded-[14px] border border-[#E2E2E2] px-5 py-4 no-underline hover:bg-[#FAFAFA]"
       >
-        <WifiOff size={20} className="shrink-0" aria-hidden="true" />
+        <Radio size={20} className="shrink-0" aria-hidden="true" />
         <span className="flex-1">
-          <span className="block font-medium">İnternet yok mu?</span>
+          <span className="block font-medium">Sunucusuz konuş</span>
           <span className="pv-muted block text-sm">
-            Aynı Wi-Fi ya da hotspot'taki biriyle doğrudan konuş.
+            Yan yanaysanız mesajlar doğrudan telefondan telefona gitsin. İnternet gerekmez.
           </span>
         </span>
         <ArrowRight size={16} aria-hidden="true" />
