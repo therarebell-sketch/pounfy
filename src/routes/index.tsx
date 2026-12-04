@@ -1,23 +1,35 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { postsQuery } from "@/lib/posts";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Pervay" },
+      { name: "description", content: "A simple blog where anyone can write about anything." },
+      { property: "og:title", content: "Pervay" },
+      { property: "og:description", content: "A simple blog where anyone can write about anything." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery),
   component: Index,
+  errorComponent: () => <p>Could not load posts.</p>,
+  notFoundComponent: () => <p>Not found.</p>,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const { data } = useSuspenseQuery(postsQuery);
+  if (data.length === 0) return <p>No posts yet. <Link to="/new" className="underline">Write the first one.</Link></p>;
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <ul className="space-y-4">
+      {data.map((p) => (
+        <li key={p.id}>
+          <Link to="/posts/$id" params={{ id: p.id }} className="text-lg underline">{p.title}</Link>
+          <p className="text-sm text-muted-foreground">by {p.author_name} · {new Date(p.created_at).toLocaleDateString()}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
