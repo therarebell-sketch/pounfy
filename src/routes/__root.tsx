@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { BookOpen, Lock } from "lucide-react";
@@ -99,9 +100,32 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 const tabs = [
-  { to: "/", label: "oda", Icon: Lock, exact: true },
-  { to: "/konular", label: "konular", Icon: BookOpen, exact: false },
+  { to: "/", label: "oda", Icon: Lock, match: (p: string) => p === "/" || p.startsWith("/oda/") },
+  { to: "/konular", label: "konular", Icon: BookOpen, match: (p: string) => p.startsWith("/konu") },
 ] as const;
+
+function NavTabs({ bottom }: { bottom?: boolean }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const base = bottom ? "pv-bottom-tab" : "pv-tab";
+  return (
+    <>
+      {tabs.map(({ to, label, Icon, match }) => {
+        const active = match(path);
+        return (
+          <Link
+            key={to}
+            to={to}
+            className={active ? `${base} is-active` : base}
+            aria-current={active ? "page" : undefined}
+          >
+            <Icon size={bottom ? 22 : 16} strokeWidth={2} aria-hidden="true" />
+            {label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -122,18 +146,7 @@ function Shell({ children }: { children: ReactNode }) {
             </span>
           </div>
           <nav aria-label="Ana menü" className="pv-tabs max-sm:hidden">
-            {tabs.map(({ to, label, Icon, exact }) => (
-              <Link
-                key={to}
-                to={to}
-                activeOptions={{ exact }}
-                className="pv-tab"
-                activeProps={{ className: "pv-tab is-active", "aria-current": "page" }}
-              >
-                <Icon size={16} strokeWidth={2} aria-hidden="true" />
-                {label}
-              </Link>
-            ))}
+            <NavTabs />
           </nav>
         </div>
       </header>
@@ -142,18 +155,7 @@ function Shell({ children }: { children: ReactNode }) {
         hesap yok · kayıt yok · iz yok
       </footer>
       <nav aria-label="Ana menü" className="pv-bottom-nav sm:hidden">
-        {tabs.map(({ to, label, Icon, exact }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={{ exact }}
-            className="pv-bottom-tab"
-            activeProps={{ className: "pv-bottom-tab is-active", "aria-current": "page" }}
-          >
-            <Icon size={22} strokeWidth={2} aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
+        <NavTabs bottom />
       </nav>
     </>
   );
