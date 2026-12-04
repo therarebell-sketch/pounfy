@@ -138,7 +138,7 @@ function Shell({ children }: { children: ReactNode }) {
               className="flex items-center gap-2 no-underline"
               aria-label="pervay ana sayfa"
             >
-              <img src="/logo.svg" alt="" width={17} height={32} className="h-8 w-auto" />
+              <img src="/logo.svg" alt="" width={18} height={32} className="h-8 w-auto" />
               <span className="text-lg font-semibold tracking-tight">pervay</span>
             </Link>
             <span className="pv-muted text-[13px]">
