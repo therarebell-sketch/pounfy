@@ -1,5 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, KeyRound, Share2, Shuffle, Trash2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, KeyRound, Share2, Shuffle, Trash2, WifiOff } from "lucide-react";
 import { useState } from "react";
 import {
   randomRoomCode,
@@ -116,6 +116,20 @@ function Index() {
         </button>
         <p className="pv-muted mt-1 text-[13px]">Bu kodla oda yoksa yenisi açılır.</p>
       </form>
+
+      <Link
+        to="/yakin"
+        className="mt-10 flex max-w-[480px] items-center gap-3 rounded-[14px] border border-[#E2E2E2] px-5 py-4 no-underline hover:bg-[#FAFAFA]"
+      >
+        <WifiOff size={20} className="shrink-0" aria-hidden="true" />
+        <span className="flex-1">
+          <span className="block font-medium">İnternet yok mu?</span>
+          <span className="pv-muted block text-sm">
+            Aynı Wi-Fi ya da hotspot'taki biriyle doğrudan konuş.
+          </span>
+        </span>
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
 
       <ul className="pv-muted mt-14 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-5 border-t border-[#EDEDED] pt-6 text-sm">
         <li className="flex items-start gap-2.5">
