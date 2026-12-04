@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      opinions: {
+        Row: {
+          author_name: string | null
+          body: string
+          created_at: string
+          id: string
+          topic_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          topic_id: string
+        }
+        Update: {
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opinions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           author_name: string
@@ -39,12 +72,208 @@ export type Database = {
         }
         Relationships: []
       }
+      room_members: {
+        Row: {
+          last_seen: string
+          member_id: string
+          name: string
+          room_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_seen?: string
+          member_id: string
+          name: string
+          room_code: string
+        }
+        Update: {
+          last_seen?: string
+          member_id?: string
+          name?: string
+          room_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_members_room_code_fkey"
+            columns: ["room_code"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      room_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: number
+          member_id: string
+          name: string
+          room_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: never
+          member_id: string
+          name: string
+          room_code: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: never
+          member_id?: string
+          name?: string
+          room_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_messages_room_code_fkey"
+            columns: ["room_code"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      rooms: {
+        Row: {
+          code: string
+          created_at: string
+          failed_attempts: number
+          locked_until: string | null
+          password_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          password_hash: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          password_hash?: string
+        }
+        Relationships: []
+      }
+      topic_revisions: {
+        Row: {
+          created_at: string
+          definition: string
+          id: number
+          topic_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          definition: string
+          id?: never
+          topic_id: string
+        }
+        Update: {
+          created_at?: string
+          definition?: string
+          id?: never
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_revisions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          created_at: string
+          definition: string
+          edit_count: number
+          id: string
+          slug: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          definition?: string
+          edit_count?: number
+          id?: string
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          definition?: string
+          edit_count?: number
+          id?: string
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_topic: {
+        Args: { p_definition?: string; p_title: string }
+        Returns: string
+      }
+      pervay_slug: { Args: { p_title: string }; Returns: string }
+      room_check: {
+        Args: { p_code: string; p_password: string }
+        Returns: string
+      }
+      room_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined }
+      room_join: {
+        Args: {
+          p_code: string
+          p_member: string
+          p_name: string
+          p_password: string
+        }
+        Returns: boolean
+      }
+      room_leave: {
+        Args: { p_code: string; p_member: string; p_password: string }
+        Returns: undefined
+      }
+      room_poll: {
+        Args: {
+          p_after?: number
+          p_code: string
+          p_member: string
+          p_password: string
+        }
+        Returns: Json
+      }
+      room_send: {
+        Args: {
+          p_body: string
+          p_code: string
+          p_member: string
+          p_password: string
+        }
+        Returns: string
+      }
+      update_definition: {
+        Args: { p_definition: string; p_topic_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
