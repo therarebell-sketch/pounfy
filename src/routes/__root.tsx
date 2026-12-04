@@ -110,9 +110,6 @@ function Shell({ children }: { children: ReactNode }) {
             >
               <img src="/logo.svg" alt="pervay" width={16} height={28} className="h-7 w-auto" />
             </Link>
-            <span className="pv-muted text-[13px]">
-              bilerek basit yapıldı, yoksa nasıl site yapıldığını biliyorum
-            </span>
           </div>
         </div>
       </header>
