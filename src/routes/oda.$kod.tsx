@@ -163,6 +163,9 @@ function JoinForm({
           type="password"
           autoFocus
           autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
           className="pv-input"
           placeholder={t("parola")}
           maxLength={128}
@@ -175,6 +178,9 @@ function JoinForm({
         <input
           id="oda-mahlas"
           autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
           className="pv-input"
           placeholder={t("mahlas (odada görünecek adın)")}
           maxLength={24}
@@ -652,6 +658,9 @@ function Room({
             className="pv-input min-w-0 flex-1"
             placeholder={t("mesaj yaz")}
             autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
             maxLength={2000}
             value={text}
             onChange={(e) => {

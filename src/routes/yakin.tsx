@@ -580,6 +580,9 @@ function Nearby() {
                 className="pv-input"
                 placeholder={t("karşı tarafın göreceği adın")}
                 autoComplete="off"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
                 maxLength={24}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -1282,6 +1285,9 @@ function Chat({
             className="pv-input min-w-0 flex-1"
             placeholder={t("mesaj yaz")}
             autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
             maxLength={2000}
             value={text}
             onChange={(e) => setText(e.target.value)}

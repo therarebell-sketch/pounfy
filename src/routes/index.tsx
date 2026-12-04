@@ -70,6 +70,9 @@ function Index() {
             className="pv-input min-w-0 flex-1"
             placeholder={t("ör. mavi-vapur-27")}
             autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
             maxLength={64}
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -96,6 +99,9 @@ function Index() {
           className="pv-input"
           placeholder="••••••"
           autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
           maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -108,6 +114,9 @@ function Index() {
           className="pv-input"
           placeholder={t("odada görünecek adın")}
           autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
           maxLength={24}
           value={name}
           onChange={(e) => setName(e.target.value)}

@@ -76,12 +76,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap",
-      },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
       { rel: "alternate icon", href: "/favicon.ico", type: "image/x-icon" },
@@ -93,11 +87,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Yayındaki sitede sayfa yalnızca kendi kodunu çalıştırır ve yalnızca kendi veritabanıyla konuşur.
+// Lovable önizlemesinde (id-preview--) düzenleyicinin araçları bozulmasın diye uygulanmaz.
+const SUPABASE = String(import.meta.env["VITE_SUPABASE_URL"] ?? "");
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  `connect-src 'self' ${SUPABASE} ${SUPABASE.replace(/^https:/, "wss:")}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+const cspScript = `(function(){if(/^id-preview--|^localhost$|^127\\./.test(location.hostname))return;var m=document.createElement("meta");m.httpEquiv="Content-Security-Policy";m.content=${JSON.stringify(CSP)};document.head.prepend(m);})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="tr" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
+        <script dangerouslySetInnerHTML={{ __html: prefsScript + cspScript }} />
         <HeadContent />
       </head>
       <body>
