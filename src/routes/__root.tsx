@@ -105,11 +105,10 @@ function Shell({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
             <Link
               to="/"
-              className="flex flex-col items-center gap-1 no-underline"
+              className="flex items-center no-underline"
               aria-label="pervay ana sayfa"
             >
-              <img src="/logo.svg" alt="" width={22} height={40} className="h-10 w-auto" />
-              <span className="text-[15px] font-semibold leading-none tracking-tight">pervay</span>
+              <img src="/logo.svg" alt="pervay" width={16} height={28} className="h-7 w-auto" />
             </Link>
             <span className="pv-muted text-[13px]">
               bilerek basit yapıldı, yoksa nasıl site yapıldığını biliyorum
