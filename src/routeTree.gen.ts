@@ -14,6 +14,9 @@ import { Route as KonularRouteImport } from './routes/konular'
 import { Route as YakinRouteImport } from './routes/yakin'
 import { Route as KonuSlugRouteImport } from './routes/konu.$slug'
 import { Route as OdaKodRouteImport } from './routes/oda.$kod'
+import { Route as SirketIndexRouteImport } from './routes/sirket.index'
+import { Route as SirketAlanRouteImport } from './routes/sirket.$alan'
+import { Route as SirketKatilRouteImport } from './routes/sirket.katil'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +43,21 @@ const OdaKodRoute = OdaKodRouteImport.update({
   path: '/oda/$kod',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SirketIndexRoute = SirketIndexRouteImport.update({
+  id: '/sirket/',
+  path: '/sirket/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SirketAlanRoute = SirketAlanRouteImport.update({
+  id: '/sirket/$alan',
+  path: '/sirket/$alan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SirketKatilRoute = SirketKatilRouteImport.update({
+  id: '/sirket/katil',
+  path: '/sirket/katil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +65,9 @@ export interface FileRoutesByFullPath {
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
+  '/sirket/$alan': typeof SirketAlanRoute
+  '/sirket/katil': typeof SirketKatilRoute
+  '/sirket/': typeof SirketIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +75,9 @@ export interface FileRoutesByTo {
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
+  '/sirket/$alan': typeof SirketAlanRoute
+  '/sirket/katil': typeof SirketKatilRoute
+  '/sirket': typeof SirketIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +86,41 @@ export interface FileRoutesById {
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
+  '/sirket/$alan': typeof SirketAlanRoute
+  '/sirket/katil': typeof SirketKatilRoute
+  '/sirket/': typeof SirketIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/konular' | '/yakin' | '/konu/$slug' | '/oda/$kod'
+  fullPaths:
+    | '/'
+    | '/konular'
+    | '/yakin'
+    | '/konu/$slug'
+    | '/oda/$kod'
+    | '/sirket/$alan'
+    | '/sirket/katil'
+    | '/sirket/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/konular' | '/yakin' | '/konu/$slug' | '/oda/$kod'
-  id: '__root__' | '/' | '/konular' | '/yakin' | '/konu/$slug' | '/oda/$kod'
+  to:
+    | '/'
+    | '/konular'
+    | '/yakin'
+    | '/konu/$slug'
+    | '/oda/$kod'
+    | '/sirket/$alan'
+    | '/sirket/katil'
+    | '/sirket'
+  id:
+    | '__root__'
+    | '/'
+    | '/konular'
+    | '/yakin'
+    | '/konu/$slug'
+    | '/oda/$kod'
+    | '/sirket/$alan'
+    | '/sirket/katil'
+    | '/sirket/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +129,9 @@ export interface RootRouteChildren {
   YakinRoute: typeof YakinRoute
   KonuSlugRoute: typeof KonuSlugRoute
   OdaKodRoute: typeof OdaKodRoute
+  SirketAlanRoute: typeof SirketAlanRoute
+  SirketKatilRoute: typeof SirketKatilRoute
+  SirketIndexRoute: typeof SirketIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +171,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OdaKodRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sirket/': {
+      id: '/sirket/'
+      path: '/sirket'
+      fullPath: '/sirket/'
+      preLoaderRoute: typeof SirketIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sirket/$alan': {
+      id: '/sirket/$alan'
+      path: '/sirket/$alan'
+      fullPath: '/sirket/$alan'
+      preLoaderRoute: typeof SirketAlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sirket/katil': {
+      id: '/sirket/katil'
+      path: '/sirket/katil'
+      fullPath: '/sirket/katil'
+      preLoaderRoute: typeof SirketKatilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +201,9 @@ const rootRouteChildren: RootRouteChildren = {
   YakinRoute: YakinRoute,
   KonuSlugRoute: KonuSlugRoute,
   OdaKodRoute: OdaKodRoute,
+  SirketAlanRoute: SirketAlanRoute,
+  SirketKatilRoute: SirketKatilRoute,
+  SirketIndexRoute: SirketIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

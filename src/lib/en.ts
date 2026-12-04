@@ -232,4 +232,98 @@ export const EN: Record<string, string> = {
   "Güvenlik kelimeleri tutmadı; o kişinin bağlantısı kesildi.":
     "The safety words didn't match; that person was disconnected.",
   "Davet kodunun süresi doldu. Yeniden davet et.": "The invite code expired. Invite again.",
+  "Şirket alanı": "Company space",
+  "Şirket içi yazışma. Mesajlar uçtan uca şifreli: anahtarlar çalışanların cihazında durur, sunucu okuyamaz.":
+    "Internal company messaging. End-to-end encrypted: keys stay on employees' devices; the server can't read messages.",
+  "bu cihazdaki alanların": "your spaces on this device",
+  "Alan kurulamadı. Bu tarayıcı gerekli şifrelemeyi desteklemiyor olabilir.":
+    "Couldn't create the space. This browser may not support the required encryption.",
+  "Yeni alan kur": "Create a new space",
+  "şirket ya da ekip adı": "company or team name",
+  adın: "your name",
+  "unvanın (isteğe bağlı)": "your title (optional)",
+  "alanı kur": "create space",
+  "Kuran kişi yönetici olur. Çalışanlar yöneticinin gönderdiği davet bağlantısıyla katılır ve yönetici onaylar.":
+    "The creator becomes the admin. Employees join with an invite link from the admin, and the admin approves them.",
+  "Üyelik bu cihaza bağlıdır. Tarayıcı verisini silersen ya da cihazı kaybedersen yönetici seni yeniden davet eder.":
+    "Membership is tied to this device. If you clear browser data or lose the device, the admin invites you again.",
+  "Sunucu üye adlarını, kanal adlarını ve kimin ne zaman yazdığını görür; mesajların içeriğini göremez. Şirketler kendi sunucusuna kurabilir.":
+    "The server sees member names, channel names and who wrote when; it can't see message contents. Companies can host it on their own server.",
+  "davet kontrol ediliyor…": "checking invite…",
+  "Davet geçersiz": "Invalid invite",
+  "Bu davet bağlantısı kullanılmış, süresi dolmuş ya da eksik. Yöneticinden yeni bir bağlantı iste.":
+    "This invite link was used, expired or is incomplete. Ask your admin for a new one.",
+  "şirket alanına davet": "invitation to a company space",
+  "Adını yaz ve katıl. Yöneticin onayladıktan sonra kanalları görürsün.":
+    "Enter your name and join. You'll see the channels after your admin approves you.",
+  "Katılamadın. Davet bu arada kullanılmış olabilir; yöneticinden yeni bağlantı iste.":
+    "Couldn't join. The invite may have been used meanwhile; ask your admin for a new link.",
+  "Bu cihazın bu alana erişimi yok ya da kaldırılmış.":
+    "This device has no access to this space, or it was removed.",
+  "Bu işlem için yönetici olmalısın.": "You need to be an admin for this.",
+  "Alanda en az bir yönetici kalmalı.": "The space needs at least one admin.",
+  "Kendini çıkaramazsın; başka bir yönetici çıkarabilir.":
+    "You can't remove yourself; another admin can.",
+  "Bu kanalın güncel anahtarı bu cihazda yok.":
+    "This device doesn't have the channel's current key.",
+  "Bu kanalda değilsin.": "You're not in this channel.",
+  "Kanal anahtarı yenilendi; sayfa yenileniyor.": "The channel key was renewed; refreshing.",
+  "Bu cihazda üyelik yok": "No membership on this device",
+  "Bu alana bu cihazdan katılmamışsın. Yöneticinden bu cihaz için davet bağlantısı iste.":
+    "You haven't joined this space from this device. Ask your admin for an invite link for this device.",
+  "şirket alanına dön": "back to company spaces",
+  "alan açılıyor…": "opening space…",
+  "Yönetici onayı bekleniyor": "Waiting for admin approval",
+  "Yöneticine aşağıdaki güvenlik kelimelerini söyle. Onun ekranında seninkinin yanında aynı kelimeler görünüyorsa seni onaylar. Bu sayfa kendiliğinden yenilenir.":
+    "Tell your admin the safety words below. If the same words appear next to your name on their screen, they'll approve you. This page refreshes on its own.",
+  alanlar: "spaces",
+  "Alan menüsü": "Space menu",
+  kanallar: "channels",
+  kişiler: "people",
+  ayarlar: "settings",
+  "Yeni kanal": "New channel",
+  "Henüz bir kanalın yok.": "You have no channels yet.",
+  "kanal adı": "channel name",
+  "kimler olsun?": "who should be in it?",
+  "kanalı aç": "create channel",
+  "🔒 bu cihaz bu mesajı açamıyor (sen katılmadan önce yazılmış)":
+    "🔒 this device can't open this message (written before you joined)",
+  "Kanala kişi ekle": "Add person to channel",
+  "Kanaldan ayrıl": "Leave channel",
+  "Henüz mesaj yok.": "No messages yet.",
+  yönetici: "admin",
+  "Onaylamadan önce bu kişiden ekranındaki kelimeleri söylemesini iste:":
+    "Before approving, ask this person to read the words on their screen:",
+  "aynı, onayla": "same, approve",
+  "farklı, reddet": "different, reject",
+  "güvenlik kelimeleri": "safety words",
+  "üye yap": "make member",
+  "yönetici yap": "make admin",
+  "evet, çıkar": "yes, remove",
+  "alandan çıkar": "remove from space",
+  "Kişi davet et": "Invite a person",
+  "Her kişi için ayrı bağlantı oluştur. Bağlantı tek kullanımlıktır ve 7 gün geçerlidir. Katılan kişiyi aşağıda onaylarsın.":
+    "Create a separate link for each person. Links are single-use and valid for 7 days. You approve the person below once they join.",
+  "Davet bağlantısı": "Invite link",
+  "yeni bağlantı": "new link",
+  "davet bağlantısı oluştur": "create invite link",
+  "7 gün": "7 days",
+  "30 gün": "30 days",
+  "90 gün": "90 days",
+  süresiz: "forever",
+  "Mesajlar ne kadar saklansın?": "How long should messages be kept?",
+  "Bu süre dolan mesajlar herkes için silinir. Değişiklik yeni mesajlar için geçerlidir.":
+    "Messages are deleted for everyone when this time is up. Changes apply to new messages.",
+  "Saklama süresi": "Retention",
+  "Bunu yalnızca yönetici değiştirebilir.": "Only an admin can change this.",
+  "Bu cihaz": "This device",
+  "Bu cihazdaki anahtarı silersen bu alana bu cihazdan bir daha giremezsin; yönetici seni yeniden davet etmeli.":
+    "If you delete the key on this device, you can't enter this space from it again; the admin must re-invite you.",
+  "evet, bu cihazdan sil": "yes, delete from this device",
+  "bu cihazdan çık": "sign out of this device",
+  "Alanı sil": "Delete space",
+  "Alan, tüm kanallar ve tüm mesajlar herkes için kalıcı olarak silinir.":
+    "The space, all channels and all messages are permanently deleted for everyone.",
+  "evet, alanı sil": "yes, delete the space",
+  "alanı sil": "delete space",
 };
