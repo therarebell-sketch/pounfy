@@ -29,11 +29,10 @@ import {
   validName,
 } from "@/lib/db";
 import {
+  confirmLock,
   lockReady,
   lockSkipped,
   lockSupported,
-  openLock,
-  sealForLock,
   setupLock,
   skipLock,
 } from "@/lib/kilit";
@@ -103,7 +102,6 @@ function RoomPage() {
   const [creds, setCreds] = useState<{ password: string; name: string } | null>(null);
   const [access, setAccess] = useState<Access | null>(null);
   const [keys, setKeys] = useState<CryptoKey | null>(null);
-  const [lockBlob, setLockBlob] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [linkPassword, setLinkPassword] = useState("");
@@ -153,7 +151,6 @@ function RoomPage() {
       setCreds(null);
       setAccess(null);
       setKeys(null);
-      setLockBlob(null);
     },
     [code, creds],
   );
@@ -161,27 +158,33 @@ function RoomPage() {
   const lock = useCallback(async () => {
     if (!creds?.password) return;
     const pw = creds.password;
-    setLockBlob(await sealForLock(pw));
     forgetRoomPassword(code);
     forgetRoomSecrets(code, pw);
     setKeys(null);
     setCreds({ password: "", name: creds.name });
   }, [code, creds]);
 
-  const unlock = useCallback(
+  // 1. adım: parola doğru mu? (Oda açılmaz; kilit kuruluysa 2. adımda Face ID / parmak izi istenir.)
+  const check = useCallback(
     async (pw: string) => {
-      if (!access || !creds) return false;
+      if (!access) return false;
       const sec = await roomSecrets(code, pw);
       if (sec.auth !== access.auth) {
         forgetRoomSecrets(code, pw);
         return false;
       }
-      rememberRoomPassword(code, pw);
-      setLockBlob(null);
-      setCreds({ password: pw, name: creds.name });
       return true;
     },
-    [code, access, creds],
+    [code, access],
+  );
+
+  const unlock = useCallback(
+    (pw: string) => {
+      if (!creds) return;
+      rememberRoomPassword(code, pw);
+      setCreds({ password: pw, name: creds.name });
+    },
+    [code, creds],
   );
 
   // Kendiliğinden kilit: arka planda kalınca ya da uzun süre dokunulmayınca.
@@ -233,36 +236,65 @@ function RoomPage() {
       password={creds.password}
       access={access}
       keys={keys}
-      lockBlob={lockBlob}
       name={creds.name}
       onKicked={kicked}
       onLock={() => void lock()}
+      onCheck={check}
       onUnlock={unlock}
     />
   );
 }
 
+function BioStep({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <p className="pv-muted m-0 text-sm">
+        {t("Parola doğru. 2. adım: bu cihazda Face ID ya da parmak izinle onayla.")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className="pv-btn h-[50px]"
+          disabled={busy}
+          autoFocus
+          onClick={async () => {
+            setBusy(true);
+            setFailed(false);
+            if (await confirmLock()) onDone();
+            else setFailed(true);
+            setBusy(false);
+          }}
+        >
+          <Fingerprint size={18} aria-hidden="true" />{" "}
+          {busy ? t("bekleniyor…") : t("Face ID / parmak iziyle onayla")}
+        </button>
+        <button className="pv-btn-secondary h-[50px]" disabled={busy} onClick={onBack}>
+          {t("geri")}
+        </button>
+      </div>
+      {failed && (
+        <p role="alert" className="m-0 text-sm">
+          {t("Onaylanamadı. Tekrar dene.")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function LockScreen({
-  lockBlob,
+  onCheck,
   onUnlock,
 }: {
-  lockBlob: string | null;
-  onUnlock: (password: string) => Promise<boolean>;
+  onCheck: (password: string) => Promise<boolean>;
+  onUnlock: (password: string) => void;
 }) {
   const t = useT();
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const bio = !!lockBlob && lockReady();
-
-  const tryBio = useCallback(async () => {
-    if (!lockBlob) return;
-    setBusy(true);
-    setMsg(null);
-    const p = await openLock(lockBlob);
-    if (!p || !(await onUnlock(p))) setMsg("Açılamadı. Tekrar dene ya da parolayla aç.");
-    setBusy(false);
-  }, [lockBlob, onUnlock]);
+  const [step2, setStep2] = useState(false);
 
   return (
     <div className="mt-10 flex max-w-[420px] flex-col items-start gap-4">
@@ -271,41 +303,50 @@ function LockScreen({
       </span>
       <h2 className="m-0 text-xl font-semibold">{t("Oda kilitli")}</h2>
       <p className="pv-muted m-0">{t("Mesajlar sen yokken gizlendi. Odadaki yerin korunuyor.")}</p>
-      {bio && (
-        <button className="pv-btn h-[50px]" disabled={busy} onClick={() => void tryBio()}>
-          <Fingerprint size={18} aria-hidden="true" /> {t("Face ID / parmak iziyle aç")}
-        </button>
-      )}
-      <form
-        className="flex w-full gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!pw) return;
-          setBusy(true);
-          setMsg(null);
-          if (!(await onUnlock(pw))) setMsg("Parola yanlış.");
-          setBusy(false);
-        }}
-      >
-        <label className="sr-only" htmlFor="kilit-parola">
-          {t("Parola")}
-        </label>
-        <input
-          id="kilit-parola"
-          type="password"
-          className="pv-input min-w-0 flex-1"
-          placeholder={bio ? t("ya da oda parolası") : t("oda parolası")}
-          autoComplete="off"
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          value={pw}
-          onChange={(e) => setPw(e.target.value)}
+      {step2 ? (
+        <BioStep
+          onDone={() => onUnlock(pw)}
+          onBack={() => {
+            setStep2(false);
+            setPw("");
+          }}
         />
-        <button type="submit" className="pv-btn-secondary" disabled={busy || !pw}>
-          {t("aç")}
-        </button>
-      </form>
+      ) : (
+        <form
+          className="flex w-full gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!pw) return;
+            setBusy(true);
+            setMsg(null);
+            const ok = await onCheck(pw);
+            setBusy(false);
+            if (!ok) return setMsg("Parola yanlış.");
+            if (lockReady()) setStep2(true);
+            else onUnlock(pw);
+          }}
+        >
+          <label className="sr-only" htmlFor="kilit-parola">
+            {t("Parola")}
+          </label>
+          <input
+            id="kilit-parola"
+            type="password"
+            autoFocus
+            className="pv-input min-w-0 flex-1"
+            placeholder={t("oda parolası")}
+            autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
+          <button type="submit" className="pv-btn-secondary" disabled={busy || !pw}>
+            {t("aç")}
+          </button>
+        </form>
+      )}
       {msg && (
         <p role="alert" className="m-0 text-sm">
           {t(msg)}
@@ -326,7 +367,7 @@ function LockRequired({ onReady }: { onReady: () => void }) {
       <h2 className="m-0 text-xl font-semibold">{t("Bu odada kilit zorunlu")}</h2>
       <p className="pv-muted m-0">
         {t(
-          "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca oda sen uzaklaşınca kilitlenir ve yalnızca sen açabilirsin.",
+          "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca odaya parolanın ardından Face ID ya da parmak izinle girersin; uzaklaşınca oda kilitlenir.",
         )}
       </p>
       {state !== "olmadi" ? (
@@ -504,7 +545,7 @@ function LockSetup() {
       <p className="m-0 min-w-[200px] flex-1">
         {state === "soru" &&
           t(
-            "Bu cihazda kilit kur: odadan uzaklaşınca kilitlensin, Face ID ya da parmak iziyle açılsın.",
+            "Bu cihazda kilit kur: odaya girerken paroladan sonra Face ID ya da parmak izi de sorulsun, uzaklaşınca oda kilitlensin.",
           )}
         {state === "kuruluyor" && t("kuruluyor…")}
         {state === "tamam" && t("Kilit kuruldu. Bir daha sorulmayacak.")}
@@ -559,6 +600,7 @@ function JoinForm({
   }, [initialPassword]);
   const [error, setError] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
+  const [step2, setStep2] = useState(false);
 
   return (
     <section className="pt-4 max-sm:pt-0">
@@ -569,72 +611,83 @@ function JoinForm({
       <p className="pv-muted mb-6">
         {t("Bu odaya girmek için parolayı ve mahlasını yaz. Oda yoksa bu parolayla açılır.")}
       </p>
-      <form
-        className="flex max-w-[480px] flex-col gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (password.length < MIN_PASSWORD || !validName(name)) return;
-          setBusy(true);
-          setError(null);
-          const sec = await roomSecrets(code, password);
-          const { data, error: err } = await db.rpc("room_join", {
-            p_code: sec.id,
-            p_password: sec.auth,
-            p_member: memberId(),
-            p_name: await sealName(sec, cleanName(name)),
-          });
-          setBusy(false);
-          if (err) return setError(explain(err.message));
-          if (data !== true) return setError(errorText.parola_yanlis);
-          onJoined(password, cleanName(name));
-        }}
-      >
-        <label className="sr-only" htmlFor="oda-parola">
-          {t("Parola")}
-        </label>
-        <input
-          id="oda-parola"
-          type="password"
-          autoFocus
-          autoComplete="off"
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          className="pv-input"
-          placeholder={t("parola")}
-          maxLength={128}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        {password && password.length < MIN_PASSWORD && (
-          <p className="pv-muted text-[13px]">{t("En az 8 karakter.")}</p>
-        )}
-        {initialPassword && password === initialPassword && (
-          <p className="pv-muted text-[13px]">{t("Parola bağlantıdan alındı.")}</p>
-        )}
-        <label className="sr-only" htmlFor="oda-mahlas">
-          {t("Mahlas")}
-        </label>
-        <input
-          id="oda-mahlas"
-          autoComplete="off"
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          className="pv-input"
-          placeholder={t("mahlas (odada görünecek adın)")}
-          maxLength={24}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button
-          type="submit"
-          className="pv-btn"
-          disabled={busy || password.length < MIN_PASSWORD || !validName(name)}
+      {step2 ? (
+        <div className="max-w-[480px]">
+          <BioStep
+            onDone={() => onJoined(password, cleanName(name))}
+            onBack={() => setStep2(false)}
+          />
+        </div>
+      ) : (
+        <form
+          className="flex max-w-[480px] flex-col gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (password.length < MIN_PASSWORD || !validName(name)) return;
+            setBusy(true);
+            setError(null);
+            const sec = await roomSecrets(code, password);
+            const { data, error: err } = await db.rpc("room_join", {
+              p_code: sec.id,
+              p_password: sec.auth,
+              p_member: memberId(),
+              p_name: await sealName(sec, cleanName(name)),
+            });
+            setBusy(false);
+            if (err) return setError(explain(err.message));
+            if (data !== true) return setError(errorText.parola_yanlis);
+            // Bu cihazda kilit kuruluysa parolanın ardından 2. adım: Face ID / parmak izi.
+            if (lockReady()) setStep2(true);
+            else onJoined(password, cleanName(name));
+          }}
         >
-          {t("gir")} <ArrowRight size={16} aria-hidden="true" />
-        </button>
-      </form>
+          <label className="sr-only" htmlFor="oda-parola">
+            {t("Parola")}
+          </label>
+          <input
+            id="oda-parola"
+            type="password"
+            autoFocus
+            autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            className="pv-input"
+            placeholder={t("parola")}
+            maxLength={128}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {password && password.length < MIN_PASSWORD && (
+            <p className="pv-muted text-[13px]">{t("En az 8 karakter.")}</p>
+          )}
+          {initialPassword && password === initialPassword && (
+            <p className="pv-muted text-[13px]">{t("Parola bağlantıdan alındı.")}</p>
+          )}
+          <label className="sr-only" htmlFor="oda-mahlas">
+            {t("Mahlas")}
+          </label>
+          <input
+            id="oda-mahlas"
+            autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            className="pv-input"
+            placeholder={t("mahlas (odada görünecek adın)")}
+            maxLength={24}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button
+            type="submit"
+            className="pv-btn"
+            disabled={busy || password.length < MIN_PASSWORD || !validName(name)}
+          >
+            {t("gir")} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </form>
+      )}
       {error && <p className="mt-3 text-sm">{t(error)}</p>}
     </section>
   );
@@ -766,21 +819,21 @@ function Room({
   password,
   access,
   keys,
-  lockBlob,
   name,
   onKicked,
   onLock,
+  onCheck,
   onUnlock,
 }: {
   code: string;
   password: string;
   access: Access;
   keys: CryptoKey | null;
-  lockBlob: string | null;
   name: string;
   onKicked: (why?: string) => void;
   onLock: () => void;
-  onUnlock: (password: string) => Promise<boolean>;
+  onCheck: (password: string) => Promise<boolean>;
+  onUnlock: (password: string) => void;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -1155,7 +1208,7 @@ function Room({
       {keys && !settings?.kilit && <LockSetup />}
 
       {!keys ? (
-        <LockScreen lockBlob={lockBlob} onUnlock={onUnlock} />
+        <LockScreen onCheck={onCheck} onUnlock={onUnlock} />
       ) : lockNeeded ? (
         <LockRequired onReady={() => setLockOk(true)} />
       ) : (

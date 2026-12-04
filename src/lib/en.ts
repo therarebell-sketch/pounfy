@@ -407,4 +407,14 @@ export const EN: Record<string, string> = {
   "Odada senden başka kimse yok.": "No one else is in the room.",
   "Ekstra gizli mod oda yöneticisi tarafından açıldı":
     "Extra secret mode was turned on by the room admin",
+  "Parola doğru. 2. adım: bu cihazda Face ID ya da parmak izinle onayla.":
+    "Password correct. Step 2: confirm with Face ID or your fingerprint on this device.",
+  "bekleniyor…": "waiting…",
+  "Face ID / parmak iziyle onayla": "Confirm with Face ID / fingerprint",
+  geri: "back",
+  "Onaylanamadı. Tekrar dene.": "Couldn't confirm. Try again.",
+  "Bu cihazda kilit kur: odaya girerken paroladan sonra Face ID ya da parmak izi de sorulsun, uzaklaşınca oda kilitlensin.":
+    "Set up a lock on this device: after the password, entering the room also asks for Face ID or fingerprint, and the room locks when you step away.",
+  "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca odaya parolanın ardından Face ID ya da parmak izinle girersin; uzaklaşınca oda kilitlenir.":
+    "The room admin wants everyone to set up a Face ID or fingerprint lock on their device before messaging. Once set up, you enter the room with the password and then Face ID or fingerprint; the room locks when you step away.",
 };

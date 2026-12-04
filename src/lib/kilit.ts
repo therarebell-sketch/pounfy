@@ -1,4 +1,5 @@
-// Cihaz kilidi: oda bir süre kullanılmayınca kilitlenir, Face ID / parmak izi ile açılır.
+// Cihaz kilidi: kuruluysa odaya girerken parolanın ardından 2. adım olarak Face ID / parmak izi
+// istenir (confirmLock). Oda bir süre kullanılmayınca kilitlenir; açmak için yine iki adım gerekir.
 // Passkey'in PRF özelliğinden cihazın güvenlik çipinde bir sır türetilir. O sırdan bir X25519
 // anahtar çifti çıkar; açık anahtar bu cihazda saklanır. Kilitlenirken oda parolası açık anahtarla
 // şifrelenir (onay gerekmez), açmak için ise biyometrik onayla gizli anahtar yeniden türetilir.
@@ -177,6 +178,22 @@ export async function sealForLock(text: string): Promise<string | null> {
     return b64u(out);
   } catch {
     return null;
+  }
+}
+
+/**
+ * İkinci adım: Face ID / parmak izi ister ve bu cihazda kurulan kilidin ta kendisi mi diye bakar
+ * (biyometrik onayla türetilen anahtar, kurulumda saklanan açık anahtarla aynı olmalı).
+ */
+export async function confirmLock(): Promise<boolean> {
+  const saved = read();
+  if (!saved) return false;
+  try {
+    const priv = await privateFromPrf(await prf(unb64u(saved.id), unb64u(saved.salt)));
+    const jwk = await crypto.subtle.exportKey("jwk", priv);
+    return !!jwk.x && jwk.x === saved.pub;
+  } catch {
+    return false;
   }
 }
 
