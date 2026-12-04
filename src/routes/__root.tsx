@@ -165,7 +165,7 @@ function Shell({ children }: { children: ReactNode }) {
             <img
               src="/logo.svg"
               alt="pounfy"
-              width={16}
+              width={19}
               height={28}
               className="pv-logo h-7 w-auto"
             />
