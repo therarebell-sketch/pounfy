@@ -321,7 +321,7 @@ function Room({
 
   return (
     <section className="pt-2 max-sm:pt-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
             {code}
@@ -331,12 +331,24 @@ function Room({
             silinir
           </p>
         </div>
-        <div className="flex gap-2">
-          <button className="pv-btn" aria-expanded={share} onClick={() => setShare((s) => !s)}>
-            <Share2 size={16} aria-hidden="true" /> odayı paylaş
+        <div className="flex shrink-0 gap-2">
+          <button
+            className={
+              share
+                ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                : "pv-icon-btn h-10 w-10"
+            }
+            aria-label="Odayı paylaş"
+            title="Odayı paylaş"
+            aria-expanded={share}
+            onClick={() => setShare((s) => !s)}
+          >
+            <Share2 size={18} aria-hidden="true" />
           </button>
           <button
-            className="pv-btn-secondary"
+            className="pv-icon-btn h-10 w-10"
+            aria-label="Odadan çık"
+            title="Odadan çık"
             onClick={async () => {
               await db.rpc("room_leave", {
                 p_code: code,
@@ -347,7 +359,7 @@ function Room({
               navigate({ to: "/" });
             }}
           >
-            <LogOut size={16} aria-hidden="true" /> çık
+            <LogOut size={18} aria-hidden="true" />
           </button>
         </div>
       </div>
