@@ -189,4 +189,18 @@ export const EN: Record<string, string> = {
   "Açık tema": "Light theme",
   "Türkçe'ye geç": "Switch to Turkish",
   "İngilizce'ye geç": "Switch to English",
+  "oda açılıyor…": "opening room…",
+  "Bağlantı türü": "Link type",
+  "parolalı tek bağlantı": "single link with password",
+  "parolasız bağlantı": "link without password",
+  "Bu bağlantıyı alan herkes odaya girer. Sadece güvendiğin bir yoldan gönder. Parola adresin # kısmında durur, sunucuya gitmez.":
+    "Anyone with this link can enter the room. Only send it through a channel you trust. The password sits after the # in the address and never reaches the server.",
+  "kod şöyle kullanılacak: {x}": "the code will be used as: {x}",
+  "Parolayı gizle": "Hide password",
+  "Parolayı göster": "Show password",
+  "Güçlü parola üret": "Generate a strong password",
+  "En az 8 karakter.": "At least 8 characters.",
+  "Uzun ve tahmin edilemez olsun; zar simgesi güçlü bir parola üretir. Parola cihazından çıkmaz.":
+    "Make it long and unguessable; the dice icon generates a strong one. The password never leaves your device.",
+  "Parola bağlantıdan alındı.": "Password taken from the link.",
 };

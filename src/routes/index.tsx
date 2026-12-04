@@ -1,5 +1,15 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Radio, ShieldCheck, Share2, Shuffle, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Dices,
+  Eye,
+  EyeOff,
+  Radio,
+  ShieldCheck,
+  Share2,
+  Shuffle,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import {
   randomRoomCode,
@@ -9,6 +19,7 @@ import {
   validName,
 } from "@/lib/db";
 import { useT } from "@/lib/dil";
+import { MIN_PASSWORD, strongPassword } from "@/lib/sifre";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,11 +45,15 @@ function Index() {
   const t = useT();
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [name, setName] = useState("");
   const navigate = useNavigate();
   const normalized = toCode(code);
   const valid =
-    normalized.length >= 3 && normalized.length <= 64 && password.length > 0 && validName(name);
+    normalized.length >= 3 &&
+    normalized.length <= 64 &&
+    password.length >= MIN_PASSWORD &&
+    validName(name);
 
   return (
     <section className="pt-4 max-sm:pt-0">
@@ -88,24 +103,56 @@ function Index() {
           </button>
         </div>
         {code && normalized !== code && normalized.length >= 3 && (
-          <p className="pv-muted text-[13px]">kod şöyle kullanılacak: {normalized}</p>
+          <p className="pv-muted text-[13px]">
+            {t("kod şöyle kullanılacak: {x}", { x: normalized })}
+          </p>
         )}
         <label htmlFor="parola" className="mt-3 text-sm font-medium">
           {t("parola")}
         </label>
-        <input
-          id="parola"
-          type="password"
-          className="pv-input"
-          placeholder="••••••"
-          autoComplete="off"
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          maxLength={128}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="flex gap-2">
+          <input
+            id="parola"
+            type={show ? "text" : "password"}
+            className="pv-input min-w-0 flex-1"
+            placeholder="••••••••"
+            autoComplete="off"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            maxLength={128}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button
+            type="button"
+            className="pv-icon-btn"
+            aria-label={show ? t("Parolayı gizle") : t("Parolayı göster")}
+            title={show ? t("Parolayı gizle") : t("Parolayı göster")}
+            onClick={() => setShow((v) => !v)}
+          >
+            {show ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            className="pv-icon-btn"
+            aria-label={t("Güçlü parola üret")}
+            title={t("Güçlü parola üret")}
+            onClick={() => {
+              setPassword(strongPassword());
+              setShow(true);
+            }}
+          >
+            <Dices size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="pv-muted text-[13px]">
+          {password && password.length < MIN_PASSWORD
+            ? t("En az 8 karakter.")
+            : t(
+                "Uzun ve tahmin edilemez olsun; zar simgesi güçlü bir parola üretir. Parola cihazından çıkmaz.",
+              )}
+        </p>
         <label htmlFor="mahlas" className="mt-3 text-sm font-medium">
           {t("mahlas")}
         </label>

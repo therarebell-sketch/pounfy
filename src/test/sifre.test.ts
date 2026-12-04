@@ -1,19 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { open, roomChannel, roomKey, seal } from "@/lib/sifre";
+import { open, openName, roomSecrets, seal, sealName, strongPassword } from "@/lib/sifre";
 import { packSignal, signalToSdp, unpackSignal } from "@/lib/yakin";
 
 describe("oda şifreleme", () => {
-  it("aynı kod ve parolayla açılır, başka parolayla açılmaz", async () => {
-    const key = await roomKey("mavi-vapur-27", "gizli");
-    const box = await seal(key, "merhaba dünya 👋");
+  it("sunucuya giden hiçbir şey parolayı ya da kodu açık içermez", async () => {
+    const s1 = await roomSecrets("mavi-vapur-27", "gizli-parola-1");
+    expect(s1.id).toMatch(/^[0-9a-f]{64}$/);
+    expect(s1.id).not.toContain("mavi");
+    expect(s1.auth).not.toContain("gizli");
+    expect(s1.auth).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const box = await seal(s1.key, "merhaba dünya 👋");
     expect(box.startsWith("e1:")).toBe(true);
     expect(box).not.toContain("merhaba");
-    expect(await open(await roomKey("mavi-vapur-27", "gizli"), box)).toBe("merhaba dünya 👋");
-    expect(await open(await roomKey("mavi-vapur-27", "baska"), box)).toBeNull();
-    expect(await open(key, "eski düz mesaj")).toBe("eski düz mesaj");
   });
-  it("kanal adı parolaya bağlı", async () => {
-    expect(await roomChannel("a-b", "x")).not.toBe(await roomChannel("a-b", "y"));
+  it("aynı kod+parola aynı anahtarı, farklı parola farklı anahtarı verir", async () => {
+    const a = await roomSecrets("mavi-vapur-27", "gizli-parola-1");
+    const b = await roomSecrets("mavi-vapur-27", "baska-parola-2");
+    const box = await seal(a.key, "selam");
+    expect(await open(a.key, box)).toBe("selam");
+    expect(await open(b.key, box)).toBeNull();
+    expect(a.id).toBe(b.id);
+    expect(a.auth).not.toBe(b.auth);
+    expect(a.channel).not.toBe(b.channel);
+  });
+  it("mahlas şifrelenir; aynı isim aynı izi verir", async () => {
+    const s1 = await roomSecrets("oda-1", "parola-123");
+    const x = await sealName(s1, "Ayşe");
+    const y = await sealName(s1, "ayşe");
+    expect(x).toMatch(/^[A-Za-z0-9_-]{16}\.e1:/);
+    expect(x).not.toContain("Ayşe");
+    expect(x.slice(0, 16)).toBe(y.slice(0, 16));
+    expect(x).not.toBe(y);
+    expect(await openName(s1, x)).toBe("Ayşe");
+    expect(await openName(s1, "eski-isim")).toBe("eski-isim");
+  });
+  it("güçlü parola biçimi", () => {
+    expect(strongPassword()).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
   });
 });
 

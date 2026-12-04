@@ -26,7 +26,16 @@ import {
   toneStyle,
   validName,
 } from "@/lib/db";
-import { forgetRoomKey, open, roomChannel, roomKey, seal } from "@/lib/sifre";
+import {
+  forgetRoomSecrets,
+  MIN_PASSWORD,
+  open,
+  openName,
+  roomSecrets,
+  seal,
+  sealName,
+  type RoomSecrets,
+} from "@/lib/sifre";
 import { tNow, useT } from "@/lib/dil";
 
 export const Route = createFileRoute("/oda/$kod")({
@@ -73,15 +82,32 @@ function RoomPage() {
   const { kod } = Route.useParams();
   const code = toCode(kod);
   const [creds, setCreds] = useState<{ password: string; name: string } | null>(null);
+  const [sec, setSec] = useState<RoomSecrets | null>(null);
   const [ready, setReady] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
+  const [linkPassword, setLinkPassword] = useState("");
 
   useEffect(() => {
+    // Parolalı tek bağlantı: parola adresin # kısmında gelir (sunucuya gitmez); hemen adresten silinir.
+    const m = /^#p=(.+)$/.exec(window.location.hash);
+    if (m?.[1]) {
+      try {
+        setLinkPassword(decodeURIComponent(m[1]));
+      } catch {
+        // bozuk bağlantı: yok say
+      }
+      history.replaceState(null, "", window.location.pathname);
+    }
     const p = roomPassword(code);
     const n = roomName(code);
     setCreds(p && n ? { password: p, name: n } : null);
     setReady(true);
   }, [code]);
+
+  useEffect(() => {
+    setSec(null);
+    if (creds) void roomSecrets(code, creds.password).then(setSec);
+  }, [code, creds]);
 
   const kicked = useCallback(
     (why?: string) => {
@@ -98,6 +124,7 @@ function RoomPage() {
       <JoinForm
         code={code}
         initialName={roomName(code) ?? ""}
+        initialPassword={linkPassword}
         initialError={reason}
         onJoined={(p, n) => {
           rememberRoomPassword(code, p);
@@ -107,23 +134,31 @@ function RoomPage() {
         }}
       />
     );
-  return <Room code={code} password={creds.password} name={creds.name} onKicked={kicked} />;
+  if (!sec) return <p className="pv-muted pt-4">{tNow("oda açılıyor…")}</p>;
+  return (
+    <Room code={code} password={creds.password} sec={sec} name={creds.name} onKicked={kicked} />
+  );
 }
 
 function JoinForm({
   code,
   initialName,
+  initialPassword,
   initialError,
   onJoined,
 }: {
   code: string;
   initialName: string;
+  initialPassword: string;
   initialError: string | null;
   onJoined: (password: string, name: string) => void;
 }) {
   const t = useT();
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(initialPassword);
   const [name, setName] = useState(initialName);
+  useEffect(() => {
+    if (initialPassword) setPassword(initialPassword);
+  }, [initialPassword]);
   const [error, setError] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
 
@@ -140,14 +175,15 @@ function JoinForm({
         className="flex max-w-[480px] flex-col gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!password || !validName(name)) return;
+          if (password.length < MIN_PASSWORD || !validName(name)) return;
           setBusy(true);
           setError(null);
+          const sec = await roomSecrets(code, password);
           const { data, error: err } = await db.rpc("room_join", {
-            p_code: code,
-            p_password: password,
+            p_code: sec.id,
+            p_password: sec.auth,
             p_member: memberId(),
-            p_name: cleanName(name),
+            p_name: await sealName(sec, cleanName(name)),
           });
           setBusy(false);
           if (err) return setError(explain(err.message));
@@ -172,6 +208,12 @@ function JoinForm({
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        {password && password.length < MIN_PASSWORD && (
+          <p className="pv-muted text-[13px]">{t("En az 8 karakter.")}</p>
+        )}
+        {initialPassword && password === initialPassword && (
+          <p className="pv-muted text-[13px]">{t("Parola bağlantıdan alındı.")}</p>
+        )}
         <label className="sr-only" htmlFor="oda-mahlas">
           {t("Mahlas")}
         </label>
@@ -187,7 +229,11 @@ function JoinForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button type="submit" className="pv-btn" disabled={busy || !password || !validName(name)}>
+        <button
+          type="submit"
+          className="pv-btn"
+          disabled={busy || password.length < MIN_PASSWORD || !validName(name)}
+        >
           {t("gir")} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
@@ -196,10 +242,20 @@ function JoinForm({
   );
 }
 
-function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
+function SharePanel({
+  code,
+  password,
+  onClose,
+}: {
+  code: string;
+  password: string;
+  onClose: () => void;
+}) {
   const t = useT();
-  const link =
+  const base =
     typeof window === "undefined" ? `/oda/${code}` : `${window.location.origin}/oda/${code}`;
+  const [withPassword, setWithPassword] = useState(false);
+  const link = withPassword ? `${base}#p=${encodeURIComponent(password)}` : base;
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -217,6 +273,23 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
         >
           <X size={16} aria-hidden="true" />
         </button>
+      </div>
+      <div role="radiogroup" aria-label={t("Bağlantı türü")} className="grid grid-cols-2 gap-2">
+        {[false, true].map((v) => (
+          <button
+            key={String(v)}
+            role="radio"
+            aria-checked={withPassword === v}
+            className={
+              withPassword === v
+                ? "pv-btn h-auto min-h-11 py-2 text-sm"
+                : "pv-btn-secondary h-auto min-h-11 py-2 text-sm"
+            }
+            onClick={() => setWithPassword(v)}
+          >
+            {v ? t("parolalı tek bağlantı") : t("parolasız bağlantı")}
+          </button>
+        ))}
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="baglanti">
@@ -258,7 +331,11 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
       </div>
       <p className="pv-muted flex items-start gap-2 text-[13px]">
         <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {t("Parola bağlantıda yok. Parolayı başka bir yoldan, ayrıca ilet.")}
+        {withPassword
+          ? t(
+              "Bu bağlantıyı alan herkes odaya girer. Sadece güvendiğin bir yoldan gönder. Parola adresin # kısmında durur, sunucuya gitmez.",
+            )
+          : t("Parola bağlantıda yok. Parolayı başka bir yoldan, ayrıca ilet.")}
       </p>
     </section>
   );
@@ -282,11 +359,13 @@ function left(ms: number) {
 function Room({
   code,
   password,
+  sec,
   name,
   onKicked,
 }: {
   code: string;
   password: string;
+  sec: RoomSecrets;
   name: string;
   onKicked: (why?: string) => void;
 }) {
@@ -315,7 +394,7 @@ function Room({
     (msg?: string) => {
       const hit = msg && Object.keys(errorText).find((k) => msg.includes(k));
       if (hit === "oda_silindi" || hit === "oda_suresi_doldu") {
-        forgetRoomKey(code, password);
+        forgetRoomSecrets(code, password);
         onKicked(errorText[hit]);
         return true;
       }
@@ -326,20 +405,20 @@ function Room({
 
   const join = useCallback(async () => {
     const res = await db.rpc("room_join", {
-      p_code: code,
-      p_password: password,
+      p_code: sec.id,
+      p_password: sec.auth,
       p_member: me.current,
-      p_name: name,
+      p_name: await sealName(sec, name),
     });
     if (res.error?.message.includes("mahlas_alinmis")) onKicked(errorText.mahlas_alinmis);
     else kick(res.error?.message);
     return res;
-  }, [code, password, name, onKicked, kick]);
+  }, [sec, name, onKicked, kick]);
 
   const poll = useCallback(async () => {
     const { data, error } = await db.rpc("room_poll", {
-      p_code: code,
-      p_password: password,
+      p_code: sec.id,
+      p_password: sec.auth,
       p_member: me.current,
       p_after: lastId.current,
     });
@@ -358,11 +437,12 @@ function Room({
     setNotice(null);
     if (data.now) skew.current = new Date(data.now).getTime() - Date.now();
     if (data.ends_at) setEndsAt(new Date(data.ends_at).getTime());
-    const key = await roomKey(code, password);
+    const key = sec.key;
     const raw = (data.messages as Message[]).filter((m) => m.id > lastId.current);
     const fresh = await Promise.all(
       raw.map(async (m) => ({
         ...m,
+        name: await openName(sec, m.name),
         body: (await open(key, m.body)) ?? tNow("🔒 çözülemeyen mesaj"),
       })),
     );
@@ -374,16 +454,20 @@ function Room({
       const merged = [...prev, ...fresh.filter((m) => !seen.has(m.id))];
       return data.live_ids ? merged.filter((m) => alive.has(m.id)) : merged;
     });
-    setMembers(data.members as Member[]);
-  }, [code, password, join, onKicked, kick]);
+    setMembers(
+      await Promise.all(
+        (data.members as Member[]).map(async (m) => ({ ...m, name: await openName(sec, m.name) })),
+      ),
+    );
+  }, [sec, join, onKicked, kick]);
 
   // Anlık kanal: yeni mesaj dürtmesi ve "yazıyor" bildirimi. Kanal adı kod+paroladan türetilir.
   useEffect(() => {
     let gone = false;
     void (async () => {
-      const id = await roomChannel(code, password);
+      const id = sec.channel;
       if (gone) return;
-      const key = await roomKey(code, password);
+      const key = sec.key;
       const ch = db.channel(`pervay-${id}`, { config: { broadcast: { self: false } } });
       ch.on("broadcast", { event: "yeni" }, () => void poll());
       ch.on("broadcast", { event: "yaziyor" }, async ({ payload }) => {
@@ -401,7 +485,7 @@ function Room({
       if (channel.current) void db.removeChannel(channel.current);
       channel.current = null;
     };
-  }, [code, password, poll]);
+  }, [sec, poll]);
 
   useEffect(() => {
     let alive = true;
@@ -412,7 +496,7 @@ function Room({
     };
     join().then(loop);
     const leave = () => {
-      void db.rpc("room_leave", { p_code: code, p_password: password, p_member: me.current });
+      void db.rpc("room_leave", { p_code: sec.id, p_password: sec.auth, p_member: me.current });
     };
     window.addEventListener("pagehide", leave);
     return () => {
@@ -420,7 +504,7 @@ function Room({
       clearTimeout(timer);
       window.removeEventListener("pagehide", leave);
     };
-  }, [code, password, join, poll]);
+  }, [sec, join, poll]);
 
   // Süreli mesajlar ve "yazıyor" için saniyelik saat
   useEffect(() => {
@@ -441,7 +525,7 @@ function Room({
     const t = Date.now();
     if (!channel.current || !live.current || t - lastTyping.current < 2500) return;
     lastTyping.current = t;
-    const key = await roomKey(code, password);
+    const key = sec.key;
     void channel.current.send({
       type: "broadcast",
       event: "yaziyor",
@@ -450,21 +534,21 @@ function Room({
   };
 
   const leaveRoom = async () => {
-    await db.rpc("room_leave", { p_code: code, p_password: password, p_member: me.current });
+    await db.rpc("room_leave", { p_code: sec.id, p_password: sec.auth, p_member: me.current });
     forgetRoomPassword(code);
-    forgetRoomKey(code, password);
+    forgetRoomSecrets(code, password);
     navigate({ to: "/" });
   };
 
   const destroy = async () => {
     const { data, error } = await db.rpc("room_destroy", {
-      p_code: code,
-      p_password: password,
+      p_code: sec.id,
+      p_password: sec.auth,
       p_member: me.current,
     });
     if (error || data !== "ok") return setNotice("Oda silinemedi, tekrar dene.");
     void channel.current?.send({ type: "broadcast", event: "yeni", payload: {} });
-    forgetRoomKey(code, password);
+    forgetRoomSecrets(code, password);
     onKicked(errorText.oda_silindi);
   };
 
@@ -544,7 +628,7 @@ function Room({
         )}
       </div>
 
-      {share && <SharePanel code={code} onClose={() => setShare(false)} />}
+      {share && <SharePanel code={code} password={password} onClose={() => setShare(false)} />}
 
       <div
         className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2"
@@ -615,10 +699,10 @@ function Room({
             const body = text.trim();
             if (!body) return;
             setSending(true);
-            const key = await roomKey(code, password);
+            const key = sec.key;
             const { data, error } = await db.rpc("room_send", {
-              p_code: code,
-              p_password: password,
+              p_code: sec.id,
+              p_password: sec.auth,
               p_member: me.current,
               p_body: await seal(key, body),
               p_ttl: TTLS[ttl]?.s ?? 86400,

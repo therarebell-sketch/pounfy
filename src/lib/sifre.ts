@@ -1,11 +1,12 @@
-// Gizli oda için uçtan uca şifreleme. Anahtar oda kodu + paroladan tarayıcıda türetilir;
-// sunucu yalnızca şifreli metni görür. Parola hiçbir zaman anahtar olarak sunucuya gitmez
-// (sunucu parolayı yalnızca odaya giriş kontrolü için bcrypt ile karşılaştırır).
+// Gizli oda için uçtan uca şifreleme. Sunucu hiçbir şeyi açık görmez:
+//  - oda kodu yerine kodun özetini (id),
+//  - parola yerine paroladan türetilmiş ayrı bir giriş anahtarını (auth),
+//  - mesaj ve mahlas yerine şifreli metni görür.
+// Şifreleme anahtarı (key) paroladan tarayıcıda türetilir ve cihazdan hiç çıkmaz.
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const PREFIX = "e1:";
-const keys = new Map<string, Promise<CryptoKey>>();
 
 function b64(bytes: Uint8Array) {
   let s = "";
@@ -14,38 +15,79 @@ function b64(bytes: Uint8Array) {
   return btoa(s);
 }
 
+function b64url(bytes: Uint8Array) {
+  return b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 function unb64(text: string) {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-export function roomKey(code: string, password: string) {
+const hex = (bytes: Uint8Array) =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+export type RoomSecrets = {
+  id: string; // sunucudaki oda kimliği: kodun özeti
+  auth: string; // sunucuya giden giriş anahtarı (parola değil)
+  key: CryptoKey; // mesaj ve mahlas şifreleme anahtarı (cihazdan çıkmaz)
+  tagKey: CryptoKey; // aynı mahlas kontrolü için iz anahtarı
+  channel: string; // anlık kanal adı
+};
+
+const cache = new Map<string, Promise<RoomSecrets>>();
+
+export function roomSecrets(code: string, password: string) {
   const id = `${code}\n${password}`;
-  let key = keys.get(id);
-  if (!key) {
-    key = (async () => {
-      const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [
-        "deriveKey",
-      ]);
-      return crypto.subtle.deriveKey(
-        {
-          name: "PBKDF2",
-          salt: enc.encode(`pervay-oda:${code}`),
-          iterations: 250_000,
-          hash: "SHA-256",
-        },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"],
-      );
-    })();
-    keys.set(id, key);
+  let p = cache.get(id);
+  if (!p) {
+    p = derive(code, password);
+    cache.set(id, p);
   }
-  return key;
+  return p;
 }
 
-export function forgetRoomKey(code: string, password: string) {
-  keys.delete(`${code}\n${password}`);
+export function forgetRoomSecrets(code: string, password: string) {
+  cache.delete(`${code}\n${password}`);
+}
+
+async function derive(code: string, password: string): Promise<RoomSecrets> {
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  const master = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(`pervay:${code}`), iterations: 300_000, hash: "SHA-256" },
+    base,
+    256,
+  );
+  const hk = await crypto.subtle.importKey("raw", master, "HKDF", false, [
+    "deriveBits",
+    "deriveKey",
+  ]);
+  const info = (s: string) => ({
+    name: "HKDF",
+    hash: "SHA-256",
+    salt: new Uint8Array(32),
+    info: enc.encode(`pervay/${s}`),
+  });
+  const [auth, chan, key, tagKey, idHash] = await Promise.all([
+    crypto.subtle.deriveBits(info("giris"), hk, 256),
+    crypto.subtle.deriveBits(info("kanal"), hk, 128),
+    crypto.subtle.deriveKey(info("sifre"), hk, { name: "AES-GCM", length: 256 }, false, [
+      "encrypt",
+      "decrypt",
+    ]),
+    crypto.subtle.deriveKey(info("iz"), hk, { name: "HMAC", hash: "SHA-256", length: 256 }, false, [
+      "sign",
+    ]),
+    crypto.subtle.digest("SHA-256", enc.encode(`pervay-oda:${code}`)),
+  ]);
+  return {
+    id: hex(new Uint8Array(idHash)),
+    auth: b64url(new Uint8Array(auth)),
+    key,
+    tagKey,
+    channel: hex(new Uint8Array(chan)),
+  };
 }
 
 export async function seal(key: CryptoKey, text: string) {
@@ -59,7 +101,7 @@ export async function seal(key: CryptoKey, text: string) {
   return PREFIX + b64(out);
 }
 
-/** Şifreli metni açar. Eski (şifresiz) mesajları olduğu gibi döndürür; açılamazsa null. */
+/** Şifreli metni açar. Şifresiz (eski) metni olduğu gibi döndürür; açılamazsa null. */
 export async function open(key: CryptoKey, body: string): Promise<string | null> {
   if (!body.startsWith(PREFIX)) return body;
   try {
@@ -75,10 +117,27 @@ export async function open(key: CryptoKey, body: string): Promise<string | null>
   }
 }
 
-/** Oda için tahmin edilemez anlık kanal adı (yazıyor bildirimi ve "yeni mesaj" dürtmesi). */
-export async function roomChannel(code: string, password: string) {
-  const h = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", enc.encode(`pervay-kanal:${code}\n${password}`)),
+const NAME_RE = /^[A-Za-z0-9_-]{16}\.e1:/;
+
+/** Mahlası şifreler: "<iz>.<şifreli>". İz aynı ismi (büyük/küçük harf fark etmeden) tanımaya yarar. */
+export async function sealName(s: RoomSecrets, name: string) {
+  const tag = new Uint8Array(
+    await crypto.subtle.sign("HMAC", s.tagKey, enc.encode(name.toLocaleLowerCase("tr-TR"))),
   );
-  return Array.from(h.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${b64url(tag).slice(0, 16)}.${await seal(s.key, name)}`;
 }
+
+export async function openName(s: RoomSecrets, stored: string) {
+  if (!NAME_RE.test(stored)) return stored;
+  return (await open(s.key, stored.slice(17))) ?? "?";
+}
+
+/** Güçlü ve okunabilir rastgele parola: "k7m2-x9qp-r4tz" (yaklaşık 60 bit). */
+export function strongPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const pick = crypto.getRandomValues(new Uint32Array(12));
+  const chars = Array.from(pick, (n) => abc[n % abc.length]).join("");
+  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+}
+
+export const MIN_PASSWORD = 8;
