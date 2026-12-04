@@ -12,18 +12,22 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { Moon, Sun } from "lucide-react";
+import { prefsScript, setLang, setTheme, useLang, useT, useTheme } from "@/lib/dil";
 
 function NotFoundComponent() {
+  const t = useT();
   return (
     <Shell>
-      <h1 className="pv-h1">Burada bir şey yok</h1>
-      <p className="pv-muted mb-6">Aradığın sayfa yok ya da kaldırılmış.</p>
-      <Link to="/">gizli odaya dön</Link>
+      <h1 className="pv-h1">{t("Burada bir şey yok")}</h1>
+      <p className="pv-muted mb-6">{t("Aradığın sayfa yok ya da kaldırılmış.")}</p>
+      <Link to="/">{t("gizli odaya dön")}</Link>
     </Shell>
   );
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  const t = useT();
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -32,8 +36,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
   return (
     <Shell>
-      <h1 className="pv-h1">Sayfa yüklenemedi</h1>
-      <p className="pv-muted mb-6">Bir şeyler ters gitti. Yeniden deneyebilirsin.</p>
+      <h1 className="pv-h1">{t("Sayfa yüklenemedi")}</h1>
+      <p className="pv-muted mb-6">{t("Bir şeyler ters gitti. Yeniden deneyebilirsin.")}</p>
       <button
         className="pv-btn"
         onClick={() => {
@@ -41,7 +45,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           reset();
         }}
       >
-        yeniden dene
+        {t("yeniden dene")}
       </button>
     </Shell>
   );
@@ -91,8 +95,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="tr" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: prefsScript }} />
         <HeadContent />
       </head>
       <body>
@@ -103,19 +108,61 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function Prefs() {
+  const t = useT();
+  const lang = useLang();
+  const theme = useTheme();
+  return (
+    <div className="absolute top-1/2 right-6 flex -translate-y-1/2 gap-1">
+      <button
+        className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
+        aria-label={theme === "dark" ? t("Açık tema") : t("Koyu tema")}
+        title={theme === "dark" ? t("Açık tema") : t("Koyu tema")}
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      >
+        {theme === "dark" ? (
+          <Sun size={17} aria-hidden="true" />
+        ) : (
+          <Moon size={17} aria-hidden="true" />
+        )}
+      </button>
+      <button
+        className="pv-icon-btn h-9 w-9 border-0 bg-transparent text-xs font-semibold"
+        aria-label={lang === "en" ? t("Türkçe'ye geç") : t("İngilizce'ye geç")}
+        title={lang === "en" ? t("Türkçe'ye geç") : t("İngilizce'ye geç")}
+        onClick={() => setLang(lang === "en" ? "tr" : "en")}
+      >
+        {lang === "en" ? "TR" : "EN"}
+      </button>
+    </div>
+  );
+}
+
 function Shell({ children }: { children: ReactNode }) {
+  const t = useT();
   return (
     <>
       <header className="border-b border-[#EDEDED]">
-        <div className="mx-auto flex max-w-[720px] items-center justify-center px-6 py-3.5">
-          <Link to="/" className="flex items-center no-underline" aria-label="pervay ana sayfa">
-            <img src="/logo.svg" alt="pervay" width={16} height={28} className="h-7 w-auto" />
+        <div className="relative mx-auto flex max-w-[720px] items-center justify-center px-6 py-3.5">
+          <Link
+            to="/"
+            className="flex items-center no-underline"
+            aria-label={t("pervay ana sayfa")}
+          >
+            <img
+              src="/logo.svg"
+              alt="pervay"
+              width={16}
+              height={28}
+              className="pv-logo h-7 w-auto"
+            />
           </Link>
+          <Prefs />
         </div>
       </header>
       <main className="mx-auto max-w-[720px] px-6 pb-12 pt-10">{children}</main>
       <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
-        hesap yok · kayıt yok · iz yok
+        {t("hesap yok · kayıt yok · iz yok")}
       </footer>
     </>
   );

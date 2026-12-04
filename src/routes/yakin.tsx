@@ -38,6 +38,7 @@ import {
   type Signal,
   type Wire,
 } from "@/lib/yakin";
+import { tNow, useT } from "@/lib/dil";
 
 export const Route = createFileRoute("/yakin")({
   head: () => ({
@@ -116,6 +117,7 @@ async function openCamera() {
 }
 
 function Nearby() {
+  const t = useT();
   const [name, setName] = useState("");
   const [role, setRole] = useState<"host" | "guest" | null>(null);
   const [setup, setSetup] = useState<Setup>({ s: "basla" });
@@ -233,7 +235,7 @@ function Nearby() {
         .filter((p) => p.id !== selfId)
         .map((p) => p.name.toLowerCase()),
     ]);
-    let n = wanted || "misafir";
+    let n = wanted || tNow("misafir");
     for (let i = 2; taken.has(n.toLowerCase()); i++) n = `${wanted} ${i}`;
     return n;
   };
@@ -245,8 +247,10 @@ function Nearby() {
     switch (w.t) {
       case "ad": {
         const first = !p.name;
-        p.name = host ? uniqueName(cleanName(w.name), p.id) : cleanName(w.name) || "karşı taraf";
-        if (first && host) system(`${p.name} katıldı`);
+        p.name = host
+          ? uniqueName(cleanName(w.name), p.id)
+          : cleanName(w.name) || tNow("karşı taraf");
+        if (first && host) system(tNow("{x} katıldı", { x: p.name }));
         refreshMembers();
         break;
       }
@@ -323,7 +327,7 @@ function Nearby() {
     dc.onclose = () => {
       peers.current.delete(p.id);
       if (roleRef.current === "host") {
-        if (p.name) system(`${p.name} ayrıldı`);
+        if (p.name) system(tNow("{x} ayrıldı", { x: p.name }));
         refreshMembers();
       } else {
         setClosed("Bağlantı kapandı.");
@@ -464,7 +468,7 @@ function Nearby() {
 
   const sendFile = async (blob: Blob, fileName: string, kind: FileKind) => {
     if (blob.size > MAX_FILE) {
-      setError(`Dosya en fazla ${sizeFmt(MAX_FILE)} olabilir.`);
+      setError(tNow("Dosya en fazla {x} olabilir.", { x: sizeFmt(MAX_FILE) }));
       return;
     }
     const id = newId();
@@ -511,14 +515,18 @@ function Nearby() {
     return (
       <section className="pt-4 max-sm:pt-0">
         <h1 className="mb-2.5 text-[32px] leading-[1.15] font-semibold tracking-tight">
-          {handoff === "iletildi" ? "Kod iletildi" : "Sunucusuz konuş"}
+          {handoff === "iletildi" ? t("Kod iletildi") : t("Sunucusuz konuş")}
         </h1>
         <p className="pv-muted text-lg">
-          {handoff === "bekliyor" && "kod iletiliyor…"}
+          {handoff === "bekliyor" && t("kod iletiliyor…")}
           {handoff === "iletildi" &&
-            "Davet ettiğin sekmeye geri dön, bağlantı orada kuruluyor. Bu sekmeyi kapatabilirsin."}
+            t(
+              "Davet ettiğin sekmeye geri dön, bağlantı orada kuruluyor. Bu sekmeyi kapatabilirsin.",
+            )}
           {handoff === "iletilemedi" &&
-            "Bu, arkadaşının cevap kodu. Onu, davet ettiğin sayfadaki kamerayla okutman gerekiyor. O sayfaya dönüp kodu orada okut."}
+            t(
+              "Bu, arkadaşının cevap kodu. Onu, davet ettiğin sayfadaki kamerayla okutman gerekiyor. O sayfaya dönüp kodu orada okut.",
+            )}
         </p>
       </section>
     );
@@ -526,20 +534,20 @@ function Nearby() {
   return (
     <section className="pt-4 max-sm:pt-0">
       <Link to="/" className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
-        <ArrowLeft size={15} aria-hidden="true" /> gizli oda
+        <ArrowLeft size={15} aria-hidden="true" /> {t("gizli oda")}
       </Link>
       <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
-        Sunucusuz konuş
+        {t("Sunucusuz konuş")}
       </h1>
       <p className="pv-muted mb-8 text-lg">
-        Yan yanaysanız mesajlar hiçbir sunucuya uğramadan doğrudan telefondan telefona gider. İkiniz
-        aynı Wi-Fi'da olun ya da biriniz hotspot açsın; internet olması gerekmez. Hiçbir yere
-        kaydedilmez.
+        {t(
+          "Yan yanaysanız mesajlar hiçbir sunucuya uğramadan doğrudan telefondan telefona gider. İkiniz aynı Wi-Fi'da olun ya da biriniz hotspot açsın; internet olması gerekmez. Hiçbir yere kaydedilmez.",
+        )}
       </p>
 
       {error && (
         <p role="alert" className="mb-5 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
-          {error}
+          {t(error)}
         </p>
       )}
 
@@ -552,7 +560,7 @@ function Nearby() {
             onAnswer={onAnswer}
           />
           <button className="pv-btn-secondary self-start" onClick={reset}>
-            vazgeç
+            {t("vazgeç")}
           </button>
         </div>
       ) : (
@@ -561,22 +569,22 @@ function Nearby() {
             <div className="flex max-w-[480px] flex-col gap-1.5">
               {incoming && (
                 <p className="mb-4 rounded-[10px] border border-[#E2E2E2] px-4 py-3">
-                  Bir davet aldın. Mahlasını yaz ve katıl.
+                  {t("Bir davet aldın. Mahlasını yaz ve katıl.")}
                 </p>
               )}
               <label htmlFor="mahlas" className="text-sm font-medium">
-                mahlas
+                {t("mahlas")}
               </label>
               <input
                 id="mahlas"
                 className="pv-input"
-                placeholder="karşı tarafın göreceği adın"
+                placeholder={t("karşı tarafın göreceği adın")}
                 autoComplete="off"
                 maxLength={24}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              <p className="pv-muted text-[13px]">Zorunlu, 2–24 karakter.</p>
+              <p className="pv-muted text-[13px]">{t("Zorunlu, 2–24 karakter.")}</p>
               {incoming ? (
                 <button
                   className="pv-btn mt-4 h-[50px]"
@@ -586,7 +594,7 @@ function Nearby() {
                     void onInvite(incoming);
                   }}
                 >
-                  <ScanLine size={16} aria-hidden="true" /> katıl
+                  <ScanLine size={16} aria-hidden="true" /> {t("katıl")}
                 </button>
               ) : (
                 <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
@@ -595,7 +603,7 @@ function Nearby() {
                     disabled={!validName(name)}
                     onClick={startInvite}
                   >
-                    <QrCode size={16} aria-hidden="true" /> davet et
+                    <QrCode size={16} aria-hidden="true" /> {t("davet et")}
                   </button>
                   <button
                     className="pv-btn-secondary h-[50px]"
@@ -605,44 +613,53 @@ function Nearby() {
                       setSetup({ s: "okut" });
                     }}
                   >
-                    <ScanLine size={16} aria-hidden="true" /> davete katıl
+                    <ScanLine size={16} aria-hidden="true" /> {t("davete katıl")}
                   </button>
                 </div>
               )}
               {!incoming && (
                 <>
                   <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
-                    <li>Biriniz "davet et"e basar, ekranında bir QR çıkar.</li>
+                    <li>{t('Biriniz "davet et"e basar, ekranında bir QR çıkar.')}</li>
                     <li>
-                      Diğeri bu QR'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar.
-                      Onun ekranında da bir QR çıkar.
+                      {t(
+                        'Diğeri bu QR\'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar. Onun ekranında da bir QR çıkar.',
+                      )}
                     </li>
                     <li>
-                      İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.
+                      {t(
+                        "İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.",
+                      )}
                     </li>
                     <li>
-                      Daha fazla kişi için davet eden, sohbetteki "kişi ekle" ile aynısını yapar.
+                      {t(
+                        'Daha fazla kişi için davet eden, sohbetteki "kişi ekle" ile aynısını yapar.',
+                      )}
                     </li>
                   </ol>
                   <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
                     <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.
+                    {t(
+                      "Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.",
+                    )}
                   </p>
                 </>
               )}
             </div>
           )}
 
-          {setup.s === "hazirlaniyor" && <p className="pv-muted">kod hazırlanıyor…</p>}
+          {setup.s === "hazirlaniyor" && <p className="pv-muted">{t("kod hazırlanıyor…")}</p>}
 
           {setup.s === "okut" && (
             <div className="flex flex-col gap-6">
               <div>
-                <h2 className="mb-1 text-base font-semibold">Arkadaşının ekranındaki QR'ı okut</h2>
+                <h2 className="mb-1 text-base font-semibold">
+                  {t("Arkadaşının ekranındaki QR'ı okut")}
+                </h2>
                 <Scanner key={scanKey} expect="o" onCode={onInvite} />
               </div>
               <button className="pv-btn-secondary self-start" onClick={reset}>
-                vazgeç
+                {t("vazgeç")}
               </button>
             </div>
           )}
@@ -650,22 +667,22 @@ function Nearby() {
           {setup.s === "cevap" && (
             <div className="flex flex-col gap-6">
               <CodeCard
-                title="Şimdi arkadaşın bu QR'ı okutsun"
-                hint="Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız."
+                title={t("Şimdi arkadaşın bu QR'ı okutsun")}
+                hint={t("Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız.")}
                 code={setup.code}
               />
-              <p className="pv-muted text-sm">bağlantı bekleniyor…</p>
+              <p className="pv-muted text-sm">{t("bağlantı bekleniyor…")}</p>
               <button className="pv-btn-secondary self-start" onClick={reset}>
-                vazgeç
+                {t("vazgeç")}
               </button>
             </div>
           )}
 
           {setup.s === "koptu" && (
             <div className="flex flex-col items-start gap-4">
-              <p>{setup.why}</p>
+              <p>{t(setup.why)}</p>
               <button className="pv-btn" onClick={reset}>
-                baştan başla
+                {t("baştan başla")}
               </button>
             </div>
           )}
@@ -686,17 +703,20 @@ function InvitePanel({
   camera: MediaStream | null;
   onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
-  if (invite.s === "hazirlaniyor") return <p className="pv-muted">kod hazırlanıyor…</p>;
-  if (invite.s === "baglaniyor") return <p className="pv-muted">bağlanılıyor…</p>;
+  const t = useT();
+  if (invite.s === "hazirlaniyor") return <p className="pv-muted">{t("kod hazırlanıyor…")}</p>;
+  if (invite.s === "baglaniyor") return <p className="pv-muted">{t("bağlanılıyor…")}</p>;
   return (
     <div className="flex flex-col gap-8">
       <CodeCard
-        title="1. Arkadaşın bu QR'ı okutsun"
-        hint="Telefonunun kamerasını tutması yeter, site açılır."
+        title={t("1. Arkadaşın bu QR'ı okutsun")}
+        hint={t("Telefonunun kamerasını tutması yeter, site açılır.")}
         code={invite.code}
       />
       <div>
-        <h2 className="mb-1 text-base font-semibold">2. Onun ekranında çıkan QR'ı buradan okut</h2>
+        <h2 className="mb-1 text-base font-semibold">
+          {t("2. Onun ekranında çıkan QR'ı buradan okut")}
+        </h2>
         <Scanner key={scanKey} expect="a" stream={camera} onCode={onAnswer} />
       </div>
     </div>
@@ -704,6 +724,7 @@ function InvitePanel({
 }
 
 function CodeCard({ title, hint, code }: { title: string; hint: string; code: string }) {
+  const t = useT();
   const [src, setSrc] = useState("");
   const [copied, setCopied] = useState(false);
   const [showText, setShowText] = useState(false);
@@ -722,7 +743,7 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
       {src && (
         <img
           src={src}
-          alt="Bağlantı kodu (QR)"
+          alt={t("Bağlantı kodu (QR)")}
           width={300}
           height={300}
           className="h-[300px] w-[300px] max-w-full rounded-[10px] border border-[#E2E2E2] [image-rendering:pixelated]"
@@ -741,17 +762,17 @@ function CodeCard({ title, hint, code }: { title: string; hint: string; code: st
             }
           }}
         >
-          <Copy size={16} aria-hidden="true" /> {copied ? "kopyalandı" : "bağlantıyı kopyala"}
+          <Copy size={16} aria-hidden="true" /> {copied ? t("kopyalandı") : t("bağlantıyı kopyala")}
         </button>
         <button className="pv-btn-secondary" onClick={() => setShowText((v) => !v)}>
-          {showText ? "metni gizle" : "metin olarak göster"}
+          {showText ? t("metni gizle") : t("metin olarak göster")}
         </button>
       </div>
       {showText && (
         <textarea
           readOnly
           value={link}
-          aria-label="Bağlantı kodu"
+          aria-label={t("Bağlantı kodu")}
           className="pv-input mt-3 h-24 w-full max-w-[480px] py-2 font-mono text-xs"
           onFocus={(e) => e.currentTarget.select()}
         />
@@ -769,6 +790,7 @@ function Scanner({
   onCode: (sig: Signal) => void | Promise<void>;
   stream?: MediaStream | null;
 }) {
+  const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState<"kapali" | "acik" | "yok">(given ? "acik" : "kapali");
   const [paste, setPaste] = useState("");
@@ -865,25 +887,27 @@ function Scanner({
           ref={video}
           muted
           playsInline
-          aria-label="Kamera görüntüsü"
+          aria-label={t("Kamera görüntüsü")}
           className="aspect-square w-full max-w-[320px] rounded-[10px] bg-[#111] object-cover"
         />
       ) : (
         <button className="pv-btn self-start" onClick={startCamera}>
-          <Camera size={16} aria-hidden="true" /> kamerayı aç
+          <Camera size={16} aria-hidden="true" /> {t("kamerayı aç")}
         </button>
       )}
-      {read && <p className="text-sm">kod okundu, hazırlanıyor…</p>}
+      {read && <p className="text-sm">{t("kod okundu, hazırlanıyor…")}</p>}
       {camera === "yok" && (
-        <p className="pv-muted text-sm">Kamera açılamadı. Kodu metin olarak yapıştırabilirsin.</p>
+        <p className="pv-muted text-sm">
+          {t("Kamera açılamadı. Kodu metin olarak yapıştırabilirsin.")}
+        </p>
       )}
       {wrong && (
         <p role="alert" className="text-sm">
-          {wrong}
+          {t(wrong)}
         </p>
       )}
       <details className="text-sm">
-        <summary className="pv-muted cursor-pointer">kamera yok mu? kodu yapıştır</summary>
+        <summary className="pv-muted cursor-pointer">{t("kamera yok mu? kodu yapıştır")}</summary>
         <form
           className="mt-2 flex flex-col gap-2"
           onSubmit={(e) => {
@@ -892,14 +916,14 @@ function Scanner({
           }}
         >
           <textarea
-            aria-label="Kodu yapıştır"
+            aria-label={t("Kodu yapıştır")}
             className="pv-input h-24 py-2 font-mono text-xs"
-            placeholder="pv1|…"
+            placeholder={t("pv1|…")}
             value={paste}
             onChange={(e) => setPaste(e.target.value)}
           />
           <button type="submit" className="pv-btn-secondary self-start" disabled={!paste.trim()}>
-            kodu kullan
+            {t("kodu kullan")}
           </button>
         </form>
       </details>
@@ -908,6 +932,7 @@ function Scanner({
 }
 
 function PushToTalk({ onDone, disabled }: { onDone: (blob: Blob) => void; disabled?: boolean }) {
+  const t = useT();
   const rec = useRef<MediaRecorder | null>(null);
   const started = useRef(0);
   const [secs, setSecs] = useState<number | null>(null);
@@ -964,8 +989,8 @@ function PushToTalk({ onDone, disabled }: { onDone: (blob: Blob) => void; disabl
             ? "pv-icon-btn select-none border-[#111] bg-[#111] text-white"
             : "pv-icon-btn select-none"
         }
-        aria-label="Bas konuş: basılı tutarak sesli mesaj kaydet"
-        title="Bas konuş"
+        aria-label={t("Bas konuş: basılı tutarak sesli mesaj kaydet")}
+        title={t("Bas konuş")}
         disabled={disabled}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -988,7 +1013,9 @@ function PushToTalk({ onDone, disabled }: { onDone: (blob: Blob) => void; disabl
       </button>
       {(secs !== null || hint) && (
         <span className="absolute bottom-full left-0 mb-2 whitespace-nowrap rounded-[8px] bg-[#111] px-2.5 py-1 text-xs text-white">
-          {secs !== null ? `kaydediliyor 0:${String(secs).padStart(2, "0")} · bırak, gitsin` : hint}
+          {secs !== null
+            ? t("kaydediliyor 0:{s} · bırak, gitsin", { s: String(secs).padStart(2, "0") })
+            : t(hint ?? "")}
         </span>
       )}
     </div>
@@ -996,6 +1023,7 @@ function PushToTalk({ onDone, disabled }: { onDone: (blob: Blob) => void; disabl
 }
 
 function FileView({ f, mine }: { f: NonNullable<Item["file"]>; mine: boolean }) {
+  const t = useT();
   if (!f.url)
     return (
       <p
@@ -1003,12 +1031,12 @@ function FileView({ f, mine }: { f: NonNullable<Item["file"]>; mine: boolean }) 
         style={toneStyle(mine ? 0 : 4)}
       >
         <FileIcon size={16} aria-hidden="true" />
-        {f.kind === "ses" ? "sesli mesaj" : f.name} ·{" "}
+        {f.kind === "ses" ? t("sesli mesaj") : f.name} ·{" "}
         {Math.round((f.got / Math.max(f.size, 1)) * 100)}%
       </p>
     );
   if (f.kind === "ses" || f.mime.startsWith("audio/"))
-    return <audio controls src={f.url} className="max-w-[260px]" aria-label="Sesli mesaj" />;
+    return <audio controls src={f.url} className="max-w-[260px]" aria-label={t("Sesli mesaj")} />;
   if (f.mime.startsWith("image/"))
     return (
       <a href={f.url} target="_blank" rel="noreferrer">
@@ -1068,11 +1096,12 @@ function Chat({
   onCancelInvite: () => void;
   onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [safety, setSafety] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const others = members.length ? members.join(", ") : "kimse kalmadı";
+  const others = members.length ? members.join(", ") : t("kimse kalmadı");
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
@@ -1087,7 +1116,9 @@ function Chat({
               {others}
             </h1>
             <p className="pv-muted mt-1 text-sm">
-              {closed ?? `doğrudan bağlantı · ${members.length + 1} kişi · kayıt yok`}
+              {closed
+                ? t(closed)
+                : t("doğrudan bağlantı · {n} kişi · kayıt yok", { n: members.length + 1 })}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -1097,8 +1128,8 @@ function Chat({
                   ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
                   : "pv-icon-btn h-10 w-10"
               }
-              aria-label="Güvenlik kelimeleri"
-              title="Güvenlik kelimeleri"
+              aria-label={t("Güvenlik kelimeleri")}
+              title={t("Güvenlik kelimeleri")}
               aria-expanded={safety}
               onClick={() => setSafety((v) => !v)}
             >
@@ -1111,8 +1142,8 @@ function Chat({
                     ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
                     : "pv-icon-btn h-10 w-10"
                 }
-                aria-label="Kişi ekle"
-                title="Kişi ekle"
+                aria-label={t("Kişi ekle")}
+                title={t("Kişi ekle")}
                 aria-expanded={!!invite}
                 onClick={() => (invite ? onCancelInvite() : onInvite())}
               >
@@ -1121,8 +1152,8 @@ function Chat({
             )}
             <button
               className="pv-icon-btn h-10 w-10"
-              aria-label={closed ? "Baştan başla" : "Bitir"}
-              title={closed ? "Baştan başla" : "Bitir"}
+              aria-label={closed ? t("Baştan başla") : t("Bitir")}
+              title={closed ? t("Baştan başla") : t("Bitir")}
               onClick={onEnd}
             >
               <Unplug size={18} aria-hidden="true" />
@@ -1132,9 +1163,11 @@ function Chat({
         {safety && (
           <div className="mt-3 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
             <p className="m-0 mb-2">
-              Karşı tarafın ekranında aynı kelimeler varsa aranızda kimse yok, bağlantı doğrudan.
+              {t(
+                "Karşı tarafın ekranında aynı kelimeler varsa aranızda kimse yok, bağlantı doğrudan.",
+              )}
             </p>
-            {words.length === 0 && <p className="pv-muted m-0">bağlı kimse yok</p>}
+            {words.length === 0 && <p className="pv-muted m-0">{t("bağlı kimse yok")}</p>}
             {words.map((w) => (
               <p key={w.name} className="m-0">
                 <span className="pv-muted">{w.name}:</span> <strong>{w.words}</strong>
@@ -1142,7 +1175,7 @@ function Chat({
             ))}
             {role === "guest" && words.length > 0 && members.length > 1 && (
               <p className="pv-muted m-0 mt-2 text-xs">
-                Grupta mesajlar davet eden kişinin telefonu üzerinden dağıtılır.
+                {t("Grupta mesajlar davet eden kişinin telefonu üzerinden dağıtılır.")}
               </p>
             )}
           </div>
@@ -1152,10 +1185,10 @@ function Chat({
       {invite && (
         <div className="mt-5 rounded-[14px] border border-[#E2E2E2] p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="m-0 text-base font-semibold">Kişi ekle</h2>
+            <h2 className="m-0 text-base font-semibold">{t("Kişi ekle")}</h2>
             <button
               className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
-              aria-label="Kişi eklemeyi kapat"
+              aria-label={t("Kişi eklemeyi kapat")}
               onClick={onCancelInvite}
             >
               <X size={16} aria-hidden="true" />
@@ -1167,12 +1200,12 @@ function Chat({
 
       {error && (
         <p role="alert" className="mt-4 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
-          {error}
+          {t(error)}
         </p>
       )}
 
       <div className="mt-2 flex flex-col gap-1.5 pt-3">
-        {items.length === 0 && <p className="pv-muted py-2">Bağlandınız. İlk mesajı yaz.</p>}
+        {items.length === 0 && <p className="pv-muted py-2">{t("Bağlandınız. İlk mesajı yaz.")}</p>}
         {items.map((m, i) => {
           if (m.system)
             return (
@@ -1189,7 +1222,7 @@ function Chat({
             >
               {first && (
                 <span className="pv-muted mb-1 text-xs">
-                  {m.mine ? `${me} (sen)` : m.from} · {timeFmt(m.at)}
+                  {m.mine ? t("{x} (sen)", { x: me }) : m.from} · {timeFmt(m.at)}
                 </span>
               )}
               {m.file ? (
@@ -1234,20 +1267,20 @@ function Chat({
           <button
             type="button"
             className="pv-icon-btn"
-            aria-label="Fotoğraf ya da dosya gönder"
-            title="Fotoğraf ya da dosya gönder"
+            aria-label={t("Fotoğraf ya da dosya gönder")}
+            title={t("Fotoğraf ya da dosya gönder")}
             onClick={() => picker.current?.click()}
           >
             <Paperclip size={18} aria-hidden="true" />
           </button>
-          <PushToTalk onDone={(blob) => onFile(blob, "sesli mesaj", "ses")} />
+          <PushToTalk onDone={(blob) => onFile(blob, t("sesli mesaj"), "ses")} />
           <label htmlFor="mesaj" className="sr-only">
-            Mesaj
+            {t("Mesaj")}
           </label>
           <input
             id="mesaj"
             className="pv-input min-w-0 flex-1"
-            placeholder="mesaj yaz"
+            placeholder={t("mesaj yaz")}
             autoComplete="off"
             maxLength={2000}
             value={text}
@@ -1256,7 +1289,7 @@ function Chat({
           <button
             type="submit"
             className="pv-icon-btn border-0 bg-[#111] text-white"
-            aria-label="Gönder"
+            aria-label={t("Gönder")}
             disabled={!text.trim()}
           >
             <ArrowRight size={18} aria-hidden="true" />

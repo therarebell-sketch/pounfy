@@ -8,6 +8,7 @@ import {
   toCode,
   validName,
 } from "@/lib/db";
+import { useT } from "@/lib/dil";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const t = useT();
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -41,10 +43,12 @@ function Index() {
   return (
     <section className="pt-4 max-sm:pt-0">
       <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
-        Gizli oda
+        {t("Gizli oda")}
       </h1>
       <p className="pv-muted mb-8 text-lg">
-        Bir kod ve parola belirle. İkisini de bilen herkes aynı odada konuşur. Hesap yok, kayıt yok.
+        {t(
+          "Bir kod ve parola belirle. İkisini de bilen herkes aynı odada konuşur. Hesap yok, kayıt yok.",
+        )}
       </p>
 
       <form
@@ -58,13 +62,13 @@ function Index() {
         }}
       >
         <label htmlFor="kod" className="text-sm font-medium">
-          oda kodu
+          {t("oda kodu")}
         </label>
         <div className="flex gap-2">
           <input
             id="kod"
             className="pv-input min-w-0 flex-1"
-            placeholder="ör. mavi-vapur-27"
+            placeholder={t("ör. mavi-vapur-27")}
             autoComplete="off"
             maxLength={64}
             value={code}
@@ -73,8 +77,8 @@ function Index() {
           <button
             type="button"
             className="pv-icon-btn"
-            aria-label="Rastgele kod üret"
-            title="Rastgele kod üret"
+            aria-label={t("Rastgele kod üret")}
+            title={t("Rastgele kod üret")}
             onClick={() => setCode(randomRoomCode())}
           >
             <Shuffle size={18} aria-hidden="true" />
@@ -84,7 +88,7 @@ function Index() {
           <p className="pv-muted text-[13px]">kod şöyle kullanılacak: {normalized}</p>
         )}
         <label htmlFor="parola" className="mt-3 text-sm font-medium">
-          parola
+          {t("parola")}
         </label>
         <input
           id="parola"
@@ -97,24 +101,24 @@ function Index() {
           onChange={(e) => setPassword(e.target.value)}
         />
         <label htmlFor="mahlas" className="mt-3 text-sm font-medium">
-          mahlas
+          {t("mahlas")}
         </label>
         <input
           id="mahlas"
           className="pv-input"
-          placeholder="odada görünecek adın"
+          placeholder={t("odada görünecek adın")}
           autoComplete="off"
           maxLength={24}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <p className="pv-muted text-[13px]">
-          Zorunlu, 2–24 karakter. Odada başka biri aynı mahlası kullanıyorsa başkasını seç.
+          {t("Zorunlu, 2–24 karakter. Odada başka biri aynı mahlası kullanıyorsa başkasını seç.")}
         </p>
         <button type="submit" className="pv-btn mt-4 h-[50px]" disabled={!valid}>
-          odaya gir <ArrowRight size={16} aria-hidden="true" />
+          {t("odaya gir")} <ArrowRight size={16} aria-hidden="true" />
         </button>
-        <p className="pv-muted mt-1 text-[13px]">Bu kodla oda yoksa yenisi açılır.</p>
+        <p className="pv-muted mt-1 text-[13px]">{t("Bu kodla oda yoksa yenisi açılır.")}</p>
       </form>
 
       <Link
@@ -123,9 +127,9 @@ function Index() {
       >
         <Radio size={20} className="shrink-0" aria-hidden="true" />
         <span className="flex-1">
-          <span className="block font-medium">Sunucusuz konuş</span>
+          <span className="block font-medium">{t("Sunucusuz konuş")}</span>
           <span className="pv-muted block text-sm">
-            Yan yanaysanız mesajlar doğrudan telefondan telefona gitsin. İnternet gerekmez.
+            {t("Yan yanaysanız mesajlar doğrudan telefondan telefona gitsin. İnternet gerekmez.")}
           </span>
         </span>
         <ArrowRight size={16} aria-hidden="true" />
@@ -134,15 +138,15 @@ function Index() {
       <ul className="pv-muted mt-14 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-5 border-t border-[#EDEDED] pt-6 text-sm">
         <li className="flex items-start gap-2.5">
           <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
-          Mesajlar parolayla uçtan uca şifrelenir; biz bile okuyamayız.
+          {t("Mesajlar parolayla uçtan uca şifrelenir; biz bile okuyamayız.")}
         </li>
         <li className="flex items-start gap-2.5">
           <Share2 size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
-          Bağlantıyı paylaş, parolayı ayrıca ilet.
+          {t("Bağlantıyı paylaş, parolayı ayrıca ilet.")}
         </li>
         <li className="flex items-start gap-2.5">
           <Trash2 size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
-          Mesajlar en geç 1 günde, oda 2 günde silinir.
+          {t("Mesajlar en geç 1 günde, oda 2 günde silinir.")}
         </li>
       </ul>
     </section>

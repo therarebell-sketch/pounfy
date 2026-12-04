@@ -318,3 +318,17 @@
     color: #666666;
   }
 }
+
+/* Koyu tema: site tamamen gri tonlu olduğu için sayfayı ters çevirmek birebir koyu tema verir.
+   Fotoğraf, video ve QR kodları ikinci kez çevrilerek gerçek renklerinde kalır. */
+html {
+  background: #ffffff;
+}
+html.dark {
+  filter: invert(1) hue-rotate(180deg);
+  color-scheme: light;
+}
+html.dark img:not(.pv-logo),
+html.dark video {
+  filter: invert(1) hue-rotate(180deg);
+}

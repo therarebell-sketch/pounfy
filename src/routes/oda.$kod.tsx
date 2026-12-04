@@ -27,6 +27,7 @@ import {
   validName,
 } from "@/lib/db";
 import { forgetRoomKey, open, roomChannel, roomKey, seal } from "@/lib/sifre";
+import { tNow, useT } from "@/lib/dil";
 
 export const Route = createFileRoute("/oda/$kod")({
   head: () => ({
@@ -120,6 +121,7 @@ function JoinForm({
   initialError: string | null;
   onJoined: (password: string, name: string) => void;
 }) {
+  const t = useT();
   const [password, setPassword] = useState("");
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(initialError);
@@ -128,11 +130,11 @@ function JoinForm({
   return (
     <section className="pt-4 max-sm:pt-0">
       <p className="pv-muted mb-2 inline-flex items-center gap-1.5 text-sm">
-        <Lock size={14} aria-hidden="true" /> gizli oda
+        <Lock size={14} aria-hidden="true" /> {t("gizli oda")}
       </p>
       <h1 className="pv-h1 break-all">{code}</h1>
       <p className="pv-muted mb-6">
-        Bu odaya girmek için parolayı ve mahlasını yaz. Oda yoksa bu parolayla açılır.
+        {t("Bu odaya girmek için parolayı ve mahlasını yaz. Oda yoksa bu parolayla açılır.")}
       </p>
       <form
         className="flex max-w-[480px] flex-col gap-2"
@@ -154,7 +156,7 @@ function JoinForm({
         }}
       >
         <label className="sr-only" htmlFor="oda-parola">
-          Parola
+          {t("Parola")}
         </label>
         <input
           id="oda-parola"
@@ -162,33 +164,34 @@ function JoinForm({
           autoFocus
           autoComplete="off"
           className="pv-input"
-          placeholder="parola"
+          placeholder={t("parola")}
           maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
         <label className="sr-only" htmlFor="oda-mahlas">
-          Mahlas
+          {t("Mahlas")}
         </label>
         <input
           id="oda-mahlas"
           autoComplete="off"
           className="pv-input"
-          placeholder="mahlas (odada görünecek adın)"
+          placeholder={t("mahlas (odada görünecek adın)")}
           maxLength={24}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
         <button type="submit" className="pv-btn" disabled={busy || !password || !validName(name)}>
-          gir <ArrowRight size={16} aria-hidden="true" />
+          {t("gir")} <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
-      {error && <p className="mt-3 text-sm">{error}</p>}
+      {error && <p className="mt-3 text-sm">{t(error)}</p>}
     </section>
   );
 }
 
 function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
+  const t = useT();
   const link =
     typeof window === "undefined" ? `/oda/${code}` : `${window.location.origin}/oda/${code}`;
   const [copied, setCopied] = useState(false);
@@ -196,14 +199,14 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
 
   return (
     <section
-      aria-label="Odayı paylaş"
+      aria-label={t("Odayı paylaş")}
       className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[#E2E2E2] bg-[#FAFAFA] p-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Bu bağlantıyı gönder</h2>
+        <h2 className="text-base font-semibold">{t("Bu bağlantıyı gönder")}</h2>
         <button
           className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
-          aria-label="Paylaşmayı kapat"
+          aria-label={t("Paylaşmayı kapat")}
           onClick={onClose}
         >
           <X size={16} aria-hidden="true" />
@@ -211,7 +214,7 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
       </div>
       <div className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="baglanti">
-          Oda bağlantısı
+          {t("Oda bağlantısı")}
         </label>
         <input
           id="baglanti"
@@ -233,23 +236,23 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
           }}
         >
           <Copy size={16} aria-hidden="true" />
-          {copied ? "kopyalandı" : "kopyala"}
+          {copied ? t("kopyalandı") : t("kopyala")}
         </button>
         {canShare && (
           <button
             className="pv-btn"
             onClick={() => {
-              navigator.share({ title: "pervay gizli oda", url: link }).catch(() => {});
+              navigator.share({ title: t("pervay gizli oda"), url: link }).catch(() => {});
             }}
           >
             <Share2 size={16} aria-hidden="true" />
-            paylaş…
+            {t("paylaş…")}
           </button>
         )}
       </div>
       <p className="pv-muted flex items-start gap-2 text-[13px]">
         <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-        Parola bağlantıda yok. Parolayı başka bir yoldan, ayrıca ilet.
+        {t("Parola bağlantıda yok. Parolayı başka bir yoldan, ayrıca ilet.")}
       </p>
     </section>
   );
@@ -264,10 +267,10 @@ const TTLS = [
 
 function left(ms: number) {
   const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 60) return `${s} sn`;
-  if (s < 3600) return `${Math.round(s / 60)} dk`;
-  if (s < 86400) return `${Math.round(s / 3600)} sa`;
-  return `${Math.round(s / 86400)} gün`;
+  if (s < 60) return tNow("{n} sn", { n: s });
+  if (s < 3600) return tNow("{n} dk", { n: Math.round(s / 60) });
+  if (s < 86400) return tNow("{n} sa", { n: Math.round(s / 3600) });
+  return tNow("{n} gün", { n: Math.round(s / 86400) });
 }
 
 function Room({
@@ -281,6 +284,7 @@ function Room({
   name: string;
   onKicked: (why?: string) => void;
 }) {
+  const t = useT();
   const navigate = useNavigate();
   const me = useRef(memberId());
   const lastId = useRef(0);
@@ -351,7 +355,10 @@ function Room({
     const key = await roomKey(code, password);
     const raw = (data.messages as Message[]).filter((m) => m.id > lastId.current);
     const fresh = await Promise.all(
-      raw.map(async (m) => ({ ...m, body: (await open(key, m.body)) ?? "🔒 çözülemeyen mesaj" })),
+      raw.map(async (m) => ({
+        ...m,
+        body: (await open(key, m.body)) ?? tNow("🔒 çözülemeyen mesaj"),
+      })),
     );
     const newest = fresh.at(-1);
     if (newest) lastId.current = Math.max(lastId.current, newest.id);
@@ -464,9 +471,9 @@ function Room({
               {code}
             </h1>
             <p className="pv-muted mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
-              <ShieldCheck size={15} aria-hidden="true" /> uçtan uca şifreli ·{" "}
-              <Users size={15} aria-hidden="true" /> {members.length} kişi
-              {endsAt && <> · {left(endsAt - now)} sonra kapanır</>}
+              <ShieldCheck size={15} aria-hidden="true" /> {t("uçtan uca şifreli")} ·{" "}
+              <Users size={15} aria-hidden="true" /> {t("{n} kişi", { n: members.length })}
+              {endsAt && <> · {t("{x} sonra kapanır", { x: left(endsAt - now) })}</>}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
@@ -476,8 +483,8 @@ function Room({
                   ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
                   : "pv-icon-btn h-10 w-10"
               }
-              aria-label="Odayı paylaş"
-              title="Odayı paylaş"
+              aria-label={t("Odayı paylaş")}
+              title={t("Odayı paylaş")}
               aria-expanded={share}
               onClick={() => setShare((s) => !s)}
             >
@@ -489,8 +496,8 @@ function Room({
                   ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
                   : "pv-icon-btn h-10 w-10"
               }
-              aria-label="Odayı herkes için sil"
-              title="Odayı herkes için sil"
+              aria-label={t("Odayı herkes için sil")}
+              title={t("Odayı herkes için sil")}
               aria-expanded={panic}
               onClick={() => setPanic((p) => !p)}
             >
@@ -498,8 +505,8 @@ function Room({
             </button>
             <button
               className="pv-icon-btn h-10 w-10"
-              aria-label="Odadan çık"
-              title="Odadan çık"
+              aria-label={t("Odadan çık")}
+              title={t("Odadan çık")}
               onClick={leaveRoom}
             >
               <LogOut size={18} aria-hidden="true" />
@@ -509,23 +516,23 @@ function Room({
         {panic && (
           <div
             role="alertdialog"
-            aria-label="Odayı sil"
+            aria-label={t("Odayı sil")}
             className="mt-3 flex flex-wrap items-center gap-3 rounded-[10px] bg-[#111] px-4 py-3 text-white"
           >
             <p className="m-0 flex-1 text-sm">
-              Oda ve tüm mesajlar herkes için şimdi silinsin mi? Geri alınamaz.
+              {t("Oda ve tüm mesajlar herkes için şimdi silinsin mi? Geri alınamaz.")}
             </p>
             <button
               className="pv-btn h-10 border border-white bg-white text-[#111]"
               onClick={destroy}
             >
-              sil
+              {t("sil")}
             </button>
             <button
               className="pv-btn h-10 border border-white/40 bg-transparent"
               onClick={() => setPanic(false)}
             >
-              vazgeç
+              {t("vazgeç")}
             </button>
           </div>
         )}
@@ -533,8 +540,11 @@ function Room({
 
       {share && <SharePanel code={code} onClose={() => setShare(false)} />}
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Odadakiler">
-        <span className="pv-muted mr-1 text-xs">odadakiler</span>
+      <div
+        className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2"
+        aria-label={t("Odadakiler")}
+      >
+        <span className="pv-muted mr-1 text-xs">{t("odadakiler")}</span>
         {members.map((m) => (
           <span key={`${m.tone}-${m.name}`} className="inline-flex items-center gap-1.5 text-sm">
             <span
@@ -543,7 +553,7 @@ function Room({
               style={toneStyle(m.tone)}
             />
             {m.name}
-            {m.me && <span className="pv-muted">(sen)</span>}
+            {m.me && <span className="pv-muted">{t("(sen)")}</span>}
           </span>
         ))}
       </div>
@@ -551,8 +561,9 @@ function Room({
       <div className="mt-5 flex flex-col gap-1.5 border-t border-[#EDEDED] pt-5">
         {shown.length === 0 && (
           <p className="pv-muted py-2">
-            Henüz mesaj yok. Bağlantıyı paylaş, parolayı ayrıca ilet. Mesajlar en geç 1 gün sonra
-            silinir.
+            {t(
+              "Henüz mesaj yok. Bağlantıyı paylaş, parolayı ayrıca ilet. Mesajlar en geç 1 gün sonra silinir.",
+            )}
           </p>
         )}
         {shown.map((m, i) => {
@@ -567,7 +578,7 @@ function Room({
             >
               {first && (
                 <span className="pv-muted mb-1 text-xs">
-                  {m.mine ? `${m.name} (sen)` : m.name} · {timeFmt(m.created_at)}
+                  {m.mine ? t("{x} (sen)", { x: m.name }) : m.name} · {timeFmt(m.created_at)}
                 </span>
               )}
               <p
@@ -589,7 +600,7 @@ function Room({
 
       <div className="sticky bottom-0 z-10 -mx-6 mt-4 border-t border-[#EDEDED] bg-white px-6 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]">
         <p className="pv-muted m-0 h-5 text-xs" aria-live="polite">
-          {typers.length > 0 && `${typers.join(", ")} yazıyor…`}
+          {typers.length > 0 && t("{x} yazıyor…", { x: typers.join(", ") })}
         </p>
         <form
           className="flex gap-2"
@@ -624,20 +635,22 @@ function Room({
                 ? "pv-icon-btn w-auto gap-1 border-[#111] bg-[#111] px-2.5 text-xs text-white"
                 : "pv-icon-btn w-auto gap-1 px-2.5 text-xs"
             }
-            aria-label={`Mesaj ömrü: ${TTLS[ttl]?.label}. Değiştirmek için dokun.`}
-            title="Mesajın kaç süre sonra silineceği"
+            aria-label={t("Mesaj ömrü: {x}. Değiştirmek için dokun.", {
+              x: t(TTLS[ttl]?.label ?? ""),
+            })}
+            title={t("Mesajın kaç süre sonra silineceği")}
             onClick={() => setTtl((v) => (v + 1) % TTLS.length)}
           >
             <Timer size={16} aria-hidden="true" />
-            {TTLS[ttl]?.label}
+            {t(TTLS[ttl]?.label ?? "")}
           </button>
           <label className="sr-only" htmlFor="mesaj">
-            Mesaj
+            {t("Mesaj")}
           </label>
           <input
             id="mesaj"
             className="pv-input min-w-0 flex-1"
-            placeholder="mesaj yaz"
+            placeholder={t("mesaj yaz")}
             autoComplete="off"
             maxLength={2000}
             value={text}
@@ -649,14 +662,14 @@ function Room({
           <button
             type="submit"
             className="pv-icon-btn border-0 bg-[#111] text-white"
-            aria-label="Gönder"
+            aria-label={t("Gönder")}
             disabled={sending || !text.trim()}
           >
             <ArrowRight size={18} aria-hidden="true" />
           </button>
         </form>
       </div>
-      {notice && <p className="mt-3 text-sm">{notice}</p>}
+      {notice && <p className="mt-3 text-sm">{t(notice)}</p>}
     </section>
   );
 }
