@@ -7,6 +7,7 @@ import {
   Flame,
   Lock,
   LogOut,
+  Settings2,
   Share2,
   ShieldCheck,
   Timer,
@@ -47,7 +48,7 @@ import {
   type RoomSecrets,
 } from "@/lib/sifre";
 import { tNow, useT } from "@/lib/dil";
-import { SecretText, SecretToggle, useSecretMode } from "@/components/gizli";
+import { SecretText, SecretToggle, setForcedSecret, useSecretMode } from "@/components/gizli";
 
 export const Route = createFileRoute("/oda/$kod")({
   head: () => ({
@@ -69,7 +70,9 @@ type Message = {
   created_at: string;
   expires_at?: string;
 };
-type Member = { name: string; tone: number; me: boolean };
+type Member = { name: string; tone: number; me: boolean; rol?: Rol };
+type Rol = "kurucu" | "yonetici" | "uye";
+type Settings = { kilit: boolean; gizli: boolean; oda_saat: number; mesaj_sn: number };
 
 const errorText = {
   kod_gecersiz: "Oda kodu 3–64 karakter olmalı; harf, rakam ve tire kullanılabilir.",
@@ -309,6 +312,181 @@ function LockScreen({
         </p>
       )}
     </div>
+  );
+}
+
+function LockRequired({ onReady }: { onReady: () => void }) {
+  const t = useT();
+  const [state, setState] = useState<"soru" | "kuruluyor" | "olmadi">("soru");
+  return (
+    <div className="mt-10 flex max-w-[440px] flex-col items-start gap-4">
+      <span className="pv-icon-btn h-12 w-12 border-0 bg-[#111] text-white" aria-hidden="true">
+        <Fingerprint size={20} />
+      </span>
+      <h2 className="m-0 text-xl font-semibold">{t("Bu odada kilit zorunlu")}</h2>
+      <p className="pv-muted m-0">
+        {t(
+          "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca oda sen uzaklaşınca kilitlenir ve yalnızca sen açabilirsin.",
+        )}
+      </p>
+      {state !== "olmadi" ? (
+        <button
+          className="pv-btn h-[50px]"
+          disabled={state === "kuruluyor"}
+          onClick={async () => {
+            setState("kuruluyor");
+            if (await setupLock()) onReady();
+            else setState("olmadi");
+          }}
+        >
+          <Fingerprint size={18} aria-hidden="true" />
+          {state === "kuruluyor" ? t("kuruluyor…") : t("kilidi kur")}
+        </button>
+      ) : (
+        <p role="alert" className="m-0 text-sm">
+          {t(
+            "Kilit kurulamadı. Bu cihaz ya da tarayıcı Face ID / parmak izi kilidini desteklemiyor olabilir; bu odada başka bir cihazdan mesajlaşabilirsin.",
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function RoomSettings({
+  settings,
+  members,
+  onSave,
+  onRole,
+}: {
+  settings: Settings;
+  members: Member[];
+  onSave: (next: Settings) => Promise<void>;
+  onRole: (tone: number, rol: "yonetici" | "uye") => Promise<void>;
+}) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const save = async (patch: Partial<Settings>) => {
+    setBusy(true);
+    await onSave({ ...settings, ...patch });
+    setBusy(false);
+  };
+  const choice = (active: boolean) =>
+    active ? "pv-btn h-9 px-3 text-sm" : "pv-btn-secondary h-9 px-3 text-sm";
+
+  return (
+    <section
+      aria-label={t("Oda ayarları")}
+      className="mt-5 flex flex-col gap-5 rounded-[14px] border border-[#E2E2E2] bg-[#FAFAFA] p-5"
+    >
+      <h2 className="m-0 text-base font-semibold">{t("Oda ayarları")}</h2>
+
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={settings.kilit}
+          disabled={busy}
+          onChange={(e) => void save({ kilit: e.target.checked })}
+        />
+        <span>
+          <span className="block font-medium">{t("Face ID / parmak izi kilidi zorunlu")}</span>
+          <span className="pv-muted block">
+            {t("Açıksa herkes kendi cihazında kilidi kurmadan mesajları göremez ve yazamaz.")}
+          </span>
+        </span>
+      </label>
+
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={settings.gizli}
+          disabled={busy}
+          onChange={(e) => void save({ gizli: e.target.checked })}
+        />
+        <span>
+          <span className="block font-medium">{t("Ekstra gizli mod herkes için açık")}</span>
+          <span className="pv-muted block">
+            {t("Mesajlar herkesin ekranında karışık görünür; yalnızca basılı tutulan yer okunur.")}
+          </span>
+        </span>
+      </label>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">{t("Mesajlar ne zaman silinsin?")}</span>
+        <div role="radiogroup" aria-label={t("Mesaj ömrü")} className="flex flex-wrap gap-2">
+          {MESSAGE_LIFE.map((o) => (
+            <button
+              key={o.s}
+              role="radio"
+              aria-checked={settings.mesaj_sn === o.s}
+              disabled={busy}
+              className={choice(settings.mesaj_sn === o.s)}
+              onClick={() => void save({ mesaj_sn: o.s })}
+            >
+              {t(o.label)}
+            </button>
+          ))}
+        </div>
+        <span className="pv-muted text-xs">{t("Yeni gönderilen mesajlar için geçerlidir.")}</span>
+      </div>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">{t("Oda ne zaman kapansın? (açıldığı andan itibaren)")}</span>
+        <div role="radiogroup" aria-label={t("Oda ömrü")} className="flex flex-wrap gap-2">
+          {ROOM_LIFE.map((o) => (
+            <button
+              key={o.h}
+              role="radio"
+              aria-checked={settings.oda_saat === o.h}
+              disabled={busy}
+              className={choice(settings.oda_saat === o.h)}
+              onClick={() => void save({ oda_saat: o.h })}
+            >
+              {t(o.label)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium">{t("Yetkiler")}</span>
+        <span className="pv-muted text-xs">
+          {t("Yöneticiler ayarları değiştirebilir, yetki verebilir ve odayı dağıtabilir.")}
+        </span>
+        {members
+          .filter((m) => !m.me)
+          .map((m) => (
+            <div key={m.tone} className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-4 rounded-full"
+                style={toneStyle(m.tone)}
+              />
+              <span className="flex-1">{m.name}</span>
+              {m.rol === "kurucu" ? (
+                <span className="pv-muted text-xs">{t("kurucu")}</span>
+              ) : (
+                <button
+                  className="pv-btn-secondary h-8 px-3 text-xs"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    await onRole(m.tone, m.rol === "yonetici" ? "uye" : "yonetici");
+                    setBusy(false);
+                  }}
+                >
+                  {m.rol === "yonetici" ? t("yetkiyi al") : t("yönetici yap")}
+                </button>
+              )}
+            </div>
+          ))}
+        {members.filter((m) => !m.me).length === 0 && (
+          <span className="pv-muted text-xs">{t("Odada senden başka kimse yok.")}</span>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -561,11 +739,18 @@ function SharePanel({
   );
 }
 
-const TTLS = [
-  { s: 86400, label: "1 gün" },
-  { s: 3600, label: "1 saat" },
-  { s: 300, label: "5 dk" },
+const MESSAGE_LIFE = [
   { s: 30, label: "30 sn" },
+  { s: 300, label: "5 dk" },
+  { s: 3600, label: "1 saat" },
+  { s: 86400, label: "24 saat" },
+] as const;
+const ROOM_LIFE = [
+  { h: 6, label: "6 saat" },
+  { h: 12, label: "12 saat" },
+  { h: 24, label: "1 gün" },
+  { h: 48, label: "2 gün" },
+  { h: 72, label: "3 gün" },
 ] as const;
 
 function left(ms: number) {
@@ -606,7 +791,10 @@ function Room({
   const [members, setMembers] = useState<Member[]>([]);
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [text, setText] = useState("");
-  const [ttl, setTtl] = useState(0); // TTLS içindeki sıra
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [rol, setRol] = useState<Rol>("uye");
+  const [showSettings, setShowSettings] = useState(false);
+  const [lockOk, setLockOk] = useState(() => lockReady());
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [share, setShare] = useState(false);
@@ -618,6 +806,13 @@ function Room({
   const lastTyping = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
   const secretOn = useSecretMode();
+  const admin = rol === "kurucu" || rol === "yonetici";
+  // Yönetici odada ekstra gizli modu açtıysa herkeste zorunlu olur.
+  useEffect(() => {
+    setForcedSecret(!!settings?.gizli);
+    return () => setForcedSecret(false);
+  }, [settings?.gizli]);
+  const lockNeeded = !!settings?.kilit && !lockOk;
 
   // Kilitlenince ekrandaki her şey silinir; açılınca baştan çekilir.
   useEffect(() => {
@@ -677,6 +872,8 @@ function Room({
     setNotice(null);
     if (data.now) skew.current = new Date(data.now).getTime() - Date.now();
     if (data.ends_at) setEndsAt(new Date(data.ends_at).getTime());
+    if (data.ayarlar) setSettings(data.ayarlar as Settings);
+    if (data.rol) setRol(data.rol as Rol);
     if (!keys) {
       // Kilitliyken yalnızca odada kalınır; hiçbir şey çözülmez.
       setMembers((data.members as Member[]).map((m) => ({ ...m, name: "•••" })));
@@ -818,10 +1015,34 @@ function Room({
               <ShieldCheck size={15} aria-hidden="true" /> {t("uçtan uca şifreli")} ·{" "}
               <Users size={15} aria-hidden="true" /> {t("{n} kişi", { n: members.length })}
               {endsAt && <> · {t("{x} sonra kapanır", { x: left(endsAt - now) })}</>}
+              {settings && (
+                <>
+                  {" "}
+                  · <Timer size={14} aria-hidden="true" />{" "}
+                  {t("mesajlar {x} sonra silinir", {
+                    x: t(MESSAGE_LIFE.find((o) => o.s === settings.mesaj_sn)?.label ?? ""),
+                  })}
+                </>
+              )}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            {keys && <SecretToggle />}
+            {keys && admin && (
+              <button
+                className={
+                  showSettings
+                    ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                    : "pv-icon-btn h-10 w-10"
+                }
+                aria-label={t("Oda ayarları")}
+                title={t("Oda ayarları")}
+                aria-expanded={showSettings}
+                onClick={() => setShowSettings((v) => !v)}
+              >
+                <Settings2 size={18} aria-hidden="true" />
+              </button>
+            )}
+            {keys && <SecretToggle locked={!!settings?.gizli} />}
             {keys && (
               <button
                 className="pv-icon-btn h-10 w-10"
@@ -846,20 +1067,22 @@ function Room({
             >
               <Share2 size={18} aria-hidden="true" />
             </button>
-            <button
-              disabled={!keys}
-              className={
-                panic
-                  ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
-                  : "pv-icon-btn h-10 w-10"
-              }
-              aria-label={t("Odayı herkes için sil")}
-              title={t("Odayı herkes için sil")}
-              aria-expanded={panic}
-              onClick={() => setPanic((p) => !p)}
-            >
-              <Flame size={18} aria-hidden="true" />
-            </button>
+            {admin && (
+              <button
+                disabled={!keys}
+                className={
+                  panic
+                    ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                    : "pv-icon-btn h-10 w-10"
+                }
+                aria-label={t("Odayı herkes için sil")}
+                title={t("Odayı herkes için sil")}
+                aria-expanded={panic}
+                onClick={() => setPanic((p) => !p)}
+              >
+                <Flame size={18} aria-hidden="true" />
+              </button>
+            )}
             <button
               className="pv-icon-btn h-10 w-10"
               aria-label={t("Odadan çık")}
@@ -898,10 +1121,43 @@ function Room({
       {keys && share && (
         <SharePanel code={code} password={password} onClose={() => setShare(false)} />
       )}
-      {keys && <LockSetup />}
+      {keys && admin && showSettings && settings && (
+        <RoomSettings
+          settings={settings}
+          members={members}
+          onSave={async (next) => {
+            const { data, error } = await db.rpc("room_settings", {
+              p_code: access.id,
+              p_password: access.auth,
+              p_member: me.current,
+              p_kilit: next.kilit,
+              p_gizli: next.gizli,
+              p_oda_saat: next.oda_saat,
+              p_mesaj_sn: next.mesaj_sn,
+            });
+            if (error || data !== "ok") return setNotice("Ayar kaydedilemedi.");
+            setSettings(next);
+            if (next.kilit && !lockReady()) setLockOk(false);
+          }}
+          onRole={async (tone, r) => {
+            const { data, error } = await db.rpc("room_role", {
+              p_code: access.id,
+              p_password: access.auth,
+              p_member: me.current,
+              p_tone: tone,
+              p_rol: r,
+            });
+            if (error || data !== "ok") return setNotice("Yetki değiştirilemedi.");
+            await poll();
+          }}
+        />
+      )}
+      {keys && !settings?.kilit && <LockSetup />}
 
       {!keys ? (
         <LockScreen lockBlob={lockBlob} onUnlock={onUnlock} />
+      ) : lockNeeded ? (
+        <LockRequired onReady={() => setLockOk(true)} />
       ) : (
         <>
           <div
@@ -921,6 +1177,11 @@ function Room({
                 />
                 {m.name}
                 {m.me && <span className="pv-muted">{t("(sen)")}</span>}
+                {m.rol && m.rol !== "uye" && (
+                  <span className="rounded-full border border-[#E2E2E2] px-1.5 text-[11px]">
+                    {m.rol === "kurucu" ? t("kurucu") : t("yönetici")}
+                  </span>
+                )}
               </span>
             ))}
           </div>
@@ -983,7 +1244,6 @@ function Room({
                   p_password: access.auth,
                   p_member: me.current,
                   p_body: await seal(key, body),
-                  p_ttl: TTLS[ttl]?.s ?? 86400,
                 });
                 setSending(false);
                 if (error || data !== "ok") {
@@ -996,22 +1256,6 @@ function Room({
                 await poll();
               }}
             >
-              <button
-                type="button"
-                className={
-                  ttl > 0
-                    ? "pv-icon-btn w-auto gap-1 border-[#111] bg-[#111] px-2.5 text-xs text-white"
-                    : "pv-icon-btn w-auto gap-1 px-2.5 text-xs"
-                }
-                aria-label={t("Mesaj ömrü: {x}. Değiştirmek için dokun.", {
-                  x: t(TTLS[ttl]?.label ?? ""),
-                })}
-                title={t("Mesajın kaç süre sonra silineceği")}
-                onClick={() => setTtl((v) => (v + 1) % TTLS.length)}
-              >
-                <Timer size={16} aria-hidden="true" />
-                {t(TTLS[ttl]?.label ?? "")}
-              </button>
               <label className="sr-only" htmlFor="mesaj">
                 {t("Mesaj")}
               </label>

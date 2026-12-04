@@ -26,13 +26,21 @@ export function setSecretMode(on: boolean) {
   listeners.forEach((f) => f());
 }
 
+// Bir oda yöneticisi gizli modu herkes için açtıysa (kaydedilmez, yalnızca o odadayken geçerli).
+let forced = false;
+export function setForcedSecret(on: boolean) {
+  if (forced === on) return;
+  forced = on;
+  listeners.forEach((f) => f());
+}
+
 export function useSecretMode() {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f);
       return () => listeners.delete(f);
     },
-    () => secret,
+    () => secret || forced,
     () => false,
   );
 }
@@ -105,19 +113,38 @@ export function useScreenGuard() {
   );
 }
 
-export function SecretToggle({ className = "" }: { className?: string }) {
+export function SecretToggle({
+  className = "",
+  locked = false,
+}: {
+  className?: string;
+  locked?: boolean;
+}) {
   const t = useT();
   const on = useSecretMode();
   return (
     <button
+      disabled={locked}
       className={
         on
           ? `pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white ${className}`
           : `pv-icon-btn h-10 w-10 ${className}`
       }
       aria-pressed={on}
-      aria-label={on ? t("Ekstra gizli modu kapat") : t("Ekstra gizli modu aç")}
-      title={on ? t("Ekstra gizli modu kapat") : t("Ekstra gizli modu aç")}
+      aria-label={
+        locked
+          ? t("Ekstra gizli mod oda yöneticisi tarafından açıldı")
+          : on
+            ? t("Ekstra gizli modu kapat")
+            : t("Ekstra gizli modu aç")
+      }
+      title={
+        locked
+          ? t("Ekstra gizli mod oda yöneticisi tarafından açıldı")
+          : on
+            ? t("Ekstra gizli modu kapat")
+            : t("Ekstra gizli modu aç")
+      }
       onClick={() => setSecretMode(!on)}
     >
       {on ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
@@ -136,9 +163,14 @@ function seeded(seed: string) {
   };
 }
 
-/** Kelimeyi aynı uzunlukta, mesaja göre sabit rastgele rakamlara çevirir. */
+const MASK = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789#$%&*+=?@!/";
+
+/** Kelimeyi harf, rakam ve işaretlerden oluşan, mesaja göre sabit rastgele bir diziye çevirir.
+ *  Uzunluğu da rastgeledir (3–9), böylece kelimelerin gerçek uzunluğu da ekrandan anlaşılmaz. */
 function scramble(word: string, rnd: () => number) {
-  return Array.from(word, (c) => (/\s/.test(c) ? c : String(Math.floor(rnd() * 10)))).join("");
+  if (/^\s+$/.test(word)) return " ";
+  const len = 3 + Math.floor(rnd() * 7);
+  return Array.from({ length: len }, () => MASK[Math.floor(rnd() * MASK.length)]).join("");
 }
 
 /** Gizli moddaysa (ya da ekran görüntüsü ihtimali varsa) karışık gösterilen mesaj metni. */
@@ -179,7 +211,7 @@ export function SecretText({ text, seed }: { text: string; seed: string }) {
         // Parmağın altındaki kelime ve iki yanındaki kelime açılır.
         const near = !guard && active !== null && Math.abs(i - active) <= 2;
         return (
-          <span key={i} data-i={i} className={near ? "" : "tabular-nums"}>
+          <span key={i} data-i={i} className={near ? "" : "font-mono tracking-tight"}>
             {near ? w : masked[i]}
           </span>
         );

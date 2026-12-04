@@ -372,4 +372,39 @@ export const EN: Record<string, string> = {
   "düzenle / yeniden ata": "edit / reassign",
   "evet, sil": "yes, delete",
   "Görevi sil": "Delete task",
+  "24 saat": "24 hours",
+  "6 saat": "6 hours",
+  "12 saat": "12 hours",
+  "2 gün": "2 days",
+  "3 gün": "3 days",
+  "mesajlar {x} sonra silinir": "messages deleted after {x}",
+  "Oda ayarları": "Room settings",
+  "Ayar kaydedilemedi.": "Couldn't save the setting.",
+  "Yetki değiştirilemedi.": "Couldn't change the role.",
+  kurucu: "founder",
+  "Bu odada kilit zorunlu": "A lock is required in this room",
+  "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca oda sen uzaklaşınca kilitlenir ve yalnızca sen açabilirsin.":
+    "The room admin requires everyone to set up a Face ID or fingerprint lock to chat. Once set up, the room locks when you step away and only you can unlock it.",
+  "kilidi kur": "set up the lock",
+  "Kilit kurulamadı. Bu cihaz ya da tarayıcı Face ID / parmak izi kilidini desteklemiyor olabilir; bu odada başka bir cihazdan mesajlaşabilirsin.":
+    "Couldn't set up the lock. This device or browser may not support Face ID / fingerprint; you can chat in this room from another device.",
+  "Face ID / parmak izi kilidi zorunlu": "Face ID / fingerprint lock required",
+  "Açıksa herkes kendi cihazında kilidi kurmadan mesajları göremez ve yazamaz.":
+    "When on, nobody can see or write messages until they set up the lock on their device.",
+  "Ekstra gizli mod herkes için açık": "Extra secret mode on for everyone",
+  "Mesajlar herkesin ekranında karışık görünür; yalnızca basılı tutulan yer okunur.":
+    "Messages look scrambled on everyone's screen; only the spot being held is readable.",
+  "Mesajlar ne zaman silinsin?": "When should messages be deleted?",
+  "Mesaj ömrü": "Message lifetime",
+  "Yeni gönderilen mesajlar için geçerlidir.": "Applies to newly sent messages.",
+  "Oda ne zaman kapansın? (açıldığı andan itibaren)":
+    "When should the room close? (from when it was opened)",
+  "Oda ömrü": "Room lifetime",
+  Yetkiler: "Roles",
+  "Yöneticiler ayarları değiştirebilir, yetki verebilir ve odayı dağıtabilir.":
+    "Admins can change settings, grant roles and dissolve the room.",
+  "yetkiyi al": "remove admin",
+  "Odada senden başka kimse yok.": "No one else is in the room.",
+  "Ekstra gizli mod oda yöneticisi tarafından açıldı":
+    "Extra secret mode was turned on by the room admin",
 };
