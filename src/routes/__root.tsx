@@ -6,10 +6,8 @@ import {
   useRouter,
   HeadContent,
   Scripts,
-  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { BookOpen, Lock } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -99,34 +97,6 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-const tabs = [
-  { to: "/", label: "oda", Icon: Lock, match: (p: string) => p === "/" || p.startsWith("/oda/") },
-  { to: "/konular", label: "konular", Icon: BookOpen, match: (p: string) => p.startsWith("/konu") },
-] as const;
-
-function NavTabs({ bottom }: { bottom?: boolean }) {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const base = bottom ? "pv-bottom-tab" : "pv-tab";
-  return (
-    <>
-      {tabs.map(({ to, label, Icon, match }) => {
-        const active = match(path);
-        return (
-          <Link
-            key={to}
-            to={to}
-            className={active ? `${base} is-active` : base}
-            aria-current={active ? "page" : undefined}
-          >
-            <Icon size={bottom ? 22 : 16} strokeWidth={2} aria-hidden="true" />
-            {label}
-          </Link>
-        );
-      })}
-    </>
-  );
-}
-
 function Shell({ children }: { children: ReactNode }) {
   return (
     <>
@@ -145,18 +115,12 @@ function Shell({ children }: { children: ReactNode }) {
               bilerek basit yapıldı, yoksa nasıl site yapıldığını biliyorum
             </span>
           </div>
-          <nav aria-label="Ana menü" className="pv-tabs max-sm:hidden">
-            <NavTabs />
-          </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-[720px] px-6 pb-12 pt-10 max-sm:pb-28">{children}</main>
-      <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px] max-sm:pb-28">
+      <main className="mx-auto max-w-[720px] px-6 pb-12 pt-10">{children}</main>
+      <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
         hesap yok · kayıt yok · iz yok
       </footer>
-      <nav aria-label="Ana menü" className="pv-bottom-nav sm:hidden">
-        <NavTabs bottom />
-      </nav>
     </>
   );
 }

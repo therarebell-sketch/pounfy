@@ -13,6 +13,7 @@ export const Route = createFileRoute("/konu/$slug")({
     meta: loaderData
       ? [
           { title: `${loaderData.title} — pervay` },
+          { name: "robots", content: "noindex, nofollow" },
           { name: "description", content: loaderData.definition.slice(0, 150) || loaderData.title },
           { property: "og:title", content: loaderData.title },
           {

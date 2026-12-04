@@ -7,6 +7,7 @@ export const Route = createFileRoute("/konular")({
   head: () => ({
     meta: [
       { title: "konular — pervay" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Pervay'de daha önce yazılanlar." },
       { property: "og:title", content: "konular — pervay" },
       { property: "og:description", content: "Pervay'de daha önce yazılanlar." },
