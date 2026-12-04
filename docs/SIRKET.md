@@ -18,12 +18,23 @@
   yeni mesajları açamaz.
 - **Saklama.** Yönetici mesajların ne kadar tutulacağını seçer: 1, 7, 30, 90 gün ya da süresiz.
 
+## Görevler
+
+- Müdür (yönetici) bir kanalda görev açar, kanaldaki birine atar, isterse son tarih koyar.
+- Safhalar: **yapılacak → yapılıyor → kontrolde → tamamlandı**.
+- Atanan kişi "başladım" ve "bitti, kontrole gönder" der; isterse not ekler.
+- Müdür kontrol eder: **onaylar** ya da ne düzeltilmesi gerektiğini yazarak **geri gönderir**.
+- Her adım kim, ne zaman, hangi notla bilgisiyle geçmişe kaydedilir.
+- Görev başlığı, açıklaması ve notlar kanal anahtarıyla şifrelidir. Sunucu yalnızca kime
+  atandığını, safhayı ve tarihleri görür.
+
 ## Sunucu neyi görür, neyi görmez
 
 | Görür | Göremez |
 | --- | --- |
 | alan adı, üye adları/unvanları/rolleri | mesaj içerikleri |
 | kanal adları, kim hangi kanalda | kanal anahtarları |
+| görevin kime atandığı, safhası, tarihleri | görev başlığı, açıklaması, notlar |
 | kimin ne zaman yazdığı, IP adresleri | cihazların gizli anahtarları |
 
 ## Kendi sunucunuza kurma
