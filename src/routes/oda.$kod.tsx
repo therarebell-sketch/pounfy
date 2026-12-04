@@ -114,7 +114,7 @@ function JoinForm({
       </p>
       <h1 className="pv-h1 break-all">{code}</h1>
       <p className="pv-muted mb-6">
-        Bu odaya girmek için parolayı yaz. Oda yoksa bu parolayla açılır.
+        Bu odaya girmek için parolayı ve mahlasını yaz. Oda yoksa bu parolayla açılır.
       </p>
       <form
         className="flex max-w-[480px] flex-col gap-2"
