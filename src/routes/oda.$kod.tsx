@@ -52,7 +52,7 @@ import { SecretText, SecretToggle, useSecretMode } from "@/components/gizli";
 export const Route = createFileRoute("/oda/$kod")({
   head: () => ({
     meta: [
-      { title: "gizli oda — pervay" },
+      { title: "gizli oda — pounfy" },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
     ],
@@ -541,7 +541,7 @@ function SharePanel({
           <button
             className="pv-btn"
             onClick={() => {
-              navigator.share({ title: t("pervay gizli oda"), url: link }).catch(() => {});
+              navigator.share({ title: t("pounfy gizli oda"), url: link }).catch(() => {});
             }}
           >
             <Share2 size={16} aria-hidden="true" />

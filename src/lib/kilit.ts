@@ -113,11 +113,11 @@ export async function setupLock(): Promise<boolean> {
   try {
     const cred = (await navigator.credentials.create({
       publicKey: {
-        rp: { name: "pervay" },
+        rp: { name: "pounfy" },
         user: {
           id: crypto.getRandomValues(new Uint8Array(16)),
-          name: "pervay kilidi",
-          displayName: "pervay kilidi",
+          name: "pounfy kilidi",
+          displayName: "pounfy kilidi",
         },
         challenge: crypto.getRandomValues(new Uint8Array(32)),
         pubKeyCredParams: [

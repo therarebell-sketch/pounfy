@@ -45,7 +45,7 @@ import {
 
 export const Route = createFileRoute("/sirket/$alan")({
   head: () => ({
-    meta: [{ title: "şirket alanı — pervay" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [{ title: "şirket alanı — pounfy" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: SpacePage,
 });

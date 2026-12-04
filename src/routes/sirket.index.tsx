@@ -6,7 +6,7 @@ import { createSpace, listMemberships, type Membership } from "@/lib/sirket";
 
 export const Route = createFileRoute("/sirket/")({
   head: () => ({
-    meta: [{ title: "şirket alanı — pervay" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [{ title: "şirket alanı — pounfy" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: SpaceHome,
 });

@@ -6,10 +6,10 @@ import { topicsQuery } from "@/lib/db";
 export const Route = createFileRoute("/konular")({
   head: () => ({
     meta: [
-      { title: "konular — pervay" },
+      { title: "konular — pounfy" },
       { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Pervay'de daha önce yazılanlar." },
-      { property: "og:title", content: "konular — pervay" },
+      { property: "og:title", content: "konular — pounfy" },
       { property: "og:description", content: "Pervay'de daha önce yazılanlar." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

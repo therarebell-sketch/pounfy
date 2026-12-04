@@ -12,7 +12,7 @@ export const Route = createFileRoute("/konu/$slug")({
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.title} — pervay` },
+          { title: `${loaderData.title} — pounfy` },
           { name: "robots", content: "noindex, nofollow" },
           { name: "description", content: loaderData.definition.slice(0, 150) || loaderData.title },
           { property: "og:title", content: loaderData.title },
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/konu/$slug")({
           { property: "og:type", content: "article" },
           { name: "twitter:card", content: "summary" },
         ]
-      : [{ title: "Konu — pervay" }, { name: "robots", content: "noindex" }],
+      : [{ title: "Konu — pounfy" }, { name: "robots", content: "noindex" }],
   }),
   component: TopicPage,
   errorComponent: () => <p>Bu konu yüklenemedi.</p>,

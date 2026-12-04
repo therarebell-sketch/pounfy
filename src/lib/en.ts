@@ -33,7 +33,7 @@ export const EN: Record<string, string> = {
     'This is a reply code. Scan the code your friend created with "invite".',
   "Bu bir davet kodu. Arkadaşının senin kodunu okuttuktan sonra gösterdiği kodu okut.":
     "This is an invite code. Scan the code your friend shows after scanning yours.",
-  "Bu bir pervay kodu değil.": "This isn't a pervay code.",
+  "Bu bir pounfy kodu değil.": "This isn't a pounfy code.",
   "Bu kodla oda yoksa yenisi açılır.": "If there's no room with this code, a new one opens.",
   "Bu mahlas odada başka biri tarafından kullanılıyor. Başka bir mahlas seç.":
     "Someone in the room already uses this pen name. Pick another.",
@@ -157,8 +157,8 @@ export const EN: Record<string, string> = {
   "odaya gir": "enter room",
   parola: "password",
   "paylaş…": "share…",
-  "pervay ana sayfa": "pervay home",
-  "pervay gizli oda": "pervay private room",
+  "pounfy ana sayfa": "pounfy home",
+  "pounfy gizli oda": "pounfy private room",
   "sesli mesaj": "voice message",
   sil: "delete",
   "uçtan uca şifreli": "end-to-end encrypted",

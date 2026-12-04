@@ -1,4 +1,4 @@
-// pervay service worker: /yakin sayfası internet yokken de açılsın diye
+// pounfy service worker: /yakin sayfası internet yokken de açılsın diye
 // o sayfayı ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
 const CACHE = "pervay-v1";
 const OFFLINE_PAGE = "/yakin";
@@ -98,7 +98,7 @@ self.addEventListener("fetch", (event) => {
             if (hit) return hit;
             return new Response(
               "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
-                "<p style='font:16px system-ui;padding:24px'>İnternet yok. pervay'ı bir kez internetle açınca bu sayfa internetsiz de çalışır.</p>",
+                "<p style='font:16px system-ui;padding:24px'>İnternet yok. Siteyi bir kez internetle açınca bu sayfa internetsiz de çalışır.</p>",
               { status: 503, headers: { "content-type": "text/html; charset=utf-8" } },
             );
           }

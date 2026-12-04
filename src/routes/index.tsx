@@ -24,12 +24,12 @@ import { MIN_PASSWORD, strongPassword } from "@/lib/sifre";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "pervay — gizli oda" },
+      { title: "pounfy — gizli oda" },
       {
         name: "description",
         content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",
       },
-      { property: "og:title", content: "pervay — gizli oda" },
+      { property: "og:title", content: "pounfy — gizli oda" },
       {
         property: "og:description",
         content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",

@@ -44,7 +44,7 @@ import { SecretMedia, SecretText, SecretToggle, useSecretMode } from "@/componen
 export const Route = createFileRoute("/yakin")({
   head: () => ({
     meta: [
-      { title: "sunucusuz konuş — pervay" },
+      { title: "sunucusuz konuş — pounfy" },
       {
         name: "description",
         content: "Yan yanaysanız mesajlar sunucuya uğramadan doğrudan telefondan telefona gider.",
@@ -882,7 +882,7 @@ function Scanner({
       if (done.current) return false;
       const sig = unpackSignal(text);
       if (!sig) {
-        setWrong("Bu bir pervay kodu değil.");
+        setWrong("Bu bir pounfy kodu değil.");
         return false;
       }
       if (sig.kind !== expect) {

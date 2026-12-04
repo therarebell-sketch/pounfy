@@ -1,4 +1,4 @@
-# pervay · şirket alanı
+# pounfy · şirket alanı
 
 Şirket içi, uçtan uca şifreli yazışma. Mesajları sunucu okuyamaz; anahtarlar
 çalışanların cihazında durur.

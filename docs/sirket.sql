@@ -1,4 +1,4 @@
--- pervay · şirket alanı (1. aşama)
+-- pounfy · şirket alanı (1. aşama)
 -- Şirket içi, uçtan uca şifreli yazışma. Bu dosya kendi Supabase / PostgreSQL kurulumunuzda
 -- bir kez çalıştırılır (Supabase: SQL Editor → çalıştır). pgcrypto eklentisi gerekir.
 --

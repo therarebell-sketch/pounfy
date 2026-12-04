@@ -7,7 +7,7 @@ import { inviteInfo, joinSpace, loadMembership, parseInvite } from "@/lib/sirket
 export const Route = createFileRoute("/sirket/katil")({
   head: () => ({
     meta: [
-      { title: "şirket alanına katıl — pervay" },
+      { title: "şirket alanına katıl — pounfy" },
       { name: "robots", content: "noindex, nofollow" },
       { name: "referrer", content: "no-referrer" },
     ],

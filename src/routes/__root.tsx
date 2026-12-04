@@ -56,12 +56,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "pervay" },
+      { title: "pounfy" },
       {
         name: "description",
         content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",
       },
-      { property: "og:title", content: "pervay" },
+      { property: "og:title", content: "pounfy" },
       {
         property: "og:description",
         content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",
@@ -71,7 +71,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#ffffff" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "pervay" },
+      { name: "apple-mobile-web-app-title", content: "pounfy" },
     ],
     links: [
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -160,11 +160,11 @@ function Shell({ children }: { children: ReactNode }) {
           <Link
             to="/"
             className="flex items-center no-underline"
-            aria-label={t("pervay ana sayfa")}
+            aria-label={t("pounfy ana sayfa")}
           >
             <img
               src="/logo.svg"
-              alt="pervay"
+              alt="pounfy"
               width={16}
               height={28}
               className="pv-logo h-7 w-auto"
