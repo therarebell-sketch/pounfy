@@ -32,8 +32,12 @@ export type Revision = {
   created_at: string;
 };
 
+// Sunucu saati cihazdan birkaç saniye ileride olabilir; "sonra" yerine hep "önce" yazsın.
 export const ago = (iso: string) =>
-  formatDistanceToNow(new Date(iso), { addSuffix: true, locale: tr });
+  formatDistanceToNow(new Date(Math.min(new Date(iso).getTime(), Date.now())), {
+    addSuffix: true,
+    locale: tr,
+  });
 
 // "Uçtan Uca Şifreleme" -> "uctan-uca-sifreleme" (veritabanındaki pervay_slug ile aynı kural)
 export function toCode(text: string) {
