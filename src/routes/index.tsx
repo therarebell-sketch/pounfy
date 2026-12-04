@@ -1,7 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, KeyRound, Share2, Shuffle, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { randomRoomCode, rememberRoomPassword, toCode } from "@/lib/db";
+import {
+  randomRoomCode,
+  rememberRoomName,
+  rememberRoomPassword,
+  toCode,
+  validName,
+} from "@/lib/db";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,9 +32,11 @@ export const Route = createFileRoute("/")({
 function Index() {
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
   const navigate = useNavigate();
   const normalized = toCode(code);
-  const valid = normalized.length >= 3 && normalized.length <= 64 && password.length > 0;
+  const valid =
+    normalized.length >= 3 && normalized.length <= 64 && password.length > 0 && validName(name);
 
   return (
     <section className="pt-4 max-sm:pt-0">
@@ -45,6 +53,7 @@ function Index() {
           e.preventDefault();
           if (!valid) return;
           rememberRoomPassword(normalized, password);
+          rememberRoomName(normalized, name);
           navigate({ to: "/oda/$kod", params: { kod: normalized } });
         }}
       >
@@ -87,6 +96,21 @@ function Index() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <label htmlFor="mahlas" className="mt-3 text-sm font-medium">
+          mahlas
+        </label>
+        <input
+          id="mahlas"
+          className="pv-input"
+          placeholder="odada görünecek adın"
+          autoComplete="off"
+          maxLength={24}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <p className="pv-muted text-[13px]">
+          Zorunlu, 2–24 karakter. Odada başka biri aynı mahlası kullanıyorsa başkasını seç.
+        </p>
         <button type="submit" className="pv-btn mt-4 h-[50px]" disabled={!valid}>
           odaya gir <ArrowRight size={16} aria-hidden="true" />
         </button>

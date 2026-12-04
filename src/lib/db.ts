@@ -167,6 +167,15 @@ export const rememberRoomPassword = (code: string, password: string) =>
 export const roomPassword = (code: string) => roomPasswords.get(code);
 export const forgetRoomPassword = (code: string) => roomPasswords.delete(code);
 
+// Mahlas zorunlu: 2–24 karakter. O da yalnızca bu sekmenin belleğinde durur.
+const roomNames = new Map<string, string>();
+export const cleanName = (name: string) => name.replace(/\s+/g, " ").trim();
+export const validName = (name: string) =>
+  cleanName(name).length >= 2 && cleanName(name).length <= 24;
+export const rememberRoomName = (code: string, name: string) =>
+  roomNames.set(code, cleanName(name));
+export const roomName = (code: string) => roomNames.get(code);
+
 export function memberId() {
   if (typeof window === "undefined") return "";
   let id = window.sessionStorage.getItem("pervay-uye");

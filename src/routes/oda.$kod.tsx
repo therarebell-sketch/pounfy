@@ -2,13 +2,17 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Copy, Lock, LogOut, Share2, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  cleanName,
   db,
   forgetRoomPassword,
   memberId,
+  rememberRoomName,
   rememberRoomPassword,
+  roomName,
   roomPassword,
   toCode,
   toneStyle,
+  validName,
 } from "@/lib/db";
 
 export const Route = createFileRoute("/oda/$kod")({
@@ -37,6 +41,8 @@ const errorText = {
   parola_gecersiz: "Parola boş olamaz.",
   cok_fazla_deneme: "Bu odaya çok fazla yanlış parola denendi. Birkaç dakika sonra tekrar dene.",
   parola_yanlis: "Parola yanlış.",
+  mahlas_gecersiz: "Mahlas 2–24 karakter olmalı.",
+  mahlas_alinmis: "Bu mahlas odada başka biri tarafından kullanılıyor. Başka bir mahlas seç.",
 } as const;
 const explain = (msg?: string) =>
   (msg && Object.entries(errorText).find(([k]) => msg.includes(k))?.[1]) ||
@@ -47,36 +53,58 @@ const timeFmt = (iso: string) =>
 function RoomPage() {
   const { kod } = Route.useParams();
   const code = toCode(kod);
-  const [password, setPassword] = useState<string | null>(null);
+  const [creds, setCreds] = useState<{ password: string; name: string } | null>(null);
   const [ready, setReady] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
 
   useEffect(() => {
-    setPassword(roomPassword(code) ?? null);
+    const p = roomPassword(code);
+    const n = roomName(code);
+    setCreds(p && n ? { password: p, name: n } : null);
     setReady(true);
   }, [code]);
 
-  const kicked = useCallback(() => {
-    forgetRoomPassword(code);
-    setPassword(null);
-  }, [code]);
+  const kicked = useCallback(
+    (why?: string) => {
+      forgetRoomPassword(code);
+      setReason(why ?? null);
+      setCreds(null);
+    },
+    [code],
+  );
 
   if (!ready) return null;
-  if (!password)
+  if (!creds)
     return (
       <JoinForm
         code={code}
-        onJoined={(p) => {
+        initialName={roomName(code) ?? ""}
+        initialError={reason}
+        onJoined={(p, n) => {
           rememberRoomPassword(code, p);
-          setPassword(p);
+          rememberRoomName(code, n);
+          setReason(null);
+          setCreds({ password: p, name: n });
         }}
       />
     );
-  return <Room code={code} password={password} onKicked={kicked} />;
+  return <Room code={code} password={creds.password} name={creds.name} onKicked={kicked} />;
 }
 
-function JoinForm({ code, onJoined }: { code: string; onJoined: (password: string) => void }) {
+function JoinForm({
+  code,
+  initialName,
+  initialError,
+  onJoined,
+}: {
+  code: string;
+  initialName: string;
+  initialError: string | null;
+  onJoined: (password: string, name: string) => void;
+}) {
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(initialName);
+  const [error, setError] = useState<string | null>(initialError);
   const [busy, setBusy] = useState(false);
 
   return (
@@ -89,22 +117,22 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (password: strin
         Bu odaya girmek için parolayı yaz. Oda yoksa bu parolayla açılır.
       </p>
       <form
-        className="flex max-w-[480px] flex-wrap gap-2"
+        className="flex max-w-[480px] flex-col gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (!password) return;
+          if (!password || !validName(name)) return;
           setBusy(true);
           setError(null);
           const { data, error: err } = await db.rpc("room_join", {
             p_code: code,
             p_password: password,
             p_member: memberId(),
-            p_name: "",
+            p_name: cleanName(name),
           });
           setBusy(false);
           if (err) return setError(explain(err.message));
           if (data !== true) return setError(errorText.parola_yanlis);
-          onJoined(password);
+          onJoined(password, cleanName(name));
         }}
       >
         <label className="sr-only" htmlFor="oda-parola">
@@ -115,13 +143,25 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (password: strin
           type="password"
           autoFocus
           autoComplete="off"
-          className="pv-input min-w-0 flex-[1_1_220px]"
+          className="pv-input"
           placeholder="parola"
           maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <button type="submit" className="pv-btn" disabled={busy || !password}>
+        <label className="sr-only" htmlFor="oda-mahlas">
+          Mahlas
+        </label>
+        <input
+          id="oda-mahlas"
+          autoComplete="off"
+          className="pv-input"
+          placeholder="mahlas (odada görünecek adın)"
+          maxLength={24}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button type="submit" className="pv-btn" disabled={busy || !password || !validName(name)}>
           gir <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
@@ -200,11 +240,13 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
 function Room({
   code,
   password,
+  name,
   onKicked,
 }: {
   code: string;
   password: string;
-  onKicked: () => void;
+  name: string;
+  onKicked: (why?: string) => void;
 }) {
   const navigate = useNavigate();
   const me = useRef(memberId());
@@ -217,16 +259,16 @@ function Room({
   const [share, setShare] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
-  const join = useCallback(
-    () =>
-      db.rpc("room_join", {
-        p_code: code,
-        p_password: password,
-        p_member: me.current,
-        p_name: "",
-      }),
-    [code, password],
-  );
+  const join = useCallback(async () => {
+    const res = await db.rpc("room_join", {
+      p_code: code,
+      p_password: password,
+      p_member: me.current,
+      p_name: name,
+    });
+    if (res.error?.message.includes("mahlas_alinmis")) onKicked(errorText.mahlas_alinmis);
+    return res;
+  }, [code, password, name, onKicked]);
 
   const poll = useCallback(async () => {
     const { data, error } = await db.rpc("room_poll", {
@@ -312,16 +354,18 @@ function Room({
 
       {share && <SharePanel code={code} onClose={() => setShare(false)} />}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2" aria-label="Odadakiler">
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="Odadakiler">
         <span className="pv-muted mr-1 text-xs">odadakiler</span>
         {members.map((m) => (
-          <span
-            key={`${m.tone}-${m.name}`}
-            title={m.me ? `${m.name} (sen)` : m.name}
-            aria-label={m.me ? `${m.name} (sen)` : m.name}
-            className={`inline-block h-[22px] w-[22px] rounded-full ${m.me ? "outline-2 outline-offset-2 outline-[#111]" : ""}`}
-            style={toneStyle(m.tone)}
-          />
+          <span key={`${m.tone}-${m.name}`} className="inline-flex items-center gap-1.5 text-sm">
+            <span
+              aria-hidden="true"
+              className={`inline-block h-[18px] w-[18px] rounded-full ${m.me ? "outline-2 outline-offset-2 outline-[#111]" : ""}`}
+              style={toneStyle(m.tone)}
+            />
+            {m.name}
+            {m.me && <span className="pv-muted">(sen)</span>}
+          </span>
         ))}
       </div>
 
@@ -339,9 +383,7 @@ function Room({
             >
               {first && (
                 <span className="pv-muted mb-1 text-xs">
-                  {m.mine ? "sen" : m.name !== "imzasız" ? m.name : ""}
-                  {(m.mine || m.name !== "imzasız") && " · "}
-                  {timeFmt(m.created_at)}
+                  {m.mine ? `${m.name} (sen)` : m.name} · {timeFmt(m.created_at)}
                 </span>
               )}
               <p
