@@ -1,17 +1,40 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import jsQR from "jsqr";
-import { ArrowLeft, Camera, Copy, QrCode, ScanLine, Unplug, WifiOff } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  Copy,
+  FileIcon,
+  Mic,
+  Paperclip,
+  QrCode,
+  ScanLine,
+  ShieldCheck,
+  Unplug,
+  UserPlus,
+  WifiOff,
+  X,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cleanName, toneStyle, validName } from "@/lib/db";
 import {
   acceptAnswer,
   answerInvite,
+  CHUNK,
   createInvite,
+  fromB64,
+  MAX_FILE,
+  newId,
   newPeer,
   parseWire,
+  safetyWords,
+  sendPaced,
   signalLink,
+  toB64,
   unpackSignal,
+  type FileKind,
   type Signal,
   type Wire,
 } from "@/lib/yakin";
@@ -30,22 +53,56 @@ export const Route = createFileRoute("/yakin")({
   component: Nearby,
 });
 
-type Step =
+type Peer = {
+  id: string;
+  pc: RTCPeerConnection;
+  dc: RTCDataChannel | null;
+  name: string;
+  words: string;
+  q: Promise<void>; // gönderim sırası
+};
+
+type Item = {
+  id: string;
+  at: number;
+  mine: boolean;
+  from: string;
+  body?: string;
+  system?: boolean;
+  file?: {
+    name: string;
+    mime: string;
+    size: number;
+    kind: FileKind;
+    url?: string;
+    got: number; // alınan bayt (ilerleme)
+  };
+};
+
+type Incoming = { chunks: Uint8Array[]; got: number; size: number; mime: string };
+
+type Invite =
+  { s: "hazirlaniyor" } | { s: "davet"; code: string; peerId: string } | { s: "baglaniyor" };
+
+type Setup =
   | { s: "basla" }
+  | { s: "okut" } // misafir: davet kodunu okutuyor
   | { s: "hazirlaniyor" }
-  | { s: "davet"; code: string } // A: kendi kodunu gösterir, sonra cevabı okutur
-  | { s: "okut" } // B: davet kodunu site içinden okutur
-  | { s: "cevap"; code: string } // B: cevap kodunu gösterir
-  | { s: "baglaniyor" }
-  | { s: "sohbet" }
+  | { s: "cevap"; code: string } // misafir: cevap kodunu gösteriyor
   | { s: "koptu"; why: string };
 
-type Msg = { id: number; mine: boolean; name: string; body: string; at: number };
-
 const CHANNEL = "pervay-yakin";
+const DAY = 24 * 60 * 60 * 1000;
 
 const timeFmt = (at: number) =>
   new Date(at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+
+const sizeFmt = (n: number) =>
+  n < 1024
+    ? `${n} B`
+    : n < 1048576
+      ? `${Math.round(n / 1024)} KB`
+      : `${(n / 1048576).toFixed(1)} MB`;
 
 async function openCamera() {
   try {
@@ -60,37 +117,45 @@ async function openCamera() {
 
 function Nearby() {
   const [name, setName] = useState("");
-  const [step, setStep] = useState<Step>({ s: "basla" });
-  const [peerName, setPeerName] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [role, setRole] = useState<"host" | "guest" | null>(null);
+  const [setup, setSetup] = useState<Setup>({ s: "basla" });
+  const [invite, setInvite] = useState<Invite | null>(null); // ev sahibi: bekleyen davet
+  const [inChat, setInChat] = useState(false);
+  const [closed, setClosed] = useState<string | null>(null);
+  const [items, setItems] = useState<Item[]>([]);
+  const [members, setMembers] = useState<string[]>([]);
+  const [words, setWords] = useState<{ name: string; words: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [scanKey, setScanKey] = useState(0);
-  // Bağlantıyla gelen davet (B) ya da başka sekmeye iletilen cevap kodu
   const [incoming, setIncoming] = useState<Signal | null>(null);
   const [handoff, setHandoff] = useState<"bekliyor" | "iletildi" | "iletilemedi" | null>(null);
-  const pc = useRef<RTCPeerConnection | null>(null);
-  const dc = useRef<RTCDataChannel | null>(null);
+  const peers = useRef(new Map<string, Peer>());
+  const files = useRef(new Map<string, Incoming>());
   const camera = useRef<MediaStream | null>(null);
-  const nextId = useRef(1);
+  const roleRef = useRef<"host" | "guest" | null>(null);
   const me = cleanName(name);
+  const meRef = useRef(me);
+  meRef.current = me;
 
   const stopCamera = useCallback(() => {
     camera.current?.getTracks().forEach((t) => t.stop());
     camera.current = null;
   }, []);
 
-  const stop = useCallback(() => {
-    if (dc.current) dc.current.onclose = null;
-    if (pc.current) pc.current.onconnectionstatechange = null;
-    dc.current?.close();
-    pc.current?.close();
-    dc.current = null;
-    pc.current = null;
+  const closeAll = useCallback(() => {
+    for (const p of peers.current.values()) {
+      if (p.dc) p.dc.onclose = null;
+      p.pc.onconnectionstatechange = null;
+      p.dc?.close();
+      p.pc.close();
+    }
+    peers.current.clear();
+    files.current.clear();
   }, []);
 
   useEffect(() => {
     const bye = () => {
-      stop();
+      closeAll();
       stopCamera();
     };
     window.addEventListener("pagehide", bye);
@@ -98,9 +163,9 @@ function Nearby() {
       window.removeEventListener("pagehide", bye);
       bye();
     };
-  }, [stop, stopCamera]);
+  }, [closeAll, stopCamera]);
 
-  // Sayfa bir QR bağlantısıyla açıldıysa kodu adresten al ve adresten sil.
+  // Sayfa QR bağlantısıyla açıldıysa kodu adresten al ve adresten sil.
   useEffect(() => {
     const sig = window.location.hash.length > 1 ? unpackSignal(window.location.hash) : null;
     if (!sig) return;
@@ -109,7 +174,6 @@ function Nearby() {
       setIncoming(sig);
       return;
     }
-    // Cevap kodu yeni bir sekmede açıldı: davet eden sekmeye ilet.
     setHandoff("bekliyor");
     const ch = new BroadcastChannel(CHANNEL);
     const timer = setTimeout(() => setHandoff("iletilemedi"), 1200);
@@ -126,102 +190,248 @@ function Nearby() {
     };
   }, []);
 
-  const send = useCallback((w: Wire) => {
-    if (dc.current?.readyState === "open") dc.current.send(JSON.stringify(w));
+  // 1 günden eski mesajlar ekrandan da kalkar
+  useEffect(() => {
+    const t = setInterval(() => {
+      const cut = Date.now() - DAY;
+      setItems((prev) => (prev.some((i) => i.at < cut) ? prev.filter((i) => i.at >= cut) : prev));
+    }, 60_000);
+    return () => clearInterval(t);
   }, []);
 
-  const wireChannel = useCallback(
-    (ch: RTCDataChannel) => {
-      dc.current = ch;
-      ch.onopen = () => {
-        send({ t: "ad", name: me });
-        stopCamera();
-        setStep({ s: "sohbet" });
-      };
-      ch.onclose = () => setStep({ s: "koptu", why: "Bağlantı kapandı." });
-      ch.onmessage = (e) => {
-        const w = parseWire(e.data);
-        if (!w) return;
-        if (w.t === "ad") setPeerName(cleanName(w.name) || "o");
-        else
-          setMessages((prev) => [
-            ...prev,
-            { id: nextId.current++, mine: false, name: "", body: w.body, at: w.at },
-          ]);
-      };
-    },
-    [me, send, stopCamera],
-  );
+  const add = (item: Item) =>
+    setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [...prev, item]));
+  const system = (body: string) =>
+    add({ id: newId(), at: Date.now(), mine: false, from: "", body, system: true });
 
-  const makePeer = useCallback(() => {
-    stop();
-    setMessages([]);
-    setPeerName("");
-    setError(null);
-    const p = newPeer();
-    p.onconnectionstatechange = () => {
-      if (p.connectionState === "failed") {
-        stopCamera();
-        setStep({
-          s: "koptu",
-          why: "Bağlantı kurulamadı. İkiniz aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?",
+  const sendTo = (p: Peer, w: Wire | string) => {
+    const data = typeof w === "string" ? w : JSON.stringify(w);
+    const dc = p.dc;
+    if (!dc) return Promise.resolve();
+    p.q = p.q.then(() => sendPaced(dc, data)).catch(() => {});
+    return p.q;
+  };
+  const sendAll = (w: Wire | string, except?: string) =>
+    Promise.all(
+      [...peers.current.values()].filter((p) => p.id !== except).map((p) => sendTo(p, w)),
+    );
+
+  const refreshMembers = () => {
+    const open = [...peers.current.values()].filter((p) => p.dc?.readyState === "open" && p.name);
+    setWords(open.map((p) => ({ name: p.name, words: p.words })));
+    if (roleRef.current === "host") {
+      const names = open.map((p) => p.name);
+      setMembers(names);
+      void sendAll({ t: "uyeler", names: [meRef.current, ...names] });
+    }
+  };
+
+  const uniqueName = (wanted: string, selfId: string) => {
+    const taken = new Set([
+      meRef.current.toLowerCase(),
+      ...[...peers.current.values()]
+        .filter((p) => p.id !== selfId)
+        .map((p) => p.name.toLowerCase()),
+    ]);
+    let n = wanted || "misafir";
+    for (let i = 2; taken.has(n.toLowerCase()); i++) n = `${wanted} ${i}`;
+    return n;
+  };
+
+  const onWire = (p: Peer, raw: string) => {
+    const w = parseWire(raw);
+    if (!w) return;
+    const host = roleRef.current === "host";
+    switch (w.t) {
+      case "ad": {
+        const first = !p.name;
+        p.name = host ? uniqueName(cleanName(w.name), p.id) : cleanName(w.name) || "karşı taraf";
+        if (first && host) system(`${p.name} katıldı`);
+        refreshMembers();
+        break;
+      }
+      case "uyeler":
+        if (!host) {
+          const mine = w.names.indexOf(meRef.current);
+          setMembers(w.names.filter((_, i) => i !== mine));
+        }
+        break;
+      case "msj": {
+        const from = host ? p.name : (w.from ?? p.name);
+        add({ id: w.id, at: w.at, mine: false, from, body: w.body });
+        if (host) void sendAll({ ...w, from }, p.id);
+        break;
+      }
+      case "dosya": {
+        const from = host ? p.name : (w.from ?? p.name);
+        files.current.set(w.id, { chunks: [], got: 0, size: w.size, mime: w.mime });
+        add({
+          id: w.id,
+          at: w.at,
+          mine: false,
+          from,
+          file: { name: w.name, mime: w.mime, size: w.size, kind: w.kind, got: 0 },
         });
+        if (host) void sendAll({ ...w, from }, p.id);
+        break;
+      }
+      case "parca": {
+        const f = files.current.get(w.id);
+        if (!f) return;
+        const bytes = fromB64(w.data);
+        f.chunks.push(bytes);
+        f.got += bytes.length;
+        if (f.got > MAX_FILE) {
+          files.current.delete(w.id);
+          return;
+        }
+        const got = f.got;
+        setItems((prev) =>
+          prev.map((i) => (i.id === w.id && i.file ? { ...i, file: { ...i.file, got } } : i)),
+        );
+        if (host) void sendAll(raw, p.id);
+        break;
+      }
+      case "son": {
+        const f = files.current.get(w.id);
+        if (!f) return;
+        files.current.delete(w.id);
+        const url = URL.createObjectURL(new Blob(f.chunks as BlobPart[], { type: f.mime }));
+        setItems((prev) =>
+          prev.map((i) =>
+            i.id === w.id && i.file ? { ...i, file: { ...i.file, url, got: f.size } } : i,
+          ),
+        );
+        if (host) void sendAll(raw, p.id);
+        break;
+      }
+    }
+  };
+
+  const attach = (p: Peer, dc: RTCDataChannel) => {
+    p.dc = dc;
+    dc.onopen = async () => {
+      void sendTo(p, { t: "ad", name: meRef.current });
+      p.words = await safetyWords(p.pc);
+      stopCamera();
+      setInvite((cur) =>
+        cur && (cur.s === "baglaniyor" || ("peerId" in cur && cur.peerId === p.id)) ? null : cur,
+      );
+      setInChat(true);
+      refreshMembers();
+    };
+    dc.onclose = () => {
+      peers.current.delete(p.id);
+      if (roleRef.current === "host") {
+        if (p.name) system(`${p.name} ayrıldı`);
+        refreshMembers();
+      } else {
+        setClosed("Bağlantı kapandı.");
       }
     };
-    pc.current = p;
-    return p;
-  }, [stop, stopCamera]);
+    dc.onmessage = (e) => onWire(p, e.data as string);
+  };
 
-  // A: davet et. Kamera önce açılır: hem cevabı okutmak için lazım, hem de açıkken
-  // tarayıcı yerel adresi gizlemez, bu da bağlantının kurulmasını kolaylaştırır.
-  const invite = async () => {
-    setStep({ s: "hazirlaniyor" });
+  const makePeer = () => {
+    const pc = newPeer();
+    const p: Peer = { id: newId(), pc, dc: null, name: "", words: "", q: Promise.resolve() };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState !== "failed") return;
+      stopCamera();
+      peers.current.delete(p.id);
+      if (!p.dc || p.dc.readyState !== "open") {
+        if (roleRef.current === "host" && inChatRef.current) {
+          setInvite(null);
+          setError("Bağlantı kurulamadı. Aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?");
+        } else {
+          setSetup({
+            s: "koptu",
+            why: "Bağlantı kurulamadı. İkiniz aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?",
+          });
+        }
+      }
+    };
+    peers.current.set(p.id, p);
+    return p;
+  };
+  const inChatRef = useRef(false);
+  inChatRef.current = inChat;
+
+  // Ev sahibi: yeni bir davet hazırla (ilk kişi ya da sonradan eklenen).
+  // Kamera önce açılır: cevabı okutmak için lazım, açıkken tarayıcı yerel adresi gizlemez.
+  const startInvite = async () => {
+    setError(null);
+    roleRef.current = "host";
+    setRole("host");
+    setInvite({ s: "hazirlaniyor" });
     camera.current = await openCamera();
     try {
       const p = makePeer();
-      wireChannel(p.createDataChannel("pervay", { ordered: true }));
-      setStep({ s: "davet", code: await createInvite(p) });
+      attach(p, p.pc.createDataChannel("pervay", { ordered: true }));
+      setInvite({ s: "davet", code: await createInvite(p.pc), peerId: p.id });
     } catch {
       stopCamera();
-      setStep({ s: "basla" });
+      setInvite(null);
       setError("Bu tarayıcı doğrudan bağlantıyı desteklemiyor.");
     }
   };
 
-  // A: cevabı okuttu (bu sayfadaki kamerayla ya da başka sekmeden iletildi)
-  const onAnswer = useCallback(async (sig: Signal) => {
-    const p = pc.current;
-    if (!p || p.signalingState !== "have-local-offer") return;
+  const cancelInvite = () => {
+    stopCamera();
+    setInvite((cur) => {
+      if (cur && "peerId" in cur) {
+        const p = peers.current.get(cur.peerId);
+        if (p && p.dc?.readyState !== "open") {
+          p.pc.close();
+          peers.current.delete(cur.peerId);
+        }
+      }
+      return null;
+    });
+  };
+
+  const onAnswer = async (sig: Signal) => {
+    const cur = inviteRef.current;
+    if (!cur || cur.s !== "davet") return;
+    const p = peers.current.get(cur.peerId);
+    if (!p || p.pc.signalingState !== "have-local-offer") return;
     try {
-      await acceptAnswer(p, sig);
-      camera.current?.getTracks().forEach((t) => t.stop());
-      camera.current = null;
-      setStep({ s: "baglaniyor" });
+      await acceptAnswer(p.pc, sig);
+      stopCamera();
+      setInvite({ s: "baglaniyor" });
     } catch {
-      setError("Kod okunamadı ya da süresi geçti. Tekrar okut ya da baştan başlayın.");
+      setError("Kod okunamadı ya da süresi geçti. Tekrar okut.");
       setScanKey((k) => k + 1);
     }
-  }, []);
+  };
+  const inviteRef = useRef<Invite | null>(null);
+  inviteRef.current = invite;
+  const onAnswerRef = useRef(onAnswer);
+  onAnswerRef.current = onAnswer;
 
-  // A beklerken: cevap kodu aynı telefonda başka sekmede açılırsa onu buraya al.
+  // Cevap kodu aynı telefonda başka sekmede açılırsa buraya al.
+  const waiting = invite?.s === "davet";
   useEffect(() => {
-    if (step.s !== "davet") return;
+    if (!waiting) return;
     const ch = new BroadcastChannel(CHANNEL);
     ch.onmessage = (e) => {
       const sig = e.data?.t === "cevap" && e.data.sig ? (e.data.sig as Signal) : null;
       if (sig?.kind !== "a") return;
       ch.postMessage({ t: "alindi" });
-      void onAnswer(sig);
+      void onAnswerRef.current(sig);
     };
     return () => ch.close();
-  }, [step.s, onAnswer]);
+  }, [waiting]);
 
-  // B: daveti aldı
+  // Misafir: daveti aldı
   const onInvite = async (sig: Signal) => {
+    roleRef.current = "guest";
+    setRole("guest");
     try {
+      closeAll();
       const p = makePeer();
-      p.ondatachannel = (e) => wireChannel(e.channel);
-      setStep({ s: "cevap", code: await answerInvite(p, sig) });
+      p.pc.ondatachannel = (e) => attach(p, e.channel);
+      setSetup({ s: "cevap", code: await answerInvite(p.pc, sig) });
       setIncoming(null);
     } catch {
       setError("Kod okunamadı. Arkadaşından yeni bir kod oluşturmasını iste.");
@@ -230,29 +440,70 @@ function Nearby() {
   };
 
   const reset = () => {
-    stop();
+    closeAll();
     stopCamera();
+    for (const i of items) if (i.file?.url) URL.revokeObjectURL(i.file.url);
+    roleRef.current = null;
+    setRole(null);
+    setInvite(null);
+    setInChat(false);
+    setClosed(null);
+    setItems([]);
+    setMembers([]);
+    setWords([]);
     setError(null);
     setIncoming(null);
-    setStep({ s: "basla" });
+    setSetup({ s: "basla" });
   };
 
-  if (step.s === "sohbet" || (step.s === "koptu" && messages.length > 0))
+  const sendText = (body: string) => {
+    const w: Wire = { t: "msj", id: newId(), body, at: Date.now(), from: meRef.current };
+    add({ id: w.id, at: w.at, mine: true, from: me, body });
+    void sendAll(w);
+  };
+
+  const sendFile = async (blob: Blob, fileName: string, kind: FileKind) => {
+    if (blob.size > MAX_FILE) {
+      setError(`Dosya en fazla ${sizeFmt(MAX_FILE)} olabilir.`);
+      return;
+    }
+    const id = newId();
+    const mime = blob.type || "application/octet-stream";
+    const at = Date.now();
+    const url = URL.createObjectURL(blob);
+    add({
+      id,
+      at,
+      mine: true,
+      from: me,
+      file: { name: fileName, mime, size: blob.size, kind, url, got: blob.size },
+    });
+    void sendAll({ t: "dosya", id, name: fileName, mime, size: blob.size, kind, at, from: me });
+    const buf = await blob.arrayBuffer();
+    for (let i = 0, n = 0; i < buf.byteLength; i += CHUNK, n++)
+      void sendAll({ t: "parca", id, i: n, data: toB64(buf.slice(i, i + CHUNK)) });
+    await sendAll({ t: "son", id });
+  };
+
+  if (inChat)
     return (
       <Chat
         me={me}
-        peer={peerName || "karşı taraf"}
-        messages={messages}
-        closed={step.s === "koptu" ? step.why : null}
-        onSend={(body) => {
-          const at = Date.now();
-          send({ t: "msj", body, at });
-          setMessages((prev) => [
-            ...prev,
-            { id: nextId.current++, mine: true, name: me, body, at },
-          ]);
-        }}
+        role={role}
+        members={members}
+        words={words}
+        items={items}
+        closed={closed}
+        error={error}
+        invite={invite}
+        scanKey={scanKey}
+        camera={camera.current}
+        onSend={sendText}
+        onFile={sendFile}
         onEnd={reset}
+        onInvite={startInvite}
+        onCancelInvite={cancelInvite}
+        onAnswer={onAnswer}
       />
     );
 
@@ -292,133 +543,163 @@ function Nearby() {
         </p>
       )}
 
-      {step.s === "basla" && (
-        <div className="flex max-w-[480px] flex-col gap-1.5">
-          {incoming && (
-            <p className="mb-4 rounded-[10px] border border-[#E2E2E2] px-4 py-3">
-              Bir davet aldın. Mahlasını yaz ve katıl.
-            </p>
-          )}
-          <label htmlFor="mahlas" className="text-sm font-medium">
-            mahlas
-          </label>
-          <input
-            id="mahlas"
-            className="pv-input"
-            placeholder="karşı tarafın göreceği adın"
-            autoComplete="off"
-            maxLength={24}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+      {invite ? (
+        <div className="flex flex-col gap-6">
+          <InvitePanel
+            invite={invite}
+            scanKey={scanKey}
+            camera={camera.current}
+            onAnswer={onAnswer}
           />
-          <p className="pv-muted text-[13px]">Zorunlu, 2–24 karakter.</p>
-          {incoming ? (
-            <button
-              className="pv-btn mt-4 h-[50px]"
-              disabled={!validName(name)}
-              onClick={() => {
-                setStep({ s: "hazirlaniyor" });
-                void onInvite(incoming);
-              }}
-            >
-              <ScanLine size={16} aria-hidden="true" /> katıl
-            </button>
-          ) : (
-            <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-              <button className="pv-btn h-[50px]" disabled={!validName(name)} onClick={invite}>
-                <QrCode size={16} aria-hidden="true" /> davet et
-              </button>
-              <button
-                className="pv-btn-secondary h-[50px]"
-                disabled={!validName(name)}
-                onClick={() => {
-                  setError(null);
-                  setStep({ s: "okut" });
-                }}
-              >
-                <ScanLine size={16} aria-hidden="true" /> davete katıl
+          <button className="pv-btn-secondary self-start" onClick={reset}>
+            vazgeç
+          </button>
+        </div>
+      ) : (
+        <>
+          {setup.s === "basla" && (
+            <div className="flex max-w-[480px] flex-col gap-1.5">
+              {incoming && (
+                <p className="mb-4 rounded-[10px] border border-[#E2E2E2] px-4 py-3">
+                  Bir davet aldın. Mahlasını yaz ve katıl.
+                </p>
+              )}
+              <label htmlFor="mahlas" className="text-sm font-medium">
+                mahlas
+              </label>
+              <input
+                id="mahlas"
+                className="pv-input"
+                placeholder="karşı tarafın göreceği adın"
+                autoComplete="off"
+                maxLength={24}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <p className="pv-muted text-[13px]">Zorunlu, 2–24 karakter.</p>
+              {incoming ? (
+                <button
+                  className="pv-btn mt-4 h-[50px]"
+                  disabled={!validName(name)}
+                  onClick={() => {
+                    setSetup({ s: "hazirlaniyor" });
+                    void onInvite(incoming);
+                  }}
+                >
+                  <ScanLine size={16} aria-hidden="true" /> katıl
+                </button>
+              ) : (
+                <div className="mt-4 grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+                  <button
+                    className="pv-btn h-[50px]"
+                    disabled={!validName(name)}
+                    onClick={startInvite}
+                  >
+                    <QrCode size={16} aria-hidden="true" /> davet et
+                  </button>
+                  <button
+                    className="pv-btn-secondary h-[50px]"
+                    disabled={!validName(name)}
+                    onClick={() => {
+                      setError(null);
+                      setSetup({ s: "okut" });
+                    }}
+                  >
+                    <ScanLine size={16} aria-hidden="true" /> davete katıl
+                  </button>
+                </div>
+              )}
+              {!incoming && (
+                <>
+                  <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
+                    <li>Biriniz "davet et"e basar, ekranında bir QR çıkar.</li>
+                    <li>
+                      Diğeri bu QR'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar.
+                      Onun ekranında da bir QR çıkar.
+                    </li>
+                    <li>
+                      İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.
+                    </li>
+                    <li>
+                      Daha fazla kişi için davet eden, sohbetteki "kişi ekle" ile aynısını yapar.
+                    </li>
+                  </ol>
+                  <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
+                    <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
+          {setup.s === "hazirlaniyor" && <p className="pv-muted">kod hazırlanıyor…</p>}
+
+          {setup.s === "okut" && (
+            <div className="flex flex-col gap-6">
+              <div>
+                <h2 className="mb-1 text-base font-semibold">Arkadaşının ekranındaki QR'ı okut</h2>
+                <Scanner key={scanKey} expect="o" onCode={onInvite} />
+              </div>
+              <button className="pv-btn-secondary self-start" onClick={reset}>
+                vazgeç
               </button>
             </div>
           )}
-          {!incoming && (
-            <>
-              <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
-                <li>Biriniz "davet et"e basar, ekranında bir QR çıkar.</li>
-                <li>
-                  Diğeri bu QR'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar. Onun
-                  ekranında da bir QR çıkar.
-                </li>
-                <li>
-                  İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.
-                </li>
-              </ol>
-              <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
-                <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.
-              </p>
-            </>
+
+          {setup.s === "cevap" && (
+            <div className="flex flex-col gap-6">
+              <CodeCard
+                title="Şimdi arkadaşın bu QR'ı okutsun"
+                hint="Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız."
+                code={setup.code}
+              />
+              <p className="pv-muted text-sm">bağlantı bekleniyor…</p>
+              <button className="pv-btn-secondary self-start" onClick={reset}>
+                vazgeç
+              </button>
+            </div>
           )}
-        </div>
-      )}
 
-      {step.s === "hazirlaniyor" && <p className="pv-muted">kod hazırlanıyor…</p>}
-
-      {step.s === "davet" && (
-        <div className="flex flex-col gap-8">
-          <CodeCard
-            title="1. Arkadaşın bu QR'ı okutsun"
-            hint="Telefonunun kamerasını tutması yeter, site açılır."
-            code={step.code}
-          />
-          <div>
-            <h2 className="mb-1 text-base font-semibold">
-              2. Onun ekranında çıkan QR'ı buradan okut
-            </h2>
-            <Scanner key={scanKey} expect="a" stream={camera.current} onCode={onAnswer} />
-          </div>
-          <button className="pv-btn-secondary self-start" onClick={reset}>
-            vazgeç
-          </button>
-        </div>
-      )}
-
-      {step.s === "okut" && (
-        <div className="flex flex-col gap-6">
-          <div>
-            <h2 className="mb-1 text-base font-semibold">Arkadaşının ekranındaki QR'ı okut</h2>
-            <Scanner key={scanKey} expect="o" onCode={onInvite} />
-          </div>
-          <button className="pv-btn-secondary self-start" onClick={reset}>
-            vazgeç
-          </button>
-        </div>
-      )}
-
-      {step.s === "cevap" && (
-        <div className="flex flex-col gap-6">
-          <CodeCard
-            title="Şimdi arkadaşın bu QR'ı okutsun"
-            hint="Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız."
-            code={step.code}
-          />
-          <p className="pv-muted text-sm">bağlantı bekleniyor…</p>
-          <button className="pv-btn-secondary self-start" onClick={reset}>
-            vazgeç
-          </button>
-        </div>
-      )}
-
-      {step.s === "baglaniyor" && <p className="pv-muted">bağlanılıyor…</p>}
-
-      {step.s === "koptu" && (
-        <div className="flex flex-col items-start gap-4">
-          <p>{step.why}</p>
-          <button className="pv-btn" onClick={reset}>
-            baştan başla
-          </button>
-        </div>
+          {setup.s === "koptu" && (
+            <div className="flex flex-col items-start gap-4">
+              <p>{setup.why}</p>
+              <button className="pv-btn" onClick={reset}>
+                baştan başla
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+function InvitePanel({
+  invite,
+  scanKey,
+  camera,
+  onAnswer,
+}: {
+  invite: Invite;
+  scanKey: number;
+  camera: MediaStream | null;
+  onAnswer: (sig: Signal) => void | Promise<void>;
+}) {
+  if (invite.s === "hazirlaniyor") return <p className="pv-muted">kod hazırlanıyor…</p>;
+  if (invite.s === "baglaniyor") return <p className="pv-muted">bağlanılıyor…</p>;
+  return (
+    <div className="flex flex-col gap-8">
+      <CodeCard
+        title="1. Arkadaşın bu QR'ı okutsun"
+        hint="Telefonunun kamerasını tutması yeter, site açılır."
+        code={invite.code}
+      />
+      <div>
+        <h2 className="mb-1 text-base font-semibold">2. Onun ekranında çıkan QR'ı buradan okut</h2>
+        <Scanner key={scanKey} expect="a" stream={camera} onCode={onAnswer} />
+      </div>
+    </div>
   );
 }
 
@@ -626,48 +907,281 @@ function Scanner({
   );
 }
 
+function PushToTalk({ onDone, disabled }: { onDone: (blob: Blob) => void; disabled?: boolean }) {
+  const rec = useRef<MediaRecorder | null>(null);
+  const started = useRef(0);
+  const [secs, setSecs] = useState<number | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (secs === null) return;
+    const t = setInterval(() => {
+      const s = Math.floor((Date.now() - started.current) / 1000);
+      setSecs(s);
+      if (s >= 60) stop();
+    }, 250);
+    return () => clearInterval(t);
+  });
+
+  const start = async () => {
+    if (rec.current || disabled) return;
+    setHint(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((t) =>
+        MediaRecorder.isTypeSupported(t),
+      );
+      const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const parts: Blob[] = [];
+      r.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const long = Date.now() - started.current > 600;
+        if (long && parts.length) onDone(new Blob(parts, { type: r.mimeType || "audio/webm" }));
+        else setHint("Konuşmak için basılı tut.");
+      };
+      rec.current = r;
+      started.current = Date.now();
+      r.start();
+      setSecs(0);
+    } catch {
+      setHint("Mikrofon açılamadı.");
+    }
+  };
+
+  const stop = () => {
+    rec.current?.stop();
+    rec.current = null;
+    setSecs(null);
+  };
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        className={
+          secs !== null
+            ? "pv-icon-btn select-none border-[#111] bg-[#111] text-white"
+            : "pv-icon-btn select-none"
+        }
+        aria-label="Bas konuş: basılı tutarak sesli mesaj kaydet"
+        title="Bas konuş"
+        disabled={disabled}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          void start();
+        }}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+        onKeyDown={(e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
+            void start();
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === " " || e.key === "Enter") stop();
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <Mic size={18} aria-hidden="true" />
+      </button>
+      {(secs !== null || hint) && (
+        <span className="absolute bottom-full left-0 mb-2 whitespace-nowrap rounded-[8px] bg-[#111] px-2.5 py-1 text-xs text-white">
+          {secs !== null ? `kaydediliyor 0:${String(secs).padStart(2, "0")} · bırak, gitsin` : hint}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function FileView({ f, mine }: { f: NonNullable<Item["file"]>; mine: boolean }) {
+  if (!f.url)
+    return (
+      <p
+        className={`m-0 flex items-center gap-2 px-3.5 py-2.5 text-sm ${mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
+        style={toneStyle(mine ? 0 : 4)}
+      >
+        <FileIcon size={16} aria-hidden="true" />
+        {f.kind === "ses" ? "sesli mesaj" : f.name} ·{" "}
+        {Math.round((f.got / Math.max(f.size, 1)) * 100)}%
+      </p>
+    );
+  if (f.kind === "ses" || f.mime.startsWith("audio/"))
+    return <audio controls src={f.url} className="max-w-[260px]" aria-label="Sesli mesaj" />;
+  if (f.mime.startsWith("image/"))
+    return (
+      <a href={f.url} target="_blank" rel="noreferrer">
+        <img
+          src={f.url}
+          alt={f.name}
+          className="block max-h-[320px] max-w-[260px] rounded-[12px] border border-[#E2E2E2] object-cover"
+        />
+      </a>
+    );
+  if (f.mime.startsWith("video/"))
+    return <video controls src={f.url} className="max-h-[320px] max-w-[260px] rounded-[12px]" />;
+  return (
+    <a
+      href={f.url}
+      download={f.name}
+      className={`flex items-center gap-2 px-3.5 py-2.5 text-sm no-underline ${mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
+      style={toneStyle(mine ? 0 : 4)}
+    >
+      <FileIcon size={16} aria-hidden="true" /> {f.name} · {sizeFmt(f.size)}
+    </a>
+  );
+}
+
 function Chat({
   me,
-  peer,
-  messages,
+  role,
+  members,
+  words,
+  items,
   closed,
+  error,
+  invite,
+  scanKey,
+  camera,
   onSend,
+  onFile,
   onEnd,
+  onInvite,
+  onCancelInvite,
+  onAnswer,
 }: {
   me: string;
-  peer: string;
-  messages: Msg[];
+  role: "host" | "guest" | null;
+  members: string[];
+  words: { name: string; words: string }[];
+  items: Item[];
   closed: string | null;
+  error: string | null;
+  invite: Invite | null;
+  scanKey: number;
+  camera: MediaStream | null;
   onSend: (body: string) => void;
+  onFile: (blob: Blob, name: string, kind: FileKind) => void;
   onEnd: () => void;
+  onInvite: () => void;
+  onCancelInvite: () => void;
+  onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
   const [text, setText] = useState("");
+  const [safety, setSafety] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const others = members.length ? members.join(", ") : "kimse kalmadı";
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [messages.length]);
+  }, [items.length]);
 
   return (
     <section className="-mt-6 max-sm:-mt-8">
-      <div className="sticky top-0 z-10 -mx-6 flex items-start justify-between gap-3 border-b border-[#EDEDED] bg-white px-6 py-3">
-        <div className="min-w-0">
-          <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
-            {peer}
-          </h1>
-          <p className="pv-muted mt-1 text-sm">
-            {closed ?? "doğrudan bağlantı · internet yok · kayıt yok"}
-          </p>
+      <div className="sticky top-0 z-10 -mx-6 border-b border-[#EDEDED] bg-white px-6 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="break-words text-[24px] leading-tight font-semibold tracking-tight">
+              {others}
+            </h1>
+            <p className="pv-muted mt-1 text-sm">
+              {closed ?? `doğrudan bağlantı · ${members.length + 1} kişi · kayıt yok`}
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              className={
+                safety
+                  ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                  : "pv-icon-btn h-10 w-10"
+              }
+              aria-label="Güvenlik kelimeleri"
+              title="Güvenlik kelimeleri"
+              aria-expanded={safety}
+              onClick={() => setSafety((v) => !v)}
+            >
+              <ShieldCheck size={18} aria-hidden="true" />
+            </button>
+            {role === "host" && !closed && (
+              <button
+                className={
+                  invite
+                    ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                    : "pv-icon-btn h-10 w-10"
+                }
+                aria-label="Kişi ekle"
+                title="Kişi ekle"
+                aria-expanded={!!invite}
+                onClick={() => (invite ? onCancelInvite() : onInvite())}
+              >
+                <UserPlus size={18} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              className="pv-icon-btn h-10 w-10"
+              aria-label={closed ? "Baştan başla" : "Bitir"}
+              title={closed ? "Baştan başla" : "Bitir"}
+              onClick={onEnd}
+            >
+              <Unplug size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <button className="pv-btn-secondary" onClick={onEnd}>
-          <Unplug size={16} aria-hidden="true" /> {closed ? "baştan başla" : "bitir"}
-        </button>
+        {safety && (
+          <div className="mt-3 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
+            <p className="m-0 mb-2">
+              Karşı tarafın ekranında aynı kelimeler varsa aranızda kimse yok, bağlantı doğrudan.
+            </p>
+            {words.length === 0 && <p className="pv-muted m-0">bağlı kimse yok</p>}
+            {words.map((w) => (
+              <p key={w.name} className="m-0">
+                <span className="pv-muted">{w.name}:</span> <strong>{w.words}</strong>
+              </p>
+            ))}
+            {role === "guest" && words.length > 0 && members.length > 1 && (
+              <p className="pv-muted m-0 mt-2 text-xs">
+                Grupta mesajlar davet eden kişinin telefonu üzerinden dağıtılır.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
+      {invite && (
+        <div className="mt-5 rounded-[14px] border border-[#E2E2E2] p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="m-0 text-base font-semibold">Kişi ekle</h2>
+            <button
+              className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
+              aria-label="Kişi eklemeyi kapat"
+              onClick={onCancelInvite}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <InvitePanel invite={invite} scanKey={scanKey} camera={camera} onAnswer={onAnswer} />
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-4 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
+          {error}
+        </p>
+      )}
+
       <div className="mt-2 flex flex-col gap-1.5 pt-3">
-        {messages.length === 0 && <p className="pv-muted py-2">Bağlandınız. İlk mesajı yaz.</p>}
-        {messages.map((m, i) => {
-          const prev = messages[i - 1];
-          const first = !prev || prev.mine !== m.mine;
+        {items.length === 0 && <p className="pv-muted py-2">Bağlandınız. İlk mesajı yaz.</p>}
+        {items.map((m, i) => {
+          if (m.system)
+            return (
+              <p key={m.id} className="pv-muted my-2 text-center text-xs">
+                {m.body} · {timeFmt(m.at)}
+              </p>
+            );
+          const prev = items[i - 1];
+          const first = !prev || prev.system || prev.mine !== m.mine || prev.from !== m.from;
           return (
             <div
               key={m.id}
@@ -675,15 +1189,19 @@ function Chat({
             >
               {first && (
                 <span className="pv-muted mb-1 text-xs">
-                  {m.mine ? `${me} (sen)` : peer} · {timeFmt(m.at)}
+                  {m.mine ? `${me} (sen)` : m.from} · {timeFmt(m.at)}
                 </span>
               )}
-              <p
-                className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
-                style={toneStyle(m.mine ? 0 : 4)}
-              >
-                {m.body}
-              </p>
+              {m.file ? (
+                <FileView f={m.file} mine={m.mine} />
+              ) : (
+                <p
+                  className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
+                  style={toneStyle(m.mine ? 0 : 4)}
+                >
+                  {m.body}
+                </p>
+              )}
             </div>
           );
         })}
@@ -701,6 +1219,28 @@ function Chat({
             setText("");
           }}
         >
+          <input
+            ref={picker}
+            type="file"
+            className="hidden"
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) onFile(f, f.name, "dosya");
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className="pv-icon-btn"
+            aria-label="Fotoğraf ya da dosya gönder"
+            title="Fotoğraf ya da dosya gönder"
+            onClick={() => picker.current?.click()}
+          >
+            <Paperclip size={18} aria-hidden="true" />
+          </button>
+          <PushToTalk onDone={(blob) => onFile(blob, "sesli mesaj", "ses")} />
           <label htmlFor="mesaj" className="sr-only">
             Mesaj
           </label>
@@ -713,8 +1253,13 @@ function Chat({
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <button type="submit" className="pv-btn" disabled={!text.trim()}>
-            gönder
+          <button
+            type="submit"
+            className="pv-icon-btn border-0 bg-[#111] text-white"
+            aria-label="Gönder"
+            disabled={!text.trim()}
+          >
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
         </form>
       )}
