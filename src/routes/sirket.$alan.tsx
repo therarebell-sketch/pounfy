@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  ClipboardCheck,
   ArrowRight,
   Copy,
   Hash,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SecretText, SecretToggle } from "@/components/gizli";
+import { taskBadge, TasksView } from "@/components/sirket-gorevler";
 import { toneStyle } from "@/lib/db";
 import { tNow, useT } from "@/lib/dil";
 import {
@@ -24,6 +26,7 @@ import {
   decryptMessage,
   deleteSpace,
   fetchMessages,
+  fetchTasks,
   forgetMembership,
   getState,
   keyWords,
@@ -37,6 +40,7 @@ import {
   type Member,
   type Membership,
   type State,
+  type Task,
 } from "@/lib/sirket";
 
 export const Route = createFileRoute("/sirket/$alan")({
@@ -64,13 +68,14 @@ const explain = (e: unknown) => {
 const timeFmt = (iso: string) =>
   new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
-type Tab = "kanallar" | "kisiler" | "ayarlar";
+type Tab = "kanallar" | "gorevler" | "kisiler" | "ayarlar";
 
 function SpacePage() {
   const t = useT();
   const { alan } = Route.useParams();
   const [m, setM] = useState<Membership | null | undefined>(undefined);
   const [st, setSt] = useState<State | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [tab, setTab] = useState<Tab>("kanallar");
   const [error, setError] = useState<string | null>(null);
   const [words, setWords] = useState("");
@@ -84,7 +89,9 @@ function SpacePage() {
   const refresh = useCallback(async () => {
     if (!m) return;
     try {
-      setSt(await getState(m));
+      const next = await getState(m);
+      setSt(next);
+      if (next.ben.durum === "aktif") setTasks(await fetchTasks(m));
       setError(null);
     } catch (e) {
       setError(explain(e));
@@ -151,6 +158,7 @@ function SpacePage() {
           {(
             [
               ["kanallar", t("kanallar"), Hash],
+              ["gorevler", t("görevler"), ClipboardCheck],
               ["kisiler", t("kişiler"), Users],
               ["ayarlar", t("ayarlar"), Settings],
             ] as const
@@ -167,6 +175,11 @@ function SpacePage() {
                   {pending}
                 </span>
               )}
+              {k === "gorevler" && taskBadge(tasks, st) > 0 && (
+                <span className="ml-1 rounded-full bg-[#111] px-1.5 text-[11px] text-white">
+                  {taskBadge(tasks, st)}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -177,6 +190,7 @@ function SpacePage() {
         </p>
       )}
       {tab === "kanallar" && <Channels m={m} st={st} onChange={refresh} />}
+      {tab === "gorevler" && <TasksView m={m} st={st} tasks={tasks} onChange={refresh} />}
       {tab === "kisiler" && <People m={m} st={st} onChange={refresh} />}
       {tab === "ayarlar" && <SettingsView m={m} st={st} onChange={refresh} />}
     </section>

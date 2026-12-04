@@ -431,3 +431,92 @@ export function parseInvite(hash: string) {
   const m = /^#?([0-9a-f-]{36})\.([A-Za-z0-9_-]{40,})$/.exec(hash.trim());
   return m ? { alan: m[1]!, davet: m[2]! } : null;
 }
+
+// ----------------------------------------------------------------------------- görevler
+
+export type TaskStage = "yapilacak" | "yapiliyor" | "kontrolde" | "tamamlandi";
+export type TaskEvent = {
+  id: number;
+  uye: string | null;
+  ad: string;
+  olay: "olusturuldu" | "safha" | "atandi" | "geri_gonderildi" | "onaylandi";
+  safha: TaskStage | null;
+  not: string | null;
+  surum: number | null;
+  zaman: string;
+};
+export type Task = {
+  id: string;
+  kanal: string;
+  surum: number;
+  baslik: string;
+  aciklama: string | null;
+  atanan: string | null;
+  olusturan: string | null;
+  safha: TaskStage;
+  son_tarih: string | null;
+  olusturma: string;
+  guncelleme: string;
+  gecmis: TaskEvent[];
+};
+
+export const fetchTasks = (m: Membership) =>
+  rpc<Task[]>("sirket_gorevler", { ...auth(m), p_kanal: null });
+
+export async function createTask(
+  m: Membership,
+  kanal: Channel,
+  key: CryptoKey,
+  t: { baslik: string; aciklama: string; atanan: string | null; sonTarih: string | null },
+) {
+  return rpc<string>("sirket_gorev_olustur", {
+    ...auth(m),
+    p_kanal: kanal.id,
+    p_surum: kanal.surum,
+    p_baslik: await encryptMessage(key, t.baslik),
+    p_aciklama: t.aciklama ? await encryptMessage(key, t.aciklama) : "",
+    p_atanan: t.atanan,
+    p_son_tarih: t.sonTarih,
+  });
+}
+
+/** Safha değiştirir. Not varsa kanalın güncel anahtarıyla şifrelenir. */
+export async function setTaskStage(
+  m: Membership,
+  task: Task,
+  safha: TaskStage,
+  note: string,
+  kanal: Channel,
+  key: CryptoKey | undefined,
+) {
+  await rpc("sirket_gorev_safha", {
+    ...auth(m),
+    p_gorev: task.id,
+    p_safha: safha,
+    p_not: note && key ? await encryptMessage(key, note) : "",
+    p_surum: kanal.surum,
+  });
+}
+
+/** Düzenleme / yeniden atama: içerik kanalın güncel anahtarıyla yeniden şifrelenir, böylece
+ *  sonradan katılan kişi de görevi okuyabilir. */
+export async function editTask(
+  m: Membership,
+  task: Task,
+  kanal: Channel,
+  key: CryptoKey,
+  t: { baslik: string; aciklama: string; atanan: string | null; sonTarih: string | null },
+) {
+  await rpc("sirket_gorev_duzenle", {
+    ...auth(m),
+    p_gorev: task.id,
+    p_surum: kanal.surum,
+    p_baslik: await encryptMessage(key, t.baslik),
+    p_aciklama: t.aciklama ? await encryptMessage(key, t.aciklama) : "",
+    p_atanan: t.atanan,
+    p_son_tarih: t.sonTarih,
+  });
+}
+
+export const deleteTask = (m: Membership, task: Task) =>
+  rpc("sirket_gorev_sil", { ...auth(m), p_gorev: task.id });

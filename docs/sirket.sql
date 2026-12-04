@@ -379,3 +379,145 @@ begin
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
+
+-- =========================================================================================
+-- Görevler (2. ek): müdür (yönetici) görev atar, atanan kişi safhayı ilerletir, müdür kontrol
+-- edip onaylar ya da geri gönderir. Başlık, açıklama ve notlar kanal anahtarıyla şifrelidir;
+-- sunucu yalnızca kime atandığını, hangi safhada olduğunu ve tarihleri görür.
+-- Safhalar: yapilacak → yapiliyor → kontrolde → tamamlandi (geri gönderilirse yapiliyor)
+
+create table if not exists public.sirket_gorevler (
+  id uuid primary key default gen_random_uuid(),
+  alan_id uuid not null references public.sirket_alanlar(id) on delete cascade,
+  kanal_id uuid not null references public.sirket_kanallar(id) on delete cascade,
+  surum integer not null,
+  baslik text not null check (char_length(baslik) between 1 and 2000),
+  aciklama text check (char_length(aciklama) <= 12000),
+  atanan uuid references public.sirket_uyeler(id) on delete set null,
+  olusturan uuid references public.sirket_uyeler(id) on delete set null,
+  safha text not null default 'yapilacak' check (safha in ('yapilacak', 'yapiliyor', 'kontrolde', 'tamamlandi')),
+  son_tarih date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists sirket_gorevler_kanal_idx on public.sirket_gorevler (kanal_id);
+
+create table if not exists public.sirket_gorev_gecmis (
+  id bigserial primary key,
+  gorev_id uuid not null references public.sirket_gorevler(id) on delete cascade,
+  uye_id uuid references public.sirket_uyeler(id) on delete set null,
+  uye_ad text not null,
+  olay text not null check (olay in ('olusturuldu', 'safha', 'atandi', 'geri_gonderildi', 'onaylandi')),
+  safha text,
+  notu text check (char_length(notu) <= 4000),
+  surum integer,
+  created_at timestamptz not null default now()
+);
+create index if not exists sirket_gorev_gecmis_idx on public.sirket_gorev_gecmis (gorev_id, id);
+
+alter table public.sirket_gorevler enable row level security;
+alter table public.sirket_gorev_gecmis enable row level security;
+revoke all on public.sirket_gorevler, public.sirket_gorev_gecmis from anon, authenticated;
+
+create or replace function public.sirket_kanal_uyesi(p_kanal uuid, p_uye uuid)
+returns boolean language sql stable security definer set search_path to 'public' as $$
+  select exists (select 1 from sirket_kanal_uyeler where kanal_id = p_kanal and uye_id = p_uye)
+$$;
+
+create or replace function public.sirket_gorev_olustur(p_alan uuid, p_uye uuid, p_jeton text, p_kanal uuid, p_surum integer,
+  p_baslik text, p_aciklama text, p_atanan uuid, p_son_tarih date)
+returns uuid language plpgsql security definer set search_path to 'public' as $$
+declare v public.sirket_uyeler%rowtype := sirket_yonetici(p_alan, p_uye, p_jeton); v_id uuid;
+begin
+  if not sirket_kanal_uyesi(p_kanal, v.id) then raise exception 'kanalda_degilsin'; end if;
+  if p_atanan is not null and not sirket_kanal_uyesi(p_kanal, p_atanan) then raise exception 'atanan_kanalda_degil'; end if;
+  if p_surum <> (select surum from sirket_kanallar where id = p_kanal and alan_id = p_alan) then raise exception 'surum_eski'; end if;
+  insert into sirket_gorevler (alan_id, kanal_id, surum, baslik, aciklama, atanan, olusturan, son_tarih)
+    values (p_alan, p_kanal, p_surum, p_baslik, nullif(p_aciklama, ''), p_atanan, v.id, p_son_tarih)
+    returning id into v_id;
+  insert into sirket_gorev_gecmis (gorev_id, uye_id, uye_ad, olay, safha) values (v_id, v.id, v.ad, 'olusturuldu', 'yapilacak');
+  return v_id;
+end $$;
+
+-- Görevleri listeler: p_kanal null ise üyenin bulunduğu tüm kanallardaki görevler.
+create or replace function public.sirket_gorevler(p_alan uuid, p_uye uuid, p_jeton text, p_kanal uuid default null)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare v public.sirket_uyeler%rowtype := sirket_yetki(p_alan, p_uye, p_jeton);
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', g.id, 'kanal', g.kanal_id, 'surum', g.surum, 'baslik', g.baslik, 'aciklama', g.aciklama,
+      'atanan', g.atanan, 'olusturan', g.olusturan, 'safha', g.safha, 'son_tarih', g.son_tarih,
+      'olusturma', g.created_at, 'guncelleme', g.updated_at,
+      'gecmis', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'uye', h.uye_id, 'ad', h.uye_ad,
+          'olay', h.olay, 'safha', h.safha, 'not', h.notu, 'surum', h.surum, 'zaman', h.created_at) order by h.id), '[]'::jsonb)
+        from sirket_gorev_gecmis h where h.gorev_id = g.id)
+    ) order by g.created_at desc)
+    from sirket_gorevler g
+    where g.alan_id = p_alan and (p_kanal is null or g.kanal_id = p_kanal)
+      and sirket_kanal_uyesi(g.kanal_id, v.id)), '[]'::jsonb);
+end $$;
+
+-- Safha değiştirme. Atanan kişi: yapilacak→yapiliyor, yapiliyor→kontrolde.
+-- Yönetici: her geçiş; kontrolde→tamamlandi "onaylandi", kontrolde→yapiliyor "geri_gonderildi" olarak kaydedilir.
+create or replace function public.sirket_gorev_safha(p_alan uuid, p_uye uuid, p_jeton text, p_gorev uuid, p_safha text,
+  p_not text, p_surum integer)
+returns void language plpgsql security definer set search_path to 'public' as $$
+declare v public.sirket_uyeler%rowtype := sirket_yetki(p_alan, p_uye, p_jeton); g public.sirket_gorevler%rowtype; v_olay text := 'safha';
+begin
+  select * into g from sirket_gorevler where id = p_gorev and alan_id = p_alan for update;
+  if not found or not sirket_kanal_uyesi(g.kanal_id, v.id) then raise exception 'gorev_yok'; end if;
+  if p_safha not in ('yapilacak', 'yapiliyor', 'kontrolde', 'tamamlandi') then raise exception 'safha_gecersiz'; end if;
+  if v.rol <> 'yonetici' then
+    if g.atanan is distinct from v.id then raise exception 'sana_atanmamis'; end if;
+    if not ((g.safha = 'yapilacak' and p_safha = 'yapiliyor') or (g.safha = 'yapiliyor' and p_safha = 'kontrolde')) then
+      raise exception 'gecis_yok';
+    end if;
+  else
+    if g.safha = 'kontrolde' and p_safha = 'tamamlandi' then v_olay := 'onaylandi';
+    elsif g.safha = 'kontrolde' and p_safha = 'yapiliyor' then v_olay := 'geri_gonderildi';
+    end if;
+  end if;
+  update sirket_gorevler set safha = p_safha, updated_at = now() where id = g.id;
+  insert into sirket_gorev_gecmis (gorev_id, uye_id, uye_ad, olay, safha, notu, surum)
+    values (g.id, v.id, v.ad, v_olay, p_safha, nullif(p_not, ''), p_surum);
+end $$;
+
+-- Yeniden atama / düzenleme (yönetici). İçerik kanalın güncel anahtarıyla yeniden şifrelenmiş gelir.
+create or replace function public.sirket_gorev_duzenle(p_alan uuid, p_uye uuid, p_jeton text, p_gorev uuid, p_surum integer,
+  p_baslik text, p_aciklama text, p_atanan uuid, p_son_tarih date)
+returns void language plpgsql security definer set search_path to 'public' as $$
+declare v public.sirket_uyeler%rowtype := sirket_yonetici(p_alan, p_uye, p_jeton); g public.sirket_gorevler%rowtype;
+begin
+  select * into g from sirket_gorevler where id = p_gorev and alan_id = p_alan for update;
+  if not found or not sirket_kanal_uyesi(g.kanal_id, v.id) then raise exception 'gorev_yok'; end if;
+  if p_atanan is not null and not sirket_kanal_uyesi(g.kanal_id, p_atanan) then raise exception 'atanan_kanalda_degil'; end if;
+  if p_surum <> (select surum from sirket_kanallar where id = g.kanal_id) then raise exception 'surum_eski'; end if;
+  update sirket_gorevler set surum = p_surum, baslik = p_baslik, aciklama = nullif(p_aciklama, ''),
+    atanan = p_atanan, son_tarih = p_son_tarih, updated_at = now() where id = g.id;
+  if g.atanan is distinct from p_atanan then
+    insert into sirket_gorev_gecmis (gorev_id, uye_id, uye_ad, olay, safha) values (g.id, v.id, v.ad, 'atandi', g.safha);
+  end if;
+end $$;
+
+create or replace function public.sirket_gorev_sil(p_alan uuid, p_uye uuid, p_jeton text, p_gorev uuid)
+returns void language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform sirket_yonetici(p_alan, p_uye, p_jeton);
+  delete from sirket_gorevler where id = p_gorev and alan_id = p_alan;
+end $$;
+
+revoke all on function public.sirket_kanal_uyesi(uuid, uuid) from public, anon, authenticated;
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'sirket_gorev_olustur(uuid, uuid, text, uuid, integer, text, text, uuid, date)',
+    'sirket_gorevler(uuid, uuid, text, uuid)',
+    'sirket_gorev_safha(uuid, uuid, text, uuid, text, text, integer)',
+    'sirket_gorev_duzenle(uuid, uuid, text, uuid, integer, text, text, uuid, date)',
+    'sirket_gorev_sil(uuid, uuid, text, uuid)'
+  ] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
