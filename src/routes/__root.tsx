@@ -101,16 +101,10 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="border-b border-[#EDEDED]">
-        <div className="mx-auto flex max-w-[720px] flex-wrap items-center justify-between gap-3 px-6 py-3.5">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-            <Link
-              to="/"
-              className="flex items-center no-underline"
-              aria-label="pervay ana sayfa"
-            >
-              <img src="/logo.svg" alt="pervay" width={16} height={28} className="h-7 w-auto" />
-            </Link>
-          </div>
+        <div className="mx-auto flex max-w-[720px] items-center justify-center px-6 py-3.5">
+          <Link to="/" className="flex items-center no-underline" aria-label="pervay ana sayfa">
+            <img src="/logo.svg" alt="pervay" width={16} height={28} className="h-7 w-auto" />
+          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-[720px] px-6 pb-12 pt-10">{children}</main>
