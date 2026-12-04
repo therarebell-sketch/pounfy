@@ -220,4 +220,16 @@ export const EN: Record<string, string> = {
     "This device doesn't support it. When locked, you'll unlock with the room password.",
   kur: "set up",
   geç: "skip",
+  "Ekstra gizli modu kapat": "Turn off extra secret mode",
+  "Ekstra gizli modu aç": "Turn on extra secret mode",
+  "Güvenlik kontrolü": "Safety check",
+  "Karşı tarafın ekranında da tam olarak bu kelimeler mi var? Yan yanaysanız ekranlara bakın, değilseniz sesli sorun.":
+    "Does the other screen show exactly these words? If you're side by side, compare screens; if not, ask out loud.",
+  "aynı, devam": "same, continue",
+  "farklı, kes": "different, disconnect",
+  "Güvenlik kelimeleri tutmadı; bağlantı kesildi. Arada biri olabilir, yeniden eşleşin.":
+    "The safety words didn't match; disconnected. Someone may be in between, pair again.",
+  "Güvenlik kelimeleri tutmadı; o kişinin bağlantısı kesildi.":
+    "The safety words didn't match; that person was disconnected.",
+  "Davet kodunun süresi doldu. Yeniden davet et.": "The invite code expired. Invite again.",
 };

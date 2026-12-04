@@ -326,9 +326,18 @@ const WORDS = [
 ];
 
 /** İki tarafın şifreleme parmak izlerinden 4 kelime üretir. İki ekranda aynıysa arada kimse yoktur. */
-export async function safetyWords(pc: RTCPeerConnection) {
+export async function safetyWords(pc: RTCPeerConnection): Promise<string> {
   const fp = (sdp?: string) => /a=fingerprint:\S+ (\S+)/i.exec(sdp ?? "")?.[1]?.toUpperCase() ?? "";
-  const both = [fp(pc.localDescription?.sdp), fp(pc.remoteDescription?.sdp)].sort().join("|");
+  // İki tarafın parmak izi de kesinleşmeden hesaplama (aksi halde iki ekranda farklı çıkar).
+  let local = "";
+  let remote = "";
+  for (let i = 0; i < 50; i++) {
+    local = fp(pc.currentLocalDescription?.sdp ?? pc.localDescription?.sdp);
+    remote = fp(pc.currentRemoteDescription?.sdp ?? pc.remoteDescription?.sdp);
+    if (local && remote && local !== remote) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const both = [local, remote].sort().join("|");
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(both)));
   const bits = (h[0]! << 16) | (h[1]! << 8) | h[2]!;
   return [18, 12, 6, 0].map((shift) => WORDS[(bits >> shift) & 63]).join(" · ");

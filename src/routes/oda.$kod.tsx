@@ -47,6 +47,7 @@ import {
   type RoomSecrets,
 } from "@/lib/sifre";
 import { tNow, useT } from "@/lib/dil";
+import { SecretText, SecretToggle, useSecretMode } from "@/components/gizli";
 
 export const Route = createFileRoute("/oda/$kod")({
   head: () => ({
@@ -616,6 +617,7 @@ function Room({
   const channel = useRef<RealtimeChannel | null>(null);
   const lastTyping = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
+  const secretOn = useSecretMode();
 
   // Kilitlenince ekrandaki her şey silinir; açılınca baştan çekilir.
   useEffect(() => {
@@ -819,6 +821,7 @@ function Room({
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
+            {keys && <SecretToggle />}
             {keys && (
               <button
                 className="pv-icon-btn h-10 w-10"
@@ -949,7 +952,7 @@ function Room({
                     className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
                     style={toneStyle(m.tone)}
                   >
-                    {m.body}
+                    <SecretText text={m.body} seed={String(m.id)} />
                   </p>
                   {short && exp && (
                     <span className="pv-muted mt-0.5 inline-flex items-center gap-1 text-[11px]">
@@ -1014,7 +1017,7 @@ function Room({
               </label>
               <input
                 id="mesaj"
-                className="pv-input min-w-0 flex-1"
+                className={`pv-input min-w-0 flex-1 ${secretOn ? "[-webkit-text-security:disc]" : ""}`}
                 placeholder={t("mesaj yaz")}
                 autoComplete="off"
                 spellCheck={false}

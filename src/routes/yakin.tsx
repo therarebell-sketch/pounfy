@@ -39,6 +39,7 @@ import {
   type Wire,
 } from "@/lib/yakin";
 import { tNow, useT } from "@/lib/dil";
+import { SecretMedia, SecretText, SecretToggle, useSecretMode } from "@/components/gizli";
 
 export const Route = createFileRoute("/yakin")({
   head: () => ({
@@ -61,7 +62,13 @@ type Peer = {
   name: string;
   words: string;
   q: Promise<void>; // gönderim sırası
+  verified: boolean; // güvenlik kelimeleri bu tarafta onaylandı mı
+  buffer: string[]; // onaydan önce gelen mesajlar
 };
+
+type Pending = { id: string; name: string; words: string };
+
+const INVITE_MS = 5 * 60_000; // davet kodu 5 dakika geçerli
 
 type Item = {
   id: string;
@@ -127,6 +134,7 @@ function Nearby() {
   const [items, setItems] = useState<Item[]>([]);
   const [members, setMembers] = useState<string[]>([]);
   const [words, setWords] = useState<{ name: string; words: string }[]>([]);
+  const [pending, setPending] = useState<Pending[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [scanKey, setScanKey] = useState(0);
   const [incoming, setIncoming] = useState<Signal | null>(null);
@@ -215,11 +223,20 @@ function Nearby() {
   };
   const sendAll = (w: Wire | string, except?: string) =>
     Promise.all(
-      [...peers.current.values()].filter((p) => p.id !== except).map((p) => sendTo(p, w)),
+      [...peers.current.values()]
+        .filter((p) => p.id !== except && p.verified)
+        .map((p) => sendTo(p, w)),
     );
 
   const refreshMembers = () => {
-    const open = [...peers.current.values()].filter((p) => p.dc?.readyState === "open" && p.name);
+    const open = [...peers.current.values()].filter(
+      (p) => p.dc?.readyState === "open" && p.name && p.verified,
+    );
+    setPending(
+      [...peers.current.values()]
+        .filter((p) => p.dc?.readyState === "open" && !p.verified && p.words)
+        .map((p) => ({ id: p.id, name: p.name, words: p.words })),
+    );
     setWords(open.map((p) => ({ name: p.name, words: p.words })));
     if (roleRef.current === "host") {
       const names = open.map((p) => p.name);
@@ -243,6 +260,11 @@ function Nearby() {
   const onWire = (p: Peer, raw: string) => {
     const w = parseWire(raw);
     if (!w) return;
+    // Güvenlik kelimeleri onaylanana kadar bu kişiden gelenler bekletilir.
+    if (!p.verified && w.t !== "ad") {
+      if (p.buffer.length < 2000) p.buffer.push(raw);
+      return;
+    }
     const host = roleRef.current === "host";
     switch (w.t) {
       case "ad": {
@@ -250,7 +272,7 @@ function Nearby() {
         p.name = host
           ? uniqueName(cleanName(w.name), p.id)
           : cleanName(w.name) || tNow("karşı taraf");
-        if (first && host) system(tNow("{x} katıldı", { x: p.name }));
+        if (first && host && p.verified) system(tNow("{x} katıldı", { x: p.name }));
         refreshMembers();
         break;
       }
@@ -327,7 +349,7 @@ function Nearby() {
     dc.onclose = () => {
       peers.current.delete(p.id);
       if (roleRef.current === "host") {
-        if (p.name) system(tNow("{x} ayrıldı", { x: p.name }));
+        if (p.name && p.verified) system(tNow("{x} ayrıldı", { x: p.name }));
         refreshMembers();
       } else {
         setClosed("Bağlantı kapandı.");
@@ -336,9 +358,46 @@ function Nearby() {
     dc.onmessage = (e) => onWire(p, e.data as string);
   };
 
+  // Güvenlik kelimeleri iki ekranda aynıysa kişi onaylanır; değilse bağlantı kesilir.
+  const confirmPeer = (id: string) => {
+    const p = peers.current.get(id);
+    if (!p) return;
+    p.verified = true;
+    if (roleRef.current === "host" && p.name) system(tNow("{x} katıldı", { x: p.name }));
+    const waiting = p.buffer.splice(0);
+    waiting.forEach((raw) => onWire(p, raw));
+    refreshMembers();
+  };
+
+  const rejectPeer = (id: string) => {
+    const p = peers.current.get(id);
+    if (!p) return;
+    if (p.dc) p.dc.onclose = null;
+    p.dc?.close();
+    p.pc.close();
+    peers.current.delete(id);
+    refreshMembers();
+    if (roleRef.current === "guest") {
+      setClosed(
+        "Güvenlik kelimeleri tutmadı; bağlantı kesildi. Arada biri olabilir, yeniden eşleşin.",
+      );
+    } else {
+      setError("Güvenlik kelimeleri tutmadı; o kişinin bağlantısı kesildi.");
+    }
+  };
+
   const makePeer = () => {
     const pc = newPeer();
-    const p: Peer = { id: newId(), pc, dc: null, name: "", words: "", q: Promise.resolve() };
+    const p: Peer = {
+      id: newId(),
+      pc,
+      dc: null,
+      name: "",
+      words: "",
+      q: Promise.resolve(),
+      verified: false,
+      buffer: [],
+    };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState !== "failed") return;
       stopCamera();
@@ -427,6 +486,17 @@ function Nearby() {
     return () => ch.close();
   }, [waiting]);
 
+  // Davet kodu 5 dakika sonra geçersiz olur.
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => {
+      cancelInvite();
+      setError("Davet kodunun süresi doldu. Yeniden davet et.");
+    }, INVITE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
+
   // Misafir: daveti aldı
   const onInvite = async (sig: Signal) => {
     roleRef.current = "guest";
@@ -455,6 +525,7 @@ function Nearby() {
     setItems([]);
     setMembers([]);
     setWords([]);
+    setPending([]);
     setError(null);
     setIncoming(null);
     setSetup({ s: "basla" });
@@ -496,6 +567,9 @@ function Nearby() {
         role={role}
         members={members}
         words={words}
+        pending={pending}
+        onConfirm={confirmPeer}
+        onReject={rejectPeer}
         items={items}
         closed={closed}
         error={error}
@@ -1042,16 +1116,22 @@ function FileView({ f, mine }: { f: NonNullable<Item["file"]>; mine: boolean }) 
     return <audio controls src={f.url} className="max-w-[260px]" aria-label={t("Sesli mesaj")} />;
   if (f.mime.startsWith("image/"))
     return (
-      <a href={f.url} target="_blank" rel="noreferrer">
-        <img
-          src={f.url}
-          alt={f.name}
-          className="block max-h-[320px] max-w-[260px] rounded-[12px] border border-[#E2E2E2] object-cover"
-        />
-      </a>
+      <SecretMedia>
+        <a href={f.url} target="_blank" rel="noreferrer">
+          <img
+            src={f.url}
+            alt={f.name}
+            className="block max-h-[320px] max-w-[260px] rounded-[12px] border border-[#E2E2E2] object-cover"
+          />
+        </a>
+      </SecretMedia>
     );
   if (f.mime.startsWith("video/"))
-    return <video controls src={f.url} className="max-h-[320px] max-w-[260px] rounded-[12px]" />;
+    return (
+      <SecretMedia>
+        <video controls src={f.url} className="max-h-[320px] max-w-[260px] rounded-[12px]" />
+      </SecretMedia>
+    );
   return (
     <a
       href={f.url}
@@ -1069,6 +1149,9 @@ function Chat({
   role,
   members,
   words,
+  pending,
+  onConfirm,
+  onReject,
   items,
   closed,
   error,
@@ -1086,6 +1169,9 @@ function Chat({
   role: "host" | "guest" | null;
   members: string[];
   words: { name: string; words: string }[];
+  pending: Pending[];
+  onConfirm: (id: string) => void;
+  onReject: (id: string) => void;
   items: Item[];
   closed: string | null;
   error: string | null;
@@ -1102,6 +1188,8 @@ function Chat({
   const t = useT();
   const [text, setText] = useState("");
   const [safety, setSafety] = useState(false);
+  const secretOn = useSecretMode();
+  const waitingCheck = role === "guest" && pending.length > 0;
   const bottom = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const others = members.length ? members.join(", ") : t("kimse kalmadı");
@@ -1125,6 +1213,7 @@ function Chat({
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
+            <SecretToggle />
             <button
               className={
                 safety
@@ -1207,8 +1296,45 @@ function Chat({
         </p>
       )}
 
+      {pending.map((p) => (
+        <div
+          key={p.id}
+          role="alertdialog"
+          aria-label={t("Güvenlik kontrolü")}
+          className="mt-5 flex flex-col gap-3 rounded-[14px] bg-[#111] p-5 text-white"
+        >
+          <p className="m-0 flex items-center gap-2 text-sm font-semibold">
+            <ShieldCheck size={16} aria-hidden="true" />
+            {t("Güvenlik kontrolü")}
+            {p.name && ` · ${p.name}`}
+          </p>
+          <p className="m-0 text-2xl font-semibold tracking-tight">{p.words}</p>
+          <p className="m-0 text-sm text-white/70">
+            {t(
+              "Karşı tarafın ekranında da tam olarak bu kelimeler mi var? Yan yanaysanız ekranlara bakın, değilseniz sesli sorun.",
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="pv-btn h-11 border border-white bg-white text-[#111]"
+              onClick={() => onConfirm(p.id)}
+            >
+              {t("aynı, devam")}
+            </button>
+            <button
+              className="pv-btn h-11 border border-white/40 bg-transparent"
+              onClick={() => onReject(p.id)}
+            >
+              {t("farklı, kes")}
+            </button>
+          </div>
+        </div>
+      ))}
+
       <div className="mt-2 flex flex-col gap-1.5 pt-3">
-        {items.length === 0 && <p className="pv-muted py-2">{t("Bağlandınız. İlk mesajı yaz.")}</p>}
+        {items.length === 0 && !waitingCheck && (
+          <p className="pv-muted py-2">{t("Bağlandınız. İlk mesajı yaz.")}</p>
+        )}
         {items.map((m, i) => {
           if (m.system)
             return (
@@ -1235,7 +1361,7 @@ function Chat({
                   className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
                   style={toneStyle(m.mine ? 0 : 4)}
                 >
-                  {m.body}
+                  <SecretText text={m.body ?? ""} seed={m.id} />
                 </p>
               )}
             </div>
@@ -1244,7 +1370,7 @@ function Chat({
         <div ref={bottom} className="scroll-mb-24" />
       </div>
 
-      {!closed && (
+      {!closed && !waitingCheck && (
         <form
           className="sticky bottom-0 z-10 -mx-6 mt-4 flex gap-2 border-t border-[#EDEDED] bg-white px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
           onSubmit={(e) => {
@@ -1282,7 +1408,7 @@ function Chat({
           </label>
           <input
             id="mesaj"
-            className="pv-input min-w-0 flex-1"
+            className={`pv-input min-w-0 flex-1 ${secretOn ? "[-webkit-text-security:disc]" : ""}`}
             placeholder={t("mesaj yaz")}
             autoComplete="off"
             spellCheck={false}
