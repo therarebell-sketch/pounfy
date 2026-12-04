@@ -31,8 +31,8 @@ describe("oda şifreleme", () => {
     expect(x).not.toContain("Ayşe");
     expect(x.slice(0, 16)).toBe(y.slice(0, 16));
     expect(x).not.toBe(y);
-    expect(await openName(s1, x)).toBe("Ayşe");
-    expect(await openName(s1, "eski-isim")).toBe("eski-isim");
+    expect(await openName(s1.key, x)).toBe("Ayşe");
+    expect(await openName(s1.key, "eski-isim")).toBe("eski-isim");
   });
   it("güçlü parola biçimi", () => {
     expect(strongPassword()).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);

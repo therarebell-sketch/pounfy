@@ -203,4 +203,21 @@ export const EN: Record<string, string> = {
   "Uzun ve tahmin edilemez olsun; zar simgesi güçlü bir parola üretir. Parola cihazından çıkmaz.":
     "Make it long and unguessable; the dice icon generates a strong one. The password never leaves your device.",
   "Parola bağlantıdan alındı.": "Password taken from the link.",
+  "Şimdi kilitle": "Lock now",
+  "Oda kilitli": "Room locked",
+  "Mesajlar sen yokken gizlendi. Odadaki yerin korunuyor.":
+    "Messages were hidden while you were away. Your place in the room is kept.",
+  "Face ID / parmak iziyle aç": "Unlock with Face ID / fingerprint",
+  "Açılamadı. Tekrar dene ya da parolayla aç.": "Couldn't unlock. Try again or use the password.",
+  "ya da oda parolası": "or the room password",
+  "oda parolası": "room password",
+  aç: "unlock",
+  "Bu cihazda kilit kur: odadan uzaklaşınca kilitlensin, Face ID ya da parmak iziyle açılsın.":
+    "Set up a lock on this device: the room locks when you step away and opens with Face ID or fingerprint.",
+  "kuruluyor…": "setting up…",
+  "Kilit kuruldu. Bir daha sorulmayacak.": "Lock set up. You won't be asked again.",
+  "Bu cihaz desteklemiyor. Kilitlenince oda parolasıyla açarsın.":
+    "This device doesn't support it. When locked, you'll unlock with the room password.",
+  kur: "set up",
+  geç: "skip",
 };

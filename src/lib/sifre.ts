@@ -127,9 +127,9 @@ export async function sealName(s: RoomSecrets, name: string) {
   return `${b64url(tag).slice(0, 16)}.${await seal(s.key, name)}`;
 }
 
-export async function openName(s: RoomSecrets, stored: string) {
+export async function openName(key: CryptoKey, stored: string) {
   if (!NAME_RE.test(stored)) return stored;
-  return (await open(s.key, stored.slice(17))) ?? "?";
+  return (await open(key, stored.slice(17))) ?? "?";
 }
 
 /** Güçlü ve okunabilir rastgele parola: "k7m2-x9qp-r4tz" (yaklaşık 60 bit). */
