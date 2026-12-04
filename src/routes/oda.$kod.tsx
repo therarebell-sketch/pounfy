@@ -1,5 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Copy, Lock, LogOut, Share2, Users, X } from "lucide-react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import {
+  ArrowRight,
+  Copy,
+  Flame,
+  Lock,
+  LogOut,
+  Share2,
+  ShieldCheck,
+  Timer,
+  Users,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   cleanName,
@@ -14,6 +26,7 @@ import {
   toneStyle,
   validName,
 } from "@/lib/db";
+import { forgetRoomKey, open, roomChannel, roomKey, seal } from "@/lib/sifre";
 
 export const Route = createFileRoute("/oda/$kod")({
   head: () => ({
@@ -33,6 +46,7 @@ type Message = {
   tone: number;
   mine: boolean;
   created_at: string;
+  expires_at?: string;
 };
 type Member = { name: string; tone: number; me: boolean };
 
@@ -43,6 +57,10 @@ const errorText = {
   parola_yanlis: "Parola yanlış.",
   mahlas_gecersiz: "Mahlas 2–24 karakter olmalı.",
   mahlas_alinmis: "Bu mahlas odada başka biri tarafından kullanılıyor. Başka bir mahlas seç.",
+  oda_silindi:
+    "Oda silindi. Tüm mesajlar herkes için yok edildi. Bu kod birkaç dakika sonra yeniden kullanılabilir.",
+  oda_suresi_doldu:
+    "Odanın 2 günlük süresi doldu ve kapandı. Bu kod birkaç dakika sonra yeniden kullanılabilir.",
 } as const;
 const explain = (msg?: string) =>
   (msg && Object.entries(errorText).find(([k]) => msg.includes(k))?.[1]) ||
@@ -237,6 +255,21 @@ function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
   );
 }
 
+const TTLS = [
+  { s: 86400, label: "1 gün" },
+  { s: 3600, label: "1 saat" },
+  { s: 300, label: "5 dk" },
+  { s: 30, label: "30 sn" },
+] as const;
+
+function left(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} sn`;
+  if (s < 3600) return `${Math.round(s / 60)} dk`;
+  if (s < 86400) return `${Math.round(s / 3600)} sa`;
+  return `${Math.round(s / 86400)} gün`;
+}
+
 function Room({
   code,
   password,
@@ -251,13 +284,35 @@ function Room({
   const navigate = useNavigate();
   const me = useRef(memberId());
   const lastId = useRef(0);
+  const skew = useRef(0); // sunucu saati - cihaz saati
   const [messages, setMessages] = useState<Message[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [text, setText] = useState("");
+  const [ttl, setTtl] = useState(0); // TTLS içindeki sıra
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [share, setShare] = useState(false);
+  const [panic, setPanic] = useState(false);
+  const [typing, setTyping] = useState<Record<string, number>>({});
+  const [now, setNow] = useState(() => Date.now());
+  const live = useRef(false); // anlık kanal açık mı
+  const channel = useRef<RealtimeChannel | null>(null);
+  const lastTyping = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
+
+  const kick = useCallback(
+    (msg?: string) => {
+      const hit = msg && Object.keys(errorText).find((k) => msg.includes(k));
+      if (hit === "oda_silindi" || hit === "oda_suresi_doldu") {
+        forgetRoomKey(code, password);
+        onKicked(errorText[hit]);
+        return true;
+      }
+      return false;
+    },
+    [code, password, onKicked],
+  );
 
   const join = useCallback(async () => {
     const res = await db.rpc("room_join", {
@@ -267,8 +322,9 @@ function Room({
       p_name: name,
     });
     if (res.error?.message.includes("mahlas_alinmis")) onKicked(errorText.mahlas_alinmis);
+    else kick(res.error?.message);
     return res;
-  }, [code, password, name, onKicked]);
+  }, [code, password, name, onKicked, kick]);
 
   const poll = useCallback(async () => {
     const { data, error } = await db.rpc("room_poll", {
@@ -277,7 +333,10 @@ function Room({
       p_member: me.current,
       p_after: lastId.current,
     });
-    if (error) return setNotice("Bağlantı koptu, yeniden deneniyor…");
+    if (error) {
+      if (!kick(error.message)) setNotice("Bağlantı koptu, yeniden deneniyor…");
+      return;
+    }
     if (data?.error === "odada_degilsin") {
       await join();
       return;
@@ -287,21 +346,56 @@ function Room({
       return;
     }
     setNotice(null);
-    const fresh = (data.messages as Message[]).filter((m) => m.id > lastId.current);
+    if (data.now) skew.current = new Date(data.now).getTime() - Date.now();
+    if (data.ends_at) setEndsAt(new Date(data.ends_at).getTime());
+    const key = await roomKey(code, password);
+    const raw = (data.messages as Message[]).filter((m) => m.id > lastId.current);
+    const fresh = await Promise.all(
+      raw.map(async (m) => ({ ...m, body: (await open(key, m.body)) ?? "🔒 çözülemeyen mesaj" })),
+    );
     const newest = fresh.at(-1);
-    if (newest) {
-      lastId.current = newest.id;
-      setMessages((prev) => [...prev, ...fresh]);
-    }
+    if (newest) lastId.current = Math.max(lastId.current, newest.id);
+    const alive = new Set<number>((data.live_ids as number[] | undefined) ?? []);
+    setMessages((prev) => {
+      const seen = new Set(prev.map((m) => m.id));
+      const merged = [...prev, ...fresh.filter((m) => !seen.has(m.id))];
+      return data.live_ids ? merged.filter((m) => alive.has(m.id)) : merged;
+    });
     setMembers(data.members as Member[]);
-  }, [code, password, join, onKicked]);
+  }, [code, password, join, onKicked, kick]);
+
+  // Anlık kanal: yeni mesaj dürtmesi ve "yazıyor" bildirimi. Kanal adı kod+paroladan türetilir.
+  useEffect(() => {
+    let gone = false;
+    void (async () => {
+      const id = await roomChannel(code, password);
+      if (gone) return;
+      const key = await roomKey(code, password);
+      const ch = db.channel(`pervay-${id}`, { config: { broadcast: { self: false } } });
+      ch.on("broadcast", { event: "yeni" }, () => void poll());
+      ch.on("broadcast", { event: "yaziyor" }, async ({ payload }) => {
+        const who = typeof payload?.n === "string" ? await open(key, payload.n) : null;
+        if (who) setTyping((t) => ({ ...t, [who]: Date.now() }));
+      });
+      ch.subscribe((status) => {
+        live.current = status === "SUBSCRIBED";
+      });
+      channel.current = ch;
+    })();
+    return () => {
+      gone = true;
+      live.current = false;
+      if (channel.current) void db.removeChannel(channel.current);
+      channel.current = null;
+    };
+  }, [code, password, poll]);
 
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const loop = async () => {
       await poll();
-      if (alive) timer = setTimeout(loop, 2000);
+      if (alive) timer = setTimeout(loop, live.current ? 5000 : 2000);
     };
     join().then(loop);
     const leave = () => {
@@ -315,53 +409,126 @@ function Room({
     };
   }, [code, password, join, poll]);
 
+  // Süreli mesajlar ve "yazıyor" için saniyelik saat
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now() + skew.current), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const shown = messages.filter((m) => !m.expires_at || new Date(m.expires_at).getTime() > now);
+  const typers = Object.entries(typing)
+    .filter(([n, at]) => n !== name && now - skew.current - at < 4000)
+    .map(([n]) => n);
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [messages.length]);
+  }, [shown.length]);
+
+  const sendTyping = async () => {
+    const t = Date.now();
+    if (!channel.current || !live.current || t - lastTyping.current < 2500) return;
+    lastTyping.current = t;
+    const key = await roomKey(code, password);
+    void channel.current.send({
+      type: "broadcast",
+      event: "yaziyor",
+      payload: { n: await seal(key, name) },
+    });
+  };
+
+  const leaveRoom = async () => {
+    await db.rpc("room_leave", { p_code: code, p_password: password, p_member: me.current });
+    forgetRoomPassword(code);
+    forgetRoomKey(code, password);
+    navigate({ to: "/" });
+  };
+
+  const destroy = async () => {
+    const { data, error } = await db.rpc("room_destroy", {
+      p_code: code,
+      p_password: password,
+      p_member: me.current,
+    });
+    if (error || data !== "ok") return setNotice("Oda silinemedi, tekrar dene.");
+    void channel.current?.send({ type: "broadcast", event: "yeni", payload: {} });
+    forgetRoomKey(code, password);
+    onKicked(errorText.oda_silindi);
+  };
 
   return (
     <section className="-mt-6 max-sm:-mt-8">
-      <div className="sticky top-0 z-10 -mx-6 flex items-start justify-between gap-3 border-b border-[#EDEDED] bg-white px-6 py-3">
-        <div className="min-w-0">
-          <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
-            {code}
-          </h1>
-          <p className="pv-muted mt-1 flex items-center gap-1.5 text-sm">
-            <Users size={15} aria-hidden="true" /> {members.length} kişi · son kişi çıkınca mesajlar
-            silinir
-          </p>
+      <div className="sticky top-0 z-10 -mx-6 border-b border-[#EDEDED] bg-white px-6 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
+              {code}
+            </h1>
+            <p className="pv-muted mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
+              <ShieldCheck size={15} aria-hidden="true" /> uçtan uca şifreli ·{" "}
+              <Users size={15} aria-hidden="true" /> {members.length} kişi
+              {endsAt && <> · {left(endsAt - now)} sonra kapanır</>}
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              className={
+                share
+                  ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                  : "pv-icon-btn h-10 w-10"
+              }
+              aria-label="Odayı paylaş"
+              title="Odayı paylaş"
+              aria-expanded={share}
+              onClick={() => setShare((s) => !s)}
+            >
+              <Share2 size={18} aria-hidden="true" />
+            </button>
+            <button
+              className={
+                panic
+                  ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
+                  : "pv-icon-btn h-10 w-10"
+              }
+              aria-label="Odayı herkes için sil"
+              title="Odayı herkes için sil"
+              aria-expanded={panic}
+              onClick={() => setPanic((p) => !p)}
+            >
+              <Flame size={18} aria-hidden="true" />
+            </button>
+            <button
+              className="pv-icon-btn h-10 w-10"
+              aria-label="Odadan çık"
+              title="Odadan çık"
+              onClick={leaveRoom}
+            >
+              <LogOut size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <div className="flex shrink-0 gap-2">
-          <button
-            className={
-              share
-                ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
-                : "pv-icon-btn h-10 w-10"
-            }
-            aria-label="Odayı paylaş"
-            title="Odayı paylaş"
-            aria-expanded={share}
-            onClick={() => setShare((s) => !s)}
+        {panic && (
+          <div
+            role="alertdialog"
+            aria-label="Odayı sil"
+            className="mt-3 flex flex-wrap items-center gap-3 rounded-[10px] bg-[#111] px-4 py-3 text-white"
           >
-            <Share2 size={18} aria-hidden="true" />
-          </button>
-          <button
-            className="pv-icon-btn h-10 w-10"
-            aria-label="Odadan çık"
-            title="Odadan çık"
-            onClick={async () => {
-              await db.rpc("room_leave", {
-                p_code: code,
-                p_password: password,
-                p_member: me.current,
-              });
-              forgetRoomPassword(code);
-              navigate({ to: "/" });
-            }}
-          >
-            <LogOut size={18} aria-hidden="true" />
-          </button>
-        </div>
+            <p className="m-0 flex-1 text-sm">
+              Oda ve tüm mesajlar herkes için şimdi silinsin mi? Geri alınamaz.
+            </p>
+            <button
+              className="pv-btn h-10 border border-white bg-white text-[#111]"
+              onClick={destroy}
+            >
+              sil
+            </button>
+            <button
+              className="pv-btn h-10 border border-white/40 bg-transparent"
+              onClick={() => setPanic(false)}
+            >
+              vazgeç
+            </button>
+          </div>
+        )}
       </div>
 
       {share && <SharePanel code={code} onClose={() => setShare(false)} />}
@@ -382,12 +549,17 @@ function Room({
       </div>
 
       <div className="mt-5 flex flex-col gap-1.5 border-t border-[#EDEDED] pt-5">
-        {messages.length === 0 && (
-          <p className="pv-muted py-2">Henüz mesaj yok. Bağlantıyı paylaş, parolayı ayrıca ilet.</p>
+        {shown.length === 0 && (
+          <p className="pv-muted py-2">
+            Henüz mesaj yok. Bağlantıyı paylaş, parolayı ayrıca ilet. Mesajlar en geç 1 gün sonra
+            silinir.
+          </p>
         )}
-        {messages.map((m, i) => {
-          const prev = messages[i - 1];
+        {shown.map((m, i) => {
+          const prev = shown[i - 1];
           const first = !prev || prev.tone !== m.tone || prev.mine !== m.mine;
+          const exp = m.expires_at ? new Date(m.expires_at).getTime() : null;
+          const short = exp !== null && exp - new Date(m.created_at).getTime() < 86_000_000;
           return (
             <div
               key={m.id}
@@ -404,55 +576,86 @@ function Room({
               >
                 {m.body}
               </p>
+              {short && exp && (
+                <span className="pv-muted mt-0.5 inline-flex items-center gap-1 text-[11px]">
+                  <Timer size={11} aria-hidden="true" /> {left(exp - now)}
+                </span>
+              )}
             </div>
           );
         })}
         <div ref={bottom} className="scroll-mb-24" />
       </div>
 
-      <form
-        className="sticky bottom-0 z-10 -mx-6 mt-4 flex gap-2 border-t border-[#EDEDED] bg-white px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const body = text.trim();
-          if (!body) return;
-          setSending(true);
-          const { data, error } = await db.rpc("room_send", {
-            p_code: code,
-            p_password: password,
-            p_member: me.current,
-            p_body: body,
-          });
-          setSending(false);
-          if (error || data !== "ok") {
-            if (data === "odada_degilsin") await join();
-            return setNotice("Mesaj gönderilemedi, tekrar dene.");
-          }
-          setText("");
-          await poll();
-        }}
-      >
-        <label className="sr-only" htmlFor="mesaj">
-          Mesaj
-        </label>
-        <input
-          id="mesaj"
-          className="pv-input min-w-0 flex-1"
-          placeholder="mesaj yaz"
-          autoComplete="off"
-          maxLength={2000}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button
-          type="submit"
-          className="pv-icon-btn border-0 bg-[#111] text-white"
-          aria-label="Gönder"
-          disabled={sending || !text.trim()}
+      <div className="sticky bottom-0 z-10 -mx-6 mt-4 border-t border-[#EDEDED] bg-white px-6 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]">
+        <p className="pv-muted m-0 h-5 text-xs" aria-live="polite">
+          {typers.length > 0 && `${typers.join(", ")} yazıyor…`}
+        </p>
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const body = text.trim();
+            if (!body) return;
+            setSending(true);
+            const key = await roomKey(code, password);
+            const { data, error } = await db.rpc("room_send", {
+              p_code: code,
+              p_password: password,
+              p_member: me.current,
+              p_body: await seal(key, body),
+              p_ttl: TTLS[ttl]?.s ?? 86400,
+            });
+            setSending(false);
+            if (error || data !== "ok") {
+              if (kick(error?.message)) return;
+              if (data === "odada_degilsin") await join();
+              return setNotice("Mesaj gönderilemedi, tekrar dene.");
+            }
+            setText("");
+            void channel.current?.send({ type: "broadcast", event: "yeni", payload: {} });
+            await poll();
+          }}
         >
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      </form>
+          <button
+            type="button"
+            className={
+              ttl > 0
+                ? "pv-icon-btn w-auto gap-1 border-[#111] bg-[#111] px-2.5 text-xs text-white"
+                : "pv-icon-btn w-auto gap-1 px-2.5 text-xs"
+            }
+            aria-label={`Mesaj ömrü: ${TTLS[ttl]?.label}. Değiştirmek için dokun.`}
+            title="Mesajın kaç süre sonra silineceği"
+            onClick={() => setTtl((v) => (v + 1) % TTLS.length)}
+          >
+            <Timer size={16} aria-hidden="true" />
+            {TTLS[ttl]?.label}
+          </button>
+          <label className="sr-only" htmlFor="mesaj">
+            Mesaj
+          </label>
+          <input
+            id="mesaj"
+            className="pv-input min-w-0 flex-1"
+            placeholder="mesaj yaz"
+            autoComplete="off"
+            maxLength={2000}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              void sendTyping();
+            }}
+          />
+          <button
+            type="submit"
+            className="pv-icon-btn border-0 bg-[#111] text-white"
+            aria-label="Gönder"
+            disabled={sending || !text.trim()}
+          >
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </form>
+      </div>
       {notice && <p className="mt-3 text-sm">{notice}</p>}
     </section>
   );

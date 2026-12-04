@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, KeyRound, Radio, Share2, Shuffle, Trash2 } from "lucide-react";
+import { ArrowRight, Radio, ShieldCheck, Share2, Shuffle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   randomRoomCode,
@@ -133,8 +133,8 @@ function Index() {
 
       <ul className="pv-muted mt-14 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-5 border-t border-[#EDEDED] pt-6 text-sm">
         <li className="flex items-start gap-2.5">
-          <KeyRound size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
-          Kodu ve parolayı sen belirlersin.
+          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
+          Mesajlar parolayla uçtan uca şifrelenir; biz bile okuyamayız.
         </li>
         <li className="flex items-start gap-2.5">
           <Share2 size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
@@ -142,7 +142,7 @@ function Index() {
         </li>
         <li className="flex items-start gap-2.5">
           <Trash2 size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
-          Son kişi çıkınca mesajlar silinir.
+          Mesajlar en geç 1 günde, oda 2 günde silinir.
         </li>
       </ul>
     </section>
