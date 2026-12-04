@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches topic and room pages", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/konu/uctan-uca-sifreleme").at(-1)?.routeId).toBe("/konu/$slug");
+    expect(router.matchRoutes("/oda/mavi-vapur-27").at(-1)?.routeId).toBe("/oda/$kod");
+  });
 });

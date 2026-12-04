@@ -29,4 +29,5 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Posts are written straight from the browser to the posts table (anon insert/select via RLS); no accounts by user choice.
+- No accounts by user choice. Topics (`topics`, `topic_revisions`, `opinions`) are read from the browser via RLS; topics are created and definitions edited only through the `create_topic` / `update_definition` functions. Private rooms (`rooms`, `room_members`, `room_messages`) are closed to the browser and reached only through `room_join` / `room_poll` / `room_send` / `room_leave`, which check the bcrypt room password. These tables and functions were created with direct SQL on 4 Dec 2026, not through a Drizzle migration; their types are not in `src/integrations/supabase/types.ts`, so `src/lib/db.ts` uses an untyped client. The old `posts` table is unused and empty.
+- UI is deliberately minimal: white, black, Inter, single 680px column. Copy is Turkish, lowercase.

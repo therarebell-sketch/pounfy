@@ -150,8 +150,76 @@
   }
 
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: Georgia, serif;
+    background-color: #ffffff;
+    color: #111111;
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  a {
+    color: #111111;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    color: #666666;
+  }
+}
+
+/* Pervay: bilerek basit. Beyaz zemin, siyah yazı, tek yazı tipi. */
+@layer components {
+  .pv-h1 {
+    margin: 0 0 8px;
+    font-size: 32px;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  .pv-muted {
+    color: #666666;
+  }
+
+  .pv-input {
+    height: 44px;
+    border: 1px solid #cccccc;
+    border-radius: 0;
+    background: #ffffff;
+    padding: 0 12px;
+    outline: none;
+  }
+
+  .pv-input:focus {
+    border-color: #111111;
+  }
+
+  .pv-btn {
+    height: 44px;
+    padding: 0 20px;
+    border: 0;
+    background: #111111;
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+  .pv-btn:disabled {
+    background: #8a8a8a;
+    cursor: default;
+  }
+
+  .pv-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .pv-link:hover {
+    color: #666666;
   }
 }
