@@ -320,8 +320,8 @@ function Room({
   }, [messages.length]);
 
   return (
-    <section className="pt-2 max-sm:pt-0">
-      <div className="flex items-start justify-between gap-3">
+    <section className="-mt-6 max-sm:-mt-8">
+      <div className="sticky top-0 z-10 -mx-6 flex items-start justify-between gap-3 border-b border-[#EDEDED] bg-white px-6 py-3">
         <div className="min-w-0">
           <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
             {code}
@@ -407,11 +407,11 @@ function Room({
             </div>
           );
         })}
-        <div ref={bottom} />
+        <div ref={bottom} className="scroll-mb-24" />
       </div>
 
       <form
-        className="mt-6 flex gap-2"
+        className="sticky bottom-0 z-10 -mx-6 mt-4 flex gap-2 border-t border-[#EDEDED] bg-white px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
         onSubmit={async (e) => {
           e.preventDefault();
           const body = text.trim();

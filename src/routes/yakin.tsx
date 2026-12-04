@@ -514,8 +514,8 @@ function Chat({
   }, [messages.length]);
 
   return (
-    <section className="pt-2 max-sm:pt-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section className="-mt-6 max-sm:-mt-8">
+      <div className="sticky top-0 z-10 -mx-6 flex items-start justify-between gap-3 border-b border-[#EDEDED] bg-white px-6 py-3">
         <div className="min-w-0">
           <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
             {peer}
@@ -529,7 +529,7 @@ function Chat({
         </button>
       </div>
 
-      <div className="mt-5 flex flex-col gap-1.5 border-t border-[#EDEDED] pt-5">
+      <div className="mt-2 flex flex-col gap-1.5 pt-3">
         {messages.length === 0 && <p className="pv-muted py-2">Bağlandınız. İlk mesajı yaz.</p>}
         {messages.map((m, i) => {
           const prev = messages[i - 1];
@@ -553,12 +553,12 @@ function Chat({
             </div>
           );
         })}
-        <div ref={bottom} />
+        <div ref={bottom} className="scroll-mb-24" />
       </div>
 
       {!closed && (
         <form
-          className="mt-6 flex gap-2"
+          className="sticky bottom-0 z-10 -mx-6 mt-4 flex gap-2 border-t border-[#EDEDED] bg-white px-6 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
           onSubmit={(e) => {
             e.preventDefault();
             const body = text.trim().slice(0, 2000);
