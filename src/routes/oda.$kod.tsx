@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowRight, Copy, Lock, LogOut, Share2, Users, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   db,
@@ -7,6 +8,7 @@ import {
   rememberRoomPassword,
   roomPassword,
   toCode,
+  toneStyle,
 } from "@/lib/db";
 
 export const Route = createFileRoute("/oda/$kod")({
@@ -20,8 +22,15 @@ export const Route = createFileRoute("/oda/$kod")({
   component: RoomPage,
 });
 
-type Message = { id: number; name: string; body: string; mine: boolean; created_at: string };
-type Member = { name: string; me: boolean };
+type Message = {
+  id: number;
+  name: string;
+  body: string;
+  tone: number;
+  mine: boolean;
+  created_at: string;
+};
+type Member = { name: string; tone: number; me: boolean };
 
 const errorText = {
   kod_gecersiz: "Oda kodu 3–64 karakter olmalı; harf, rakam ve tire kullanılabilir.",
@@ -32,6 +41,8 @@ const errorText = {
 const explain = (msg?: string) =>
   (msg && Object.entries(errorText).find(([k]) => msg.includes(k))?.[1]) ||
   "Bir sorun oldu, tekrar dene.";
+const timeFmt = (iso: string) =>
+  new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 
 function RoomPage() {
   const { kod } = Route.useParams();
@@ -42,6 +53,11 @@ function RoomPage() {
   useEffect(() => {
     setPassword(roomPassword(code) ?? null);
     setReady(true);
+  }, [code]);
+
+  const kicked = useCallback(() => {
+    forgetRoomPassword(code);
+    setPassword(null);
   }, [code]);
 
   if (!ready) return null;
@@ -55,16 +71,7 @@ function RoomPage() {
         }}
       />
     );
-  return (
-    <Room
-      code={code}
-      password={password}
-      onKicked={() => {
-        forgetRoomPassword(code);
-        setPassword(null);
-      }}
-    />
-  );
+  return <Room code={code} password={password} onKicked={kicked} />;
 }
 
 function JoinForm({ code, onJoined }: { code: string; onJoined: (password: string) => void }) {
@@ -73,13 +80,16 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (password: strin
   const [busy, setBusy] = useState(false);
 
   return (
-    <section>
-      <h1 className="pv-h1 mb-1">{code}</h1>
-      <p className="pv-muted mb-5">
+    <section className="pt-4 max-sm:pt-0">
+      <p className="pv-muted mb-2 inline-flex items-center gap-1.5 text-sm">
+        <Lock size={14} aria-hidden="true" /> gizli oda
+      </p>
+      <h1 className="pv-h1 break-all">{code}</h1>
+      <p className="pv-muted mb-6">
         Bu odaya girmek için parolayı yaz. Oda yoksa bu parolayla açılır.
       </p>
       <form
-        className="flex flex-wrap gap-2"
+        className="flex max-w-[480px] flex-wrap gap-2"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!password) return;
@@ -105,17 +115,84 @@ function JoinForm({ code, onJoined }: { code: string; onJoined: (password: strin
           type="password"
           autoFocus
           autoComplete="off"
-          className="pv-input min-w-0 flex-[1_1_200px]"
+          className="pv-input min-w-0 flex-[1_1_220px]"
           placeholder="parola"
           maxLength={128}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
         <button type="submit" className="pv-btn" disabled={busy || !password}>
-          gir
+          gir <ArrowRight size={16} aria-hidden="true" />
         </button>
       </form>
       {error && <p className="mt-3 text-sm">{error}</p>}
+    </section>
+  );
+}
+
+function SharePanel({ code, onClose }: { code: string; onClose: () => void }) {
+  const link =
+    typeof window === "undefined" ? `/oda/${code}` : `${window.location.origin}/oda/${code}`;
+  const [copied, setCopied] = useState(false);
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  return (
+    <section
+      aria-label="Odayı paylaş"
+      className="mt-5 flex flex-col gap-3 rounded-[14px] border border-[#E2E2E2] bg-[#FAFAFA] p-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">Bu bağlantıyı gönder</h2>
+        <button
+          className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
+          aria-label="Paylaşmayı kapat"
+          onClick={onClose}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="baglanti">
+          Oda bağlantısı
+        </label>
+        <input
+          id="baglanti"
+          readOnly
+          value={link}
+          className="pv-input min-w-0 flex-[1_1_240px]"
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button
+          className="pv-btn-secondary"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(link);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          <Copy size={16} aria-hidden="true" />
+          {copied ? "kopyalandı" : "kopyala"}
+        </button>
+        {canShare && (
+          <button
+            className="pv-btn"
+            onClick={() => {
+              navigator.share({ title: "pervay gizli oda", url: link }).catch(() => {});
+            }}
+          >
+            <Share2 size={16} aria-hidden="true" />
+            paylaş…
+          </button>
+        )}
+      </div>
+      <p className="pv-muted flex items-start gap-2 text-[13px]">
+        <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+        Parola bağlantıda yok. Parolayı başka bir yoldan, ayrıca ilet.
+      </p>
     </section>
   );
 }
@@ -132,15 +209,12 @@ function Room({
   const navigate = useNavigate();
   const me = useRef(memberId());
   const lastId = useRef(0);
-  const name = useRef("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [share, setShare] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
   const join = useCallback(
@@ -149,7 +223,7 @@ function Room({
         p_code: code,
         p_password: password,
         p_member: me.current,
-        p_name: name.current,
+        p_name: "",
       }),
     [code, password],
   );
@@ -203,25 +277,24 @@ function Room({
     bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length]);
 
-  const myName = members.find((m) => m.me)?.name ?? "imzasız";
-
   return (
-    <section>
-      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="pv-h1 mb-0">{code}</h1>
-        <div className="flex gap-5 text-[15px]">
-          <button
-            className="pv-link"
-            onClick={async () => {
-              await navigator.clipboard?.writeText(code);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            }}
-          >
-            {copied ? "kopyalandı" : "kodu kopyala"}
+    <section className="pt-2 max-sm:pt-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
+            {code}
+          </h1>
+          <p className="pv-muted mt-1 flex items-center gap-1.5 text-sm">
+            <Users size={15} aria-hidden="true" /> {members.length} kişi · son kişi çıkınca mesajlar
+            silinir
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button className="pv-btn" aria-expanded={share} onClick={() => setShare((s) => !s)}>
+            <Share2 size={16} aria-hidden="true" /> odayı paylaş
           </button>
           <button
-            className="pv-link"
+            className="pv-btn-secondary"
             onClick={async () => {
               await db.rpc("room_leave", {
                 p_code: code,
@@ -232,32 +305,54 @@ function Room({
               navigate({ to: "/" });
             }}
           >
-            çık
+            <LogOut size={16} aria-hidden="true" /> çık
           </button>
         </div>
       </div>
-      <p className="pv-muted mb-6 text-sm">
-        {members.length} kişi:{" "}
-        {members.map((m) => (m.me ? `${m.name} (sen)` : m.name)).join(", ") || "…"} · son kişi
-        çıkınca mesajlar silinir
-      </p>
 
-      <div className="border-t border-[#E5E5E5]">
-        {messages.length === 0 && (
-          <p className="pv-muted py-4">Henüz mesaj yok. Kodu ve parolayı karşındakine ilet.</p>
-        )}
-        {messages.map((m) => (
-          <div key={m.id} className="border-b border-[#E5E5E5] py-3.5">
-            <p className="pv-muted mb-0.5 text-[13px]">
-              {m.mine ? <strong className="font-semibold text-[#111]">{m.name}</strong> : m.name} ·{" "}
-              {new Date(m.created_at).toLocaleTimeString("tr-TR", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </p>
-            <p className="whitespace-pre-wrap break-words">{m.body}</p>
-          </div>
+      {share && <SharePanel code={code} onClose={() => setShare(false)} />}
+
+      <div className="mt-6 flex flex-wrap items-center gap-2" aria-label="Odadakiler">
+        <span className="pv-muted mr-1 text-xs">odadakiler</span>
+        {members.map((m) => (
+          <span
+            key={`${m.tone}-${m.name}`}
+            title={m.me ? `${m.name} (sen)` : m.name}
+            aria-label={m.me ? `${m.name} (sen)` : m.name}
+            className={`inline-block h-[22px] w-[22px] rounded-full ${m.me ? "outline-2 outline-offset-2 outline-[#111]" : ""}`}
+            style={toneStyle(m.tone)}
+          />
         ))}
+      </div>
+
+      <div className="mt-5 flex flex-col gap-1.5 border-t border-[#EDEDED] pt-5">
+        {messages.length === 0 && (
+          <p className="pv-muted py-2">Henüz mesaj yok. Bağlantıyı paylaş, parolayı ayrıca ilet.</p>
+        )}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const first = !prev || prev.tone !== m.tone || prev.mine !== m.mine;
+          return (
+            <div
+              key={m.id}
+              className={`flex flex-col ${m.mine ? "items-end" : "items-start"} ${first ? "mt-2" : ""}`}
+            >
+              {first && (
+                <span className="pv-muted mb-1 text-xs">
+                  {m.mine ? "sen" : m.name !== "imzasız" ? m.name : ""}
+                  {(m.mine || m.name !== "imzasız") && " · "}
+                  {timeFmt(m.created_at)}
+                </span>
+              )}
+              <p
+                className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
+                style={toneStyle(m.tone)}
+              >
+                {m.body}
+              </p>
+            </div>
+          );
+        })}
         <div ref={bottom} />
       </div>
 
@@ -295,56 +390,16 @@ function Room({
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className="pv-btn" disabled={sending || !text.trim()}>
-          gönder
+        <button
+          type="submit"
+          className="pv-icon-btn border-0 bg-[#111] text-white"
+          aria-label="Gönder"
+          disabled={sending || !text.trim()}
+        >
+          <ArrowRight size={18} aria-hidden="true" />
         </button>
       </form>
       {notice && <p className="mt-3 text-sm">{notice}</p>}
-
-      <div className="pv-muted mt-6 text-[13px]">
-        bu odadaki adın: {myName} ·{" "}
-        {editingName ? (
-          <form
-            className="mt-2 flex gap-2"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              name.current = nameDraft.trim().slice(0, 40);
-              await join();
-              setEditingName(false);
-              await poll();
-            }}
-          >
-            <label className="sr-only" htmlFor="oda-ad">
-              Bu odadaki adın
-            </label>
-            <input
-              id="oda-ad"
-              autoFocus
-              className="pv-input min-w-0 flex-1"
-              placeholder="boş kalırsa: imzasız"
-              maxLength={40}
-              value={nameDraft}
-              onChange={(e) => setNameDraft(e.target.value)}
-            />
-            <button type="submit" className="pv-btn">
-              kaydet
-            </button>
-          </form>
-        ) : (
-          <button
-            className="pv-link pv-muted"
-            onClick={() => {
-              setNameDraft(name.current);
-              setEditingName(true);
-            }}
-          >
-            değiştir
-          </button>
-        )}
-      </div>
-      <p className="mt-10 text-sm">
-        <Link to="/">ana sayfa</Link>
-      </p>
     </section>
   );
 }

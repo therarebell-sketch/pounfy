@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as KonularRouteImport } from './routes/konular'
 import { Route as KonuSlugRouteImport } from './routes/konu.$slug'
 import { Route as OdaKodRouteImport } from './routes/oda.$kod'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KonularRoute = KonularRouteImport.update({
+  id: '/konular',
+  path: '/konular',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KonuSlugRoute = KonuSlugRouteImport.update({
@@ -31,30 +37,34 @@ const OdaKodRoute = OdaKodRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/konular': typeof KonularRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/konular': typeof KonularRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/konular': typeof KonularRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/konu/$slug' | '/oda/$kod'
+  fullPaths: '/' | '/konular' | '/konu/$slug' | '/oda/$kod'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/konu/$slug' | '/oda/$kod'
-  id: '__root__' | '/' | '/konu/$slug' | '/oda/$kod'
+  to: '/' | '/konular' | '/konu/$slug' | '/oda/$kod'
+  id: '__root__' | '/' | '/konular' | '/konu/$slug' | '/oda/$kod'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  KonularRoute: typeof KonularRoute
   KonuSlugRoute: typeof KonuSlugRoute
   OdaKodRoute: typeof OdaKodRoute
 }
@@ -66,6 +76,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/konular': {
+      id: '/konular'
+      path: '/konular'
+      fullPath: '/konular'
+      preLoaderRoute: typeof KonularRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/konu/$slug': {
@@ -87,6 +104,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  KonularRoute: KonularRoute,
   KonuSlugRoute: KonuSlugRoute,
   OdaKodRoute: OdaKodRoute,
 }

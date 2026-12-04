@@ -8,6 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { BookOpen, Lock } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -18,7 +19,7 @@ function NotFoundComponent() {
     <Shell>
       <h1 className="pv-h1">Burada bir şey yok</h1>
       <p className="pv-muted mb-6">Aradığın sayfa yok ya da kaldırılmış.</p>
-      <Link to="/">ana sayfaya dön</Link>
+      <Link to="/">gizli odaya dön</Link>
     </Shell>
   );
 }
@@ -55,12 +56,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "pervay" },
       {
         name: "description",
-        content: "Hesapsız gizli odalar ve herkesin birlikte yazdığı konular.",
+        content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",
       },
       { property: "og:title", content: "pervay" },
       {
         property: "og:description",
-        content: "Hesapsız gizli odalar ve herkesin birlikte yazdığı konular.",
+        content: "Kod ve parolayla açılan gizli odalar. Hesap yok, kayıt yok.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -70,10 +71,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap",
       },
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+      { rel: "alternate icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
   shellComponent: RootShell,
@@ -96,30 +98,64 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const tabs = [
+  { to: "/", label: "oda", Icon: Lock, exact: true },
+  { to: "/konular", label: "konular", Icon: BookOpen, exact: false },
+] as const;
+
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-[680px] px-6">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0">
-          <Link to="/" className="font-semibold no-underline">
-            pervay
-          </Link>
-          <span className="pv-muted text-[13px]">
-            bilerek basit yapıldı, yoksa nasıl site yapıldığını biliyorum
-          </span>
+    <>
+      <header className="border-b border-[#EDEDED]">
+        <div className="mx-auto flex max-w-[720px] flex-wrap items-center justify-between gap-3 px-6 py-3.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+            <Link
+              to="/"
+              className="flex items-center gap-2 no-underline"
+              aria-label="pervay ana sayfa"
+            >
+              <img src="/logo.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+              <span className="text-lg font-semibold tracking-tight">pervay</span>
+            </Link>
+            <span className="pv-muted text-[13px]">
+              bilerek basit yapıldı, yoksa nasıl site yapıldığını biliyorum
+            </span>
+          </div>
+          <nav aria-label="Ana menü" className="pv-tabs max-sm:hidden">
+            {tabs.map(({ to, label, Icon, exact }) => (
+              <Link
+                key={to}
+                to={to}
+                activeOptions={{ exact }}
+                className="pv-tab"
+                activeProps={{ className: "pv-tab is-active", "aria-current": "page" }}
+              >
+                <Icon size={16} strokeWidth={2} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
         </div>
-        <nav className="flex gap-5 text-[15px]">
-          <Link to="/" hash="konular">
-            konular
-          </Link>
-          <Link to="/" hash="oda">
-            oda
-          </Link>
-        </nav>
       </header>
-      <main className="pb-12 pt-10">{children}</main>
-      <footer className="pv-muted pb-10 text-[13px]">hesap yok · kayıt yok · iz yok</footer>
-    </div>
+      <main className="mx-auto max-w-[720px] px-6 pb-12 pt-10 max-sm:pb-28">{children}</main>
+      <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px] max-sm:pb-28">
+        hesap yok · kayıt yok · iz yok
+      </footer>
+      <nav aria-label="Ana menü" className="pv-bottom-nav sm:hidden">
+        {tabs.map(({ to, label, Icon, exact }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact }}
+            className="pv-bottom-tab"
+            activeProps={{ className: "pv-bottom-tab is-active", "aria-current": "page" }}
+          >
+            <Icon size={22} strokeWidth={2} aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }
 

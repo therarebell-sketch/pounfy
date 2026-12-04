@@ -20,5 +20,6 @@ describe("App routing", () => {
 
     expect(router.matchRoutes("/konu/uctan-uca-sifreleme").at(-1)?.routeId).toBe("/konu/$slug");
     expect(router.matchRoutes("/oda/mavi-vapur-27").at(-1)?.routeId).toBe("/oda/$kod");
+    expect(router.matchRoutes("/konular").at(-1)?.routeId).toBe("/konular");
   });
 });

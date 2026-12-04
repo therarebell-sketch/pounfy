@@ -110,6 +110,56 @@ export const revisionsQuery = (topicId: string) =>
     },
   });
 
+const renkler = [
+  "mavi",
+  "kirmizi",
+  "sari",
+  "yesil",
+  "mor",
+  "gri",
+  "beyaz",
+  "siyah",
+  "turuncu",
+  "pembe",
+];
+const seyler = [
+  "vapur",
+  "marti",
+  "simit",
+  "kopru",
+  "kule",
+  "iskele",
+  "fener",
+  "cinar",
+  "kedi",
+  "ada",
+  "liman",
+  "yaprak",
+];
+export function randomRoomCode() {
+  const n = new Uint32Array(3);
+  crypto.getRandomValues(n);
+  return `${renkler[n[0]! % renkler.length]}-${seyler[n[1]! % seyler.length]}-${(n[2]! % 90) + 10}`;
+}
+
+// Her konuşmacının balon tonu: kurucudan (siyah) açığa doğru, aralarında 3 basamak fark.
+// 6 tondan sonra tonlar tekrar eder ama balon çerçeveli olur.
+const TONES = ["#111111", "#404040", "#6b6b6b", "#969696", "#c2c2c2", "#ededed"];
+export function toneStyle(tone: number) {
+  const i = ((tone % TONES.length) + TONES.length) % TONES.length;
+  const bg = TONES[i]!;
+  const ring = tone >= TONES.length;
+  const shadows = [
+    i === TONES.length - 1 ? "inset 0 0 0 1px #d0d0d0" : "",
+    ring ? "0 0 0 2px #ffffff, 0 0 0 3.5px #111111" : "",
+  ].filter(Boolean);
+  return {
+    backgroundColor: bg,
+    color: i < 3 ? "#ffffff" : "#111111",
+    boxShadow: shadows.join(", ") || undefined,
+  };
+}
+
 // Oda parolası adres çubuğuna ya da tarayıcı deposuna yazılmaz; yalnızca bu sekmenin belleğinde durur.
 const roomPasswords = new Map<string, string>();
 export const rememberRoomPassword = (code: string, password: string) =>
