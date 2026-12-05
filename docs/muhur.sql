@@ -60,3 +60,17 @@ revoke all on function public.muhur_birak(text, text) from public;
 revoke all on function public.room_drops_get(text, text, uuid, text, bigint) from public;
 grant execute on function public.muhur_birak(text, text) to anon, authenticated;
 grant execute on function public.room_drops_get(text, text, uuid, text, bigint) to anon, authenticated;
+
+-- Oda silinince ya da süresi dolunca bekleyen mühürlü paketler de hemen silinir.
+create or replace function public.room_drops_on_end() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.ended is not null or new.destroyed_at is not null then
+    delete from room_drops where room_code = new.code;
+  end if;
+  return new;
+end $$;
+revoke all on function public.room_drops_on_end() from public, anon, authenticated;
+drop trigger if exists room_drops_on_end on public.rooms;
+create trigger room_drops_on_end after update of ended, destroyed_at on public.rooms
+  for each row execute function public.room_drops_on_end();
