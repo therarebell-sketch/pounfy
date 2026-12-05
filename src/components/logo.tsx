@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// pounfy logosu (public/logo.svg ile aynı çizim). Her 10 saniyede bir bloklar renklerini
+// pounfy logosu (public/logo.svg ile aynı çizim). Her 3 saniyede bir bloklar renklerini
 // bir sonrakine devreder; geçiş yumuşaktır. "Hareketi azalt" açıksa renkler sabit kalır.
 
 const COLORS = ["#f4b4a8", "#958322", "#df0639", "#ffe699", "#700639", "#f08322"];
@@ -32,7 +32,7 @@ export function Logo({ className, label }: { className?: string | undefined; lab
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => setStep((s) => (s + 1) % COLORS.length), 10_000);
+    const id = setInterval(() => setStep((s) => (s + 1) % COLORS.length), 3_000);
     return () => clearInterval(id);
   }, []);
   return (
