@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "@/lib/dil";
 
-// pounfy logosu (public/logo.svg ile aynı çizim). Her 3 saniyede bir bloklar renklerini
-// bir sonrakine devreder; geçiş yumuşaktır. "Hareketi azalt" açıksa renkler sabit kalır.
+// pounfy logosu (public/logo.svg ile aynı çizim). Her blok ayrı bir tondadır; 3 saniyede bir
+// tonlar bir blok kayar, böylece her blok sırayla diğer 5 tonun hepsini alır. Geçiş yumuşaktır. "Hareketi azalt" açıksa renkler sabit kalır.
 
 // Gece modunda beyazın tonları; onlar da aynı şekilde yer değiştirir.
-const NIGHT = ["#ffffff", "#c9c9c9", "#f0f0f0", "#9e9e9e", "#e0e0e0", "#b4b4b4"];
+const NIGHT = ["#ffffff", "#8c8c8c", "#e3e3e3", "#6e6e6e", "#c4c4c4", "#a6a6a6"];
 
 // Gündüz modunda siyahın tonları.
-const COLORS = ["#111111", "#4a4a4a", "#222222", "#6e6e6e", "#333333", "#575757"];
+const COLORS = ["#000000", "#8a8a8a", "#2e2e2e", "#a8a8a8", "#525252", "#6e6e6e"];
 
 const BLOCKS: string[][] = [
   [
