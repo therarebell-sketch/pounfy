@@ -7,7 +7,8 @@ import { useTheme } from "@/lib/dil";
 // Gece modunda beyazın tonları; onlar da aynı şekilde yer değiştirir.
 const NIGHT = ["#ffffff", "#c9c9c9", "#f0f0f0", "#9e9e9e", "#e0e0e0", "#b4b4b4"];
 
-const COLORS = ["#f4b4a8", "#958322", "#df0639", "#ffe699", "#700639", "#f08322"];
+// Gündüz modunda siyahın tonları.
+const COLORS = ["#111111", "#4a4a4a", "#222222", "#6e6e6e", "#333333", "#575757"];
 
 const BLOCKS: string[][] = [
   [
