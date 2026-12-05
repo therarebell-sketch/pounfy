@@ -329,7 +329,7 @@ html.dark {
   filter: invert(1) hue-rotate(180deg);
   color-scheme: light;
 }
-html.dark img:not(.pv-logo),
+html.dark img,
 html.dark video {
   filter: invert(1) hue-rotate(180deg);
 }

@@ -1,6 +1,6 @@
 // pounfy service worker: /yakin sayfası internet yokken de açılsın diye
 // o sayfayı ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
-const CACHE = "pervay-v2"; // değişince eski önbellek silinir
+const CACHE = "pervay-v3"; // değişince eski önbellek silinir
 const OFFLINE_PAGE = "/yakin";
 const STATIC = [
   "/logo.svg",
