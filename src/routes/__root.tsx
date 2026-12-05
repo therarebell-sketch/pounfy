@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Moon, Sun } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { prefsScript, setLang, setTheme, useLang, useT, useTheme } from "@/lib/dil";
 
 function NotFoundComponent() {
@@ -162,13 +163,7 @@ function Shell({ children }: { children: ReactNode }) {
             className="flex items-center no-underline"
             aria-label={t("pounfy ana sayfa")}
           >
-            <img
-              src="/logo.svg"
-              alt="pounfy"
-              width={28}
-              height={28}
-              className="pv-logo h-7 w-auto"
-            />
+            <Logo label="pounfy" className="pv-logo h-7 w-7" />
           </Link>
           <Prefs />
         </div>

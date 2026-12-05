@@ -333,3 +333,18 @@ html.dark img,
 html.dark video {
   filter: invert(1) hue-rotate(180deg);
 }
+/* Logo: hafif alt gölge; bloklar 10 sn'de bir renk değiştirir (src/components/logo.tsx). */
+.pv-logo {
+  filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.22));
+}
+html.dark .pv-logo {
+  filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.5)) invert(1) hue-rotate(180deg);
+}
+.pv-logo-blok {
+  transition: fill 1.2s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-logo-blok {
+    transition: none;
+  }
+}
