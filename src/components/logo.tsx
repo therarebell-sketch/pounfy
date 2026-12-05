@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
+import { useTheme } from "@/lib/dil";
 
 // pounfy logosu (public/logo.svg ile aynı çizim). Her 3 saniyede bir bloklar renklerini
 // bir sonrakine devreder; geçiş yumuşaktır. "Hareketi azalt" açıksa renkler sabit kalır.
+
+// Gece modunda beyazın tonları; onlar da aynı şekilde yer değiştirir.
+const NIGHT = ["#ffffff", "#c9c9c9", "#f0f0f0", "#9e9e9e", "#e0e0e0", "#b4b4b4"];
 
 const COLORS = ["#f4b4a8", "#958322", "#df0639", "#ffe699", "#700639", "#f08322"];
 
@@ -30,6 +34,7 @@ const BLOCKS: string[][] = [
 
 export function Logo({ className, label }: { className?: string | undefined; label: string }) {
   const [step, setStep] = useState(0);
+  const palette = useTheme() === "dark" ? NIGHT : COLORS;
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setStep((s) => (s + 1) % COLORS.length), 3_000);
@@ -45,7 +50,7 @@ export function Logo({ className, label }: { className?: string | undefined; lab
       className={className}
     >
       {BLOCKS.map((paths, i) => (
-        <g key={i} fill={COLORS[(i + step) % COLORS.length]} className="pv-logo-blok">
+        <g key={i} fill={palette[(i + step) % palette.length]} className="pv-logo-blok">
           {paths.map((d) => (
             <path key={d.slice(0, 24)} d={d} />
           ))}
