@@ -417,4 +417,73 @@ export const EN: Record<string, string> = {
     "Set up a lock on this device: after the password, entering the room also asks for Face ID or fingerprint, and the room locks when you step away.",
   "Oda yöneticisi, mesajlaşmak için herkesin cihazında Face ID ya da parmak izi kilidi kurmasını istiyor. Kurunca odaya parolanın ardından Face ID ya da parmak izinle girersin; uzaklaşınca oda kilitlenir.":
     "The room admin wants everyone to set up a Face ID or fingerprint lock on their device before messaging. Once set up, you enter the room with the password and then Face ID or fingerprint; the room locks when you step away.",
+  "{n} mühürlü paket internet bekliyor; bağlantı gelince odaya bırakılacak.":
+    "{n} sealed packet(s) waiting for internet; they'll be dropped into the room once connected.",
+  "Oda kodu": "Room code",
+  "mühürlü mesaj": "sealed message",
+  "internet olmadan yaz": "write without internet",
+  "Mesaj bu cihazda odanın anahtarıyla mühürlenir ve kısa bir bağlantıya dönüşür. SMS, QR ya da elden taşınır; taşıyan içini göremez, değiştiremez. Yalnızca odadakiler açabilir.":
+    "The message is sealed on this device with the room's key and turned into a short link. Carry it by SMS, QR or by hand; whoever carries it can't read or change it. Only people in the room can open it.",
+  "İnternet olmadan parola kontrol edilemez; doğru yazdığından emin ol.":
+    "Without internet the password can't be checked; make sure it's correct.",
+  "mahlas (alıcı bu adı görecek)": "pen name (the recipient will see this)",
+  "kısa ve önemli mesaj": "short, important message",
+  "Çok uzun: kısalt.": "Too long: shorten it.",
+  "{n} / {max}": "{n} / {max}",
+  "Ne kadar geçerli olsun?": "How long should it stay valid?",
+  "İnternet gelince odaya da bırak (sunucu içini göremez).":
+    "Also drop it into the room when internet returns (the server can't read it).",
+  "mühürleniyor…": "sealing…",
+  mühürle: "seal",
+  mühürlendi: "sealed",
+  "Yalnızca bu odadakiler açabilir. {x} tarihine kadar geçerli.":
+    "Only people in this room can open it. Valid until {x}.",
+  "SMS kapısı (B) numarası": "SMS gateway (B) number",
+  "örn. şirketin ofis hattı": "e.g. your company's office line",
+  "Şirketinin belirlediği hat. Bu cihazda hatırlanır. Boş bırakırsan alıcıyı SMS uygulamasında seçersin.":
+    "The line your company chose. Remembered on this device. Leave it empty to pick the recipient in your SMS app.",
+  "SMS ile gönder": "Send by SMS",
+  QR: "QR",
+  "{n} karakter · {p} SMS": "{n} characters · {p} SMS",
+  "Mühürlü mesajın QR kodu": "QR code of the sealed message",
+  "yeni mesaj": "new message",
+  "bağlantı bozuk": "broken link",
+  "Bu bağlantı eksik ya da bozuk. Gönderenden tekrar iste.":
+    "This link is incomplete or broken. Ask the sender again.",
+  "yeni mesaj yaz": "write a new message",
+  "süresi dolmuş": "expired",
+  "Bu mesajın süresi {x} tarihinde doldu; gösterilmiyor.":
+    "This message expired on {x}; it isn't shown.",
+  doğrulandı: "verified",
+  "Oda parolasını bilen biri mühürledi ve yolda değiştirilmedi. {x} tarihinde geçersiz olur.":
+    "Sealed by someone who knows the room password and not changed on the way. Becomes invalid on {x}.",
+  "Dikkat: bu mesaj bu cihazda daha önce de açıldı ({x}). Aynı paket tekrar gönderilmiş olabilir.":
+    "Warning: this message was already opened on this device ({x}). The same packet may have been sent again.",
+  "Okuduktan sonra SMS'i de silebilirsin.": "After reading, you can delete the SMS too.",
+  "mühürlü bir mesaj geldi": "a sealed message arrived",
+  "İçini yalnızca odadakiler açabilir. Aracıysan açamazsın ama odaya iletebilirsin.":
+    "Only people in the room can open it. If you're a relay you can't open it, but you can forward it to the room.",
+  "odadaysan aç": "open it if you're in the room",
+  "aracıysan odaya ilet": "forward it to the room if you're a relay",
+  "SMS kapısı (B) olarak bu mesajı aldıysan odaya bırak. Ne sen ne sunucu içini görebilir; odadakiler mesajı odada görür.":
+    "If you received this as the SMS gateway (B), drop it into the room. Neither you nor the server can read it; people in the room will see it there.",
+  iletildi: "forwarded",
+  "odaya ilet": "forward to room",
+  "İletildi. Odadakiler mesajı odada görecek.":
+    "Forwarded. People in the room will see the message there.",
+  "İnternet yok; bağlantı gelince iletilecek.": "No internet; it will be forwarded when connected.",
+  "Mühürlü mesaj (internetsiz)": "Sealed message (offline)",
+  "mühürlü · yazıldı {x}": "sealed · written {x}",
+  "Odaya da bırakıldı.": "Also dropped into the room.",
+  "İnternet yok. Bağlantı gelince odaya kendiliğinden bırakılacak (bu sayfa ya da oda açıkken).":
+    "No internet. It will be dropped into the room automatically when connected (while this page or the room is open).",
+  "Oda şu an paket almıyor (kapanmış olabilir ya da odadan henüz kimse girmedi). Sırada bekliyor.":
+    "The room isn't accepting packets right now (it may be closed, or no one has entered yet). It's waiting in the queue.",
+  "Çok sık gönderim. Biraz sonra tekrar denenecek.": "Too many sends. It will be retried shortly.",
+  "Paket geçersiz.": "Invalid packet.",
+  "Yalnızca elle taşınacak; odaya bırakılmayacak.":
+    "It will only be carried by hand; it won't be dropped into the room.",
+  "Mühürlenemedi. Metni kısaltıp tekrar dene.": "Couldn't seal. Shorten the text and try again.",
+  "Bu oda bilgileriyle açılmadı: ya başka bir odanın mesajı, ya parola yanlış, ya da paket yolda değiştirilmiş.":
+    "It didn't open with these room details: it's for another room, the password is wrong, or the packet was changed on the way.",
 };

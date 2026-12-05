@@ -185,3 +185,10 @@ export function memberId() {
   }
   return id;
 }
+
+// Odadan "mühürlü mesaj" sayfasına geçerken hangi odadan gelindiğini (yalnızca bellekte) taşır.
+let lastRoom = "";
+export const setLastRoom = (code: string) => {
+  lastRoom = code;
+};
+export const getLastRoom = () => lastRoom;

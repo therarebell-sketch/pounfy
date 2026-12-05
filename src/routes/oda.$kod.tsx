@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Settings2,
   Share2,
   ShieldCheck,
+  Stamp,
   Timer,
   Users,
   X,
@@ -24,6 +25,7 @@ import {
   rememberRoomPassword,
   roomName,
   roomPassword,
+  setLastRoom,
   toCode,
   toneStyle,
   validName,
@@ -47,6 +49,8 @@ import {
   type RoomSecrets,
 } from "@/lib/sifre";
 import { tNow, useT } from "@/lib/dil";
+import { mailbox, openPacket } from "@/lib/muhur";
+import { flushOutbox } from "@/lib/muhur-gonder";
 import { SecretText, SecretToggle, setForcedSecret, useSecretMode } from "@/components/gizli";
 
 export const Route = createFileRoute("/oda/$kod")({
@@ -68,6 +72,8 @@ type Message = {
   mine: boolean;
   created_at: string;
   expires_at?: string;
+  muhur?: boolean; // mühürlü mesaj (internetsiz yazılıp sonradan odaya bırakılan)
+  sentAt?: number;
 };
 type Member = { name: string; tone: number; me: boolean; rol?: Rol };
 type Rol = "kurucu" | "yonetici" | "uye";
@@ -845,6 +851,11 @@ function Room({
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [text, setText] = useState("");
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [drops, setDrops] = useState<Message[]>([]);
+  const lastDrop = useRef(0);
+  const dropIds = useRef(new Set<string>());
+  const messageLife = useRef(86_400);
+  messageLife.current = settings?.mesaj_sn ?? 86_400;
   const [rol, setRol] = useState<Rol>("uye");
   const [showSettings, setShowSettings] = useState(false);
   const [lockOk, setLockOk] = useState(() => lockReady());
@@ -1005,13 +1016,60 @@ function Room({
     };
   }, [access, join, poll]);
 
+  // Mühürlü mesajlar: odanın kutusuna bırakılan paketleri al ve bu cihazda aç.
+  // Ayrıca bu cihazda bekleyen mühürlü paketler varsa onları da gönder.
+  useEffect(() => {
+    if (!keys || !password) return;
+    let gone = false;
+    const tick = async () => {
+      const s = await roomSecrets(code, password);
+      const { data, error } = await db.rpc("room_drops_get", {
+        p_code: access.id,
+        p_password: access.auth,
+        p_member: me.current,
+        p_kutu: await mailbox(s),
+        p_after: lastDrop.current,
+      });
+      if (gone || error || !data || data.error) return;
+      const fresh: Message[] = [];
+      for (const d of data.drops as { id: number; paket: string; created_at: string }[]) {
+        lastDrop.current = Math.max(lastDrop.current, d.id);
+        const o = await openPacket(s, d.paket);
+        if (!o || dropIds.current.has(o.id)) continue;
+        dropIds.current.add(o.id);
+        const roomEnd = new Date(d.created_at).getTime() + messageLife.current * 1000;
+        fresh.push({
+          id: -d.id,
+          name: o.name,
+          body: o.text,
+          tone: -1,
+          mine: false,
+          created_at: d.created_at,
+          expires_at: new Date(Math.min(o.expiresAt, roomEnd)).toISOString(),
+          muhur: true,
+          sentAt: o.sentAt,
+        });
+      }
+      if (!gone && fresh.length) setDrops((p) => [...p, ...fresh]);
+      void flushOutbox();
+    };
+    void tick();
+    const iv = setInterval(() => void tick(), 8000);
+    return () => {
+      gone = true;
+      clearInterval(iv);
+    };
+  }, [keys, password, code, access]);
+
   // Süreli mesajlar ve "yazıyor" için saniyelik saat
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() + skew.current), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const shown = messages.filter((m) => !m.expires_at || new Date(m.expires_at).getTime() > now);
+  const shown = [...messages, ...drops]
+    .filter((m) => !m.expires_at || new Date(m.expires_at).getTime() > now)
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
   const typers = Object.entries(typing)
     .filter(([n, at]) => n !== name && now - skew.current - at < 4000)
     .map(([n]) => n);
@@ -1106,6 +1164,15 @@ function Room({
                 <Lock size={18} aria-hidden="true" />
               </button>
             )}
+            <Link
+              to="/m"
+              className="pv-icon-btn h-10 w-10"
+              aria-label={t("Mühürlü mesaj (internetsiz)")}
+              title={t("Mühürlü mesaj (internetsiz)")}
+              onClick={() => setLastRoom(code)}
+            >
+              <Stamp size={18} aria-hidden="true" />
+            </Link>
             <button
               disabled={!keys}
               className={
@@ -1249,7 +1316,7 @@ function Room({
             )}
             {shown.map((m, i) => {
               const prev = shown[i - 1];
-              const first = !prev || prev.tone !== m.tone || prev.mine !== m.mine;
+              const first = !prev || m.muhur || prev.tone !== m.tone || prev.mine !== m.mine;
               const exp = m.expires_at ? new Date(m.expires_at).getTime() : null;
               const short = exp !== null && exp - new Date(m.created_at).getTime() < 86_000_000;
               return (
@@ -1258,13 +1325,21 @@ function Room({
                   className={`flex flex-col ${m.mine ? "items-end" : "items-start"} ${first ? "mt-2" : ""}`}
                 >
                   {first && (
-                    <span className="pv-muted mb-1 text-xs">
-                      {m.mine ? t("{x} (sen)", { x: m.name }) : m.name} · {timeFmt(m.created_at)}
+                    <span className="pv-muted mb-1 inline-flex items-center gap-1 text-xs">
+                      {m.muhur && <Stamp size={11} aria-hidden="true" />}
+                      {m.mine ? t("{x} (sen)", { x: m.name }) : m.name} ·{" "}
+                      {m.muhur && m.sentAt
+                        ? t("mühürlü · yazıldı {x}", {
+                            x: timeFmt(new Date(m.sentAt).toISOString()),
+                          })
+                        : timeFmt(m.created_at)}
                     </span>
                   )}
                   <p
-                    className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"}`}
-                    style={toneStyle(m.tone)}
+                    className={`m-0 max-w-[78%] whitespace-pre-wrap break-words px-3.5 py-2.5 ${m.mine ? "rounded-[16px_4px_16px_16px]" : "rounded-[4px_16px_16px_16px]"} ${m.muhur ? "border-[1.5px] border-dashed border-[#111]" : ""}`}
+                    style={
+                      m.muhur ? { backgroundColor: "#ffffff", color: "#111111" } : toneStyle(m.tone)
+                    }
                   >
                     <SecretText text={m.body} seed={String(m.id)} />
                   </p>

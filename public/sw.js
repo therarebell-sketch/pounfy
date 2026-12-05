@@ -1,7 +1,8 @@
-// pounfy service worker: /yakin sayfası internet yokken de açılsın diye
-// o sayfayı ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
-const CACHE = "pervay-v3"; // değişince eski önbellek silinir
+// pounfy service worker: /yakin (sunucusuz konuş) ve /m (mühürlü mesaj) internet yokken de
+// açılsın diye bu sayfaları ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
+const CACHE = "pervay-v4"; // değişince eski önbellek silinir
 const OFFLINE_PAGE = "/yakin";
+const OFFLINE_PAGES = ["/yakin", "/m"];
 const STATIC = [
   "/logo.svg",
   "/manifest.webmanifest",
@@ -17,23 +18,24 @@ function sameOrigin(url) {
   return new URL(url, self.location.origin).origin === self.location.origin;
 }
 
-// /yakin sayfasını ve ona bağlı tüm dosyaları (JS içindeki import'lar dahil) önbelleğe alır.
+// İnternetsiz sayfaları ve onlara bağlı tüm dosyaları (JS içindeki import'lar dahil) önbelleğe alır.
 async function refresh() {
   const cache = await caches.open(CACHE);
-  let res;
-  try {
-    res = await fetch(OFFLINE_PAGE, { cache: "no-store" });
-  } catch {
-    return;
-  }
-  if (!res.ok) return;
-  const html = await res.clone().text();
-  await cache.put(OFFLINE_PAGE, res);
-
   const queue = [...STATIC];
-  for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
-    const u = new URL(m[1], self.location.origin);
-    if (u.origin === self.location.origin && FILE_RE.test(u.pathname)) queue.push(u.pathname);
+  for (const page of OFFLINE_PAGES) {
+    let res;
+    try {
+      res = await fetch(page, { cache: "no-store" });
+    } catch {
+      return;
+    }
+    if (!res.ok) continue;
+    const html = await res.clone().text();
+    await cache.put(page, res);
+    for (const m of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      const u = new URL(m[1], self.location.origin);
+      if (u.origin === self.location.origin && FILE_RE.test(u.pathname)) queue.push(u.pathname);
+    }
   }
   const seen = new Set();
   while (queue.length && seen.size < 400) {
@@ -90,15 +92,15 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok && url.pathname === OFFLINE_PAGE) {
+          if (res.ok && OFFLINE_PAGES.includes(url.pathname)) {
             const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(OFFLINE_PAGE, copy));
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy));
           }
           return res;
         })
         .catch(async () => {
-          if (url.pathname === OFFLINE_PAGE) {
-            const hit = await caches.match(OFFLINE_PAGE);
+          if (OFFLINE_PAGES.includes(url.pathname)) {
+            const hit = await caches.match(url.pathname);
             if (hit) return hit;
             return new Response(
               "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>" +
