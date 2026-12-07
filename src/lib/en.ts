@@ -909,4 +909,37 @@ export const EN: Record<string, string> = {
     "This file is the relay version of Seal and rooms: it leaves encrypted packets at the relay you choose and picks them up there. It connects to nothing else.",
   "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca şifreli paket gönderir":
     "no account · this page only talks to the relay you chose, and only sends encrypted packets",
+  "Anahtar kabul edilmedi. Project Settings → API sayfasındaki publishable (anon) anahtarı yapıştır.":
+    "The key wasn't accepted. Paste the publishable (anon) key from Project Settings → API.",
+  "Oda işlevleri bu projede yok. Depodaki docs/kurulum.sql dosyasını projenin SQL Editor'ünde çalıştır.":
+    "The room functions aren't in this project. Run docs/kurulum.sql from the repository in the project's SQL Editor.",
+  "Proje beklenmeyen bir yanıt verdi. Kurulum dosyasının tamamını çalıştırdığından emin ol.":
+    "The project gave an unexpected answer. Make sure you ran the whole setup file.",
+  "Bu adrese ulaşılamadı. Adresi kontrol et.": "Couldn't reach this address. Check it.",
+  "oda · Supabase": "room · Supabase",
+  "kendi Supabase projende oda": "a room on your own Supabase project",
+  "Odanın sunucusu senin Supabase projendir. Odanın bütün özellikleri burada: roller, oda ayarları, herkes için silme. Mesajlar ve mahlaslar bu cihazda şifrelenir; sunucu yalnızca şifreli metni görür.":
+    "The room's server is your Supabase project. All room features are here: roles, room settings, delete for everyone. Messages and pen names are encrypted on this device; the server only sees ciphertext.",
+  "Adres https:// ile başlamalı, ör. https://abcd.supabase.co":
+    "The address must start with https://, e.g. https://abcd.supabase.co",
+  "Supabase proje adresi": "Supabase project URL",
+  "publishable (anon) anahtar": "publishable (anon) key",
+  "İkisi de Project Settings → API sayfasında. Bu anahtar gizli değildir. service_role anahtarını asla girme.":
+    "Both are on Project Settings → API. This key isn't secret. Never enter the service_role key.",
+  "Henüz projen yoksa: supabase.com'da ücretsiz bir proje aç, depodaki docs/kurulum.sql dosyasını SQL Editor'de çalıştır. Ayrıntı: docs/KURULUM.md, B bölümü.":
+    "No project yet? Create a free project on supabase.com and run docs/kurulum.sql from the repository in the SQL Editor. Details: docs/SETUP.md, part B.",
+  "sunucu: {x}": "server: {x}",
+  değiştir: "change",
+  "yeni oda aç": "open a new room",
+  "Oda kodu ve parola bu cihazda üretilir; sonraki adımda mahlasını yazarsın.":
+    "The room code and password are generated on this device; you'll enter your pen name in the next step.",
+  "katılacağın odanın kodu": "code of the room you're joining",
+  "Supabase projesinin sahibi odanın işletenidir. Sunucu, kimin ne zaman hangi IP adresinden bağlandığını, odadaki kişi sayısını ve mesaj zamanlarını görür.":
+    "The owner of the Supabase project is the room's operator. The server sees who connects when and from which IP address, how many people are in the room, and message times.",
+  "Odanın anahtarı değişmez. Parolayı öğrenen, odadaki bütün mesajları okur.":
+    "The room key never changes. Whoever learns the password can read every message in the room.",
+  "Bu sayfa yalnızca girdiğin Supabase adresine bağlanır.":
+    "This page only connects to the Supabase address you entered.",
+  "hesap yok · bu sayfa yalnızca girdiğin Supabase adresine bağlanır":
+    "no account · this page only connects to the Supabase address you entered",
 };

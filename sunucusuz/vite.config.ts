@@ -89,9 +89,24 @@ export default defineConfig({
   base: "./",
   publicDir: false,
   plugins: [react(), tailwindcss(), ...(single ? [] : [offline()])],
-  resolve: { alias: { "@": path.resolve(here, "../src") } },
+  resolve: {
+    // Gizli oda (Supabase) sayfası sitedeki oda koduyla aynıdır; yönlendirici, Supabase istemcisi
+    // ve oda adresi burada sunucusuz pakete uygun küçük karşılıklarıyla değiştirilir.
+    alias: [
+      { find: /^@tanstack\/react-router$/, replacement: path.resolve(here, "shim/router.tsx") },
+      {
+        find: /^@\/integrations\/supabase\/client$/,
+        replacement: path.resolve(here, "shim/supabase.ts"),
+      },
+      { find: /^@\/lib\/oda-adres$/, replacement: path.resolve(here, "shim/oda-adres.ts") },
+      { find: /^@\//, replacement: path.resolve(here, "../src") + "/" },
+    ],
+  },
   // Aktarıcıyla konuşan kod, ağa kapalı tek dosyaya derleme sırasında hiç girmez.
-  define: { __AKTARICI__: JSON.stringify(!single || relaySingle) },
+  define: {
+    __AKTARICI__: JSON.stringify(!single || relaySingle),
+    __SUPABASE__: JSON.stringify(!single),
+  },
   build: single
     ? {
         outDir: path.join(out, "tek"),
@@ -116,6 +131,7 @@ export default defineConfig({
             oda: path.resolve(here, "oda/index.html"),
             "oda-cihaz": path.resolve(here, "oda/cihaz/index.html"),
             "oda-aktarici": path.resolve(here, "oda/aktarici/index.html"),
+            "oda-supabase": path.resolve(here, "oda/supabase/index.html"),
             nasil: path.resolve(here, "nasil/index.html"),
           },
         },

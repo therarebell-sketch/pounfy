@@ -54,6 +54,7 @@ import {
 import { tNow, useT } from "@/lib/dil";
 import { mailbox, openPacket } from "@/lib/muhur";
 import { flushOutbox } from "@/lib/muhur-gonder";
+import { roomUrl } from "@/lib/oda-adres";
 import { SecretText, SecretToggle, setForcedSecret, useSecretMode } from "@/components/gizli";
 
 export const Route = createFileRoute("/oda/$kod")({
@@ -124,7 +125,7 @@ function RoomPage() {
       } catch {
         // bozuk bağlantı: yok say
       }
-      history.replaceState(null, "", window.location.pathname);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
     }
     const p = roomPassword(code);
     const n = roomName(code);
@@ -716,8 +717,7 @@ function SharePanel({
   onClose: () => void;
 }) {
   const t = useT();
-  const base =
-    typeof window === "undefined" ? `/oda/${code}` : `${window.location.origin}/oda/${code}`;
+  const base = roomUrl(code);
   const [withPassword, setWithPassword] = useState(false);
   const link = withPassword ? `${base}#p=${encodeURIComponent(password)}` : base;
   const [copied, setCopied] = useState(false);

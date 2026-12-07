@@ -14,6 +14,8 @@ import "./stil.css";
 
 /** Derleme sırasında belirlenir (sunucusuz/vite.config.ts): bu derlemede aktarıcı kodu var mı? */
 declare const __AKTARICI__: boolean;
+/** Derleme sırasında belirlenir: Supabase odası yalnızca klasör sürümünde vardır (tek dosyada yok). */
+declare const __SUPABASE__: boolean;
 
 const page = document.body.dataset.sayfa ?? "ana";
 const root = document.body.dataset.kok ?? "./";
@@ -88,17 +90,21 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-[720px] px-6 pt-10 pb-12">{children}</main>
       <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
-        {withRelay && page === "oda-aktarici"
-          ? t("hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca şifreli paket gönderir")
-          : withRelay
+        {page === "oda-supabase"
+          ? t("hesap yok · bu sayfa yalnızca girdiğin Supabase adresine bağlanır")
+          : withRelay && page === "oda-aktarici"
             ? t(
-                "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir",
+                "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca şifreli paket gönderir",
               )
-            : page === "oda"
-              ? t("hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez")
-              : page === "oda-cihaz"
-                ? t("hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur")
-                : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
+            : withRelay
+              ? t(
+                  "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir",
+                )
+              : page === "oda"
+                ? t("hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez")
+                : page === "oda-cihaz"
+                  ? t("hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur")
+                  : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
         <br />
         {t("açık kaynak (AGPL) · bağımsız güvenlik denetiminden geçmedi")}
       </footer>
@@ -295,7 +301,7 @@ function Single({ relay, oda }: { relay?: RelayApi | undefined; oda?: typeof Oda
   return <Home open={setTool} relay={!!relay} />;
 }
 
-function render(relay?: RelayApi, oda?: typeof OdaAktariciT) {
+function render(relay?: RelayApi, oda?: typeof OdaAktariciT, supabase?: () => ReactNode) {
   const Oda = oda;
   createRoot(document.getElementById("kok")!).render(
     <StrictMode>
@@ -314,13 +320,15 @@ function render(relay?: RelayApi, oda?: typeof OdaAktariciT) {
             choices={[
               { id: "cihaz", href: `${root}oda/cihaz/` },
               { id: "aktarici", href: `${root}oda/aktarici/` },
-              { id: "supabase" },
+              { id: "supabase", href: `${root}oda/supabase/` },
             ]}
           />
         ) : page === "oda-cihaz" ? (
           <YakinSayfa remote back={<Back href={`${root}oda/`} label="oda" />} />
         ) : page === "oda-aktarici" && Oda ? (
           <Oda back={<Back href={`${root}oda/`} label="oda" />} />
+        ) : page === "oda-supabase" && supabase ? (
+          supabase()
         ) : page === "nasil" ? (
           <NasilSayfa
             back={<Back />}
@@ -336,11 +344,35 @@ function render(relay?: RelayApi, oda?: typeof OdaAktariciT) {
   );
 }
 
-// Ağ kodu (muhur-aktarici, oda-aktarici) yalnızca ağa açık sayfalarda yüklenir. Ağa kapalı tek
-// dosyada __AKTARICI__ derleme sırasında false olur ve bu kod dosyaya hiç girmez.
-if (withRelay) {
-  void Promise.all([
-    import("@/lib/muhur-aktarici"),
-    page === "oda-aktarici" || page === "tek" ? import("@/components/oda-aktarici-sayfa") : null,
-  ]).then(([m, o]) => render({ sync: m.syncRelay, check: m.checkRelay }, o?.OdaAktariciSayfa));
-} else render();
+// Ağ kodu (muhur-aktarici, oda-aktarici, Supabase odası) yalnızca ağa açık sayfalarda yüklenir.
+// Ağa kapalı tek dosyada __AKTARICI__ ve __SUPABASE__ derleme sırasında false olur ve bu kod
+// dosyaya hiç girmez.
+async function boot() {
+  let relay: RelayApi | undefined;
+  let oda: typeof OdaAktariciT | undefined;
+  let supabase: (() => ReactNode) | undefined;
+  if (withRelay) {
+    const [m, o] = await Promise.all([
+      import("@/lib/muhur-aktarici"),
+      page === "oda-aktarici" || page === "tek" ? import("@/components/oda-aktarici-sayfa") : null,
+    ]);
+    relay = { sync: m.syncRelay, check: m.checkRelay };
+    oda = o?.OdaAktariciSayfa;
+  }
+  if (__SUPABASE__ && page === "oda-supabase") {
+    const g = await import("@/components/oda-supabase-giris");
+    const kod = new URLSearchParams(window.location.search).get("kod");
+    if (kod && g.supabaseConfig()) {
+      // Sitedeki gizli odanın aynısı; yönlendirici ve istemci sunucusuz/shim/ ile değiştirilir.
+      const r = await import("@/routes/oda.$kod");
+      const Room = (r.Route as unknown as { options: { component: () => ReactNode } }).options
+        .component;
+      supabase = () => <Room />;
+    } else {
+      const Giris = g.OdaSupabaseGiris;
+      supabase = () => <Giris back={<Back href={`${root}oda/`} label="oda" />} />;
+    }
+  }
+  render(relay, oda, supabase);
+}
+void boot();

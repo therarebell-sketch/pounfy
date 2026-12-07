@@ -49,6 +49,7 @@ html = html
 if (/(src|href)="\.\.?\//.test(html)) throw new Error("dışarıya bağlı dosya kaldı");
 
 // Ağa kapalı dosyada aktarıcıyla konuşan kod bulunmamalı.
+if (/room_poll/.test(js)) throw new Error("tek dosyada Supabase odası var");
 if (!relay && /pounfy-aktarici|\/kutu\/|pervay\/oda\/aktarici/.test(js))
   throw new Error("ağa kapalı dosyada ağ kodu var");
 const out = path.join(tek, relay ? "pounfy-aktarici.html" : "pounfy.html");
