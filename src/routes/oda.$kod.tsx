@@ -3,6 +3,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   ArrowRight,
   Copy,
+  Ellipsis,
+  Eye,
   Fingerprint,
   Flame,
   Lock,
@@ -863,6 +865,25 @@ function Room({
   messageLife.current = settings?.mesaj_sn ?? 86_400;
   const [rol, setRol] = useState<Rol>("uye");
   const [showSettings, setShowSettings] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !menuBox.current?.contains(e.target as Node)
+      )
+        setMenu(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [menu]);
   const [lockOk, setLockOk] = useState(() => lockReady());
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1122,101 +1143,139 @@ function Room({
   return (
     <section className="-mt-6 max-sm:-mt-8">
       <div className="sticky top-0 z-10 -mx-6 border-b border-[#EDEDED] bg-white px-6 py-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="break-all text-[28px] leading-tight font-semibold tracking-tight">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="pv-muted m-0 flex items-center gap-1.5 text-xs">
+              <Lock size={12} aria-hidden="true" /> {t("gizli oda")}
+            </p>
+            <h1
+              className="truncate text-[22px] leading-tight font-semibold tracking-tight"
+              title={code}
+            >
               {code}
             </h1>
-            <p className="pv-muted mt-1 flex flex-wrap items-center gap-x-1.5 text-sm">
-              <ShieldCheck size={15} aria-hidden="true" /> {t("uçtan uca şifreli")} ·{" "}
-              <Users size={15} aria-hidden="true" /> {t("{n} kişi", { n: members.length })}
-              {endsAt && <> · {t("{x} sonra kapanır", { x: left(endsAt - now) })}</>}
-              {settings && (
-                <>
-                  {" "}
-                  · <Timer size={14} aria-hidden="true" />{" "}
-                  {t("mesajlar {x} sonra silinir", {
-                    x: t(MESSAGE_LIFE.find((o) => o.s === settings.mesaj_sn)?.label ?? ""),
-                  })}
-                </>
-              )}
-            </p>
           </div>
-          <div className="flex shrink-0 gap-2">
-            {keys && admin && (
-              <button
-                className={
-                  showSettings
-                    ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
-                    : "pv-icon-btn h-10 w-10"
-                }
-                aria-label={t("Oda ayarları")}
-                title={t("Oda ayarları")}
-                aria-expanded={showSettings}
-                onClick={() => setShowSettings((v) => !v)}
-              >
-                <Settings2 size={18} aria-hidden="true" />
-              </button>
-            )}
-            {keys && <SecretToggle locked={!!settings?.gizli} />}
-            {keys && (
-              <button
-                className="pv-icon-btn h-10 w-10"
-                aria-label={t("Şimdi kilitle")}
-                title={t("Şimdi kilitle")}
-                onClick={onLock}
-              >
-                <Lock size={18} aria-hidden="true" />
-              </button>
-            )}
-            <Link
-              to="/m"
-              className="pv-icon-btn h-10 w-10"
-              aria-label={t("Mühürlü mesaj (internetsiz)")}
-              title={t("Mühürlü mesaj (internetsiz)")}
-              onClick={() => setLastRoom(code)}
-            >
-              <Stamp size={18} aria-hidden="true" />
-            </Link>
+          <div className="relative shrink-0" ref={menuBox}>
             <button
-              disabled={!keys}
               className={
-                share
-                  ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
-                  : "pv-icon-btn h-10 w-10"
+                menu
+                  ? "pv-icon-btn h-11 w-11 border-[#111] bg-[#111] text-white"
+                  : "pv-icon-btn h-11 w-11"
               }
-              aria-label={t("Odayı paylaş")}
-              title={t("Odayı paylaş")}
-              aria-expanded={share}
-              onClick={() => setShare((s) => !s)}
+              aria-label={t("Diğer işlemler")}
+              title={t("Diğer işlemler")}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={() => setMenu((v) => !v)}
             >
-              <Share2 size={18} aria-hidden="true" />
+              <Ellipsis size={18} aria-hidden="true" />
             </button>
-            {admin && (
-              <button
-                disabled={!keys}
-                className={
-                  panic
-                    ? "pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white"
-                    : "pv-icon-btn h-10 w-10"
-                }
-                aria-label={t("Odayı herkes için sil")}
-                title={t("Odayı herkes için sil")}
-                aria-expanded={panic}
-                onClick={() => setPanic((p) => !p)}
+            {menu && (
+              <div
+                role="menu"
+                aria-label={t("Diğer işlemler")}
+                className="absolute top-[52px] right-0 z-20 w-[250px] rounded-[12px] border border-[#D6D6D6] bg-white py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
               >
-                <Flame size={18} aria-hidden="true" />
-              </button>
+                {keys && admin && (
+                  <>
+                    <p className="pv-muted m-0 px-3.5 pt-1 pb-0.5 text-[11px] font-medium">
+                      {t("kurucu ve yöneticiler")}
+                    </p>
+                    <button
+                      role="menuitem"
+                      className="pv-menu-item"
+                      onClick={() => {
+                        setMenu(false);
+                        setShowSettings((v) => !v);
+                      }}
+                    >
+                      <Settings2 size={18} aria-hidden="true" />
+                      <span>
+                        {t("Oda ayarları")}
+                        <span className="pv-muted block text-xs font-normal">
+                          {t("kilit, gizli mod, süreler, yetkiler")}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      role="menuitem"
+                      className="pv-menu-item"
+                      onClick={() => {
+                        setMenu(false);
+                        setPanic(true);
+                      }}
+                    >
+                      <Flame size={18} aria-hidden="true" />
+                      <span>
+                        {t("Odayı herkes için sil")}
+                        <span className="pv-muted block text-xs font-normal">
+                          {t("geri alınamaz")}
+                        </span>
+                      </span>
+                    </button>
+                    <div className="my-1.5 h-px bg-[#EDEDED]" />
+                  </>
+                )}
+                <button
+                  role="menuitem"
+                  className="pv-menu-item"
+                  onClick={() => {
+                    setMenu(false);
+                    leaveRoom();
+                  }}
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                  {t("Odadan çık")}
+                </button>
+              </div>
             )}
-            <button
-              className="pv-icon-btn h-10 w-10"
-              aria-label={t("Odadan çık")}
-              title={t("Odadan çık")}
-              onClick={leaveRoom}
-            >
-              <LogOut size={18} aria-hidden="true" />
-            </button>
           </div>
+        </div>
+        <p className="pv-muted mt-1.5 mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px]">
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck size={13} aria-hidden="true" /> {t("uçtan uca şifreli")}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Users size={13} aria-hidden="true" /> {t("{n} kişi", { n: members.length })}
+          </span>
+          {(endsAt || settings) && (
+            <span className="inline-flex items-center gap-1">
+              <Timer size={13} aria-hidden="true" />
+              {endsAt && t("{x} sonra kapanır", { x: left(endsAt - now) })}
+              {endsAt && settings && " · "}
+              {settings &&
+                t("mesajlar {x} sonra silinir", {
+                  x: t(MESSAGE_LIFE.find((o) => o.s === settings.mesaj_sn)?.label ?? ""),
+                })}
+            </span>
+          )}
+        </p>
+        <div className="grid grid-cols-4 gap-2">
+          <button
+            disabled={!keys}
+            className="pv-tool"
+            aria-expanded={share}
+            onClick={() => setShare((v) => !v)}
+          >
+            <Share2 size={18} aria-hidden="true" />
+            <span>{t("paylaş")}</span>
+          </button>
+          <Link to="/m" className="pv-tool" onClick={() => setLastRoom(code)}>
+            <Stamp size={18} aria-hidden="true" />
+            <span>{t("mühürlü")}</span>
+          </Link>
+          {keys ? (
+            <SecretToggle labeled locked={!!settings?.gizli} />
+          ) : (
+            <button disabled className="pv-tool">
+              <Eye size={18} aria-hidden="true" />
+              <span>{t("gizli mod")}</span>
+            </button>
+          )}
+          <button disabled={!keys} className="pv-tool" onClick={onLock}>
+            <Lock size={18} aria-hidden="true" />
+            <span>{t("kilitle")}</span>
+          </button>
         </div>
         {panic && (
           <div

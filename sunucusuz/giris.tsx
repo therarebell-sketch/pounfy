@@ -4,6 +4,7 @@ import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Logo } from "@/components/logo";
 import { MuhurSayfa } from "@/components/muhur-sayfa";
+import { NasilSayfa } from "@/components/nasil-sayfa";
 import { YakinSayfa } from "@/components/yakin-sayfa";
 import { fromFile } from "@/lib/adres";
 import { setLang, setTheme, useLang, useT, useTheme } from "@/lib/dil";
@@ -97,7 +98,11 @@ function Back({ onClick }: { onClick?: () => void }) {
   );
   // Tek dosyalık sürümde sayfa değişmez; araçlar aynı dosyanın içinde açılır.
   return onClick ? (
-    <button type="button" className="pv-link pv-muted mb-6 inline-flex items-center gap-1.5 text-sm" onClick={onClick}>
+    <button
+      type="button"
+      className="pv-link pv-muted mb-6 inline-flex items-center gap-1.5 text-sm"
+      onClick={onClick}
+    >
       {body}
     </button>
   ) : (
@@ -173,7 +178,16 @@ function Home({ open }: { open?: (tool: Tool) => void }) {
           )}
         />
       </div>
-      <p className="pv-muted mt-10 max-w-[560px] text-sm">
+      {open ? (
+        <button type="button" className="pv-link mt-6 text-sm" onClick={() => open("nasil")}>
+          {t("nasıl çalışır?")}
+        </button>
+      ) : (
+        <a href={`${root}nasil/`} className="mt-6 inline-block text-sm">
+          {t("nasıl çalışır?")}
+        </a>
+      )}
+      <p className="pv-muted mt-6 max-w-[560px] text-sm">
         {t(
           "Bu araçlar bir hizmet değildir: kimsenin mesajını taşımaz ya da saklamaz. Şifreleme cihazında yapılır; iletimi sen seçersin.",
         )}
@@ -182,7 +196,7 @@ function Home({ open }: { open?: (tool: Tool) => void }) {
   );
 }
 
-type Tool = "yakin" | "muhur";
+type Tool = "yakin" | "muhur" | "nasil";
 
 /** Tek dosyalık sürüm: iki araç aynı dosyada; aralarında sayfa yüklenmeden geçilir. */
 function Single() {
@@ -190,6 +204,8 @@ function Single() {
   const back = <Back onClick={() => setTool(null)} />;
   if (tool === "yakin") return <YakinSayfa back={back} />;
   if (tool === "muhur") return <MuhurSayfa back={back} />;
+  // Tek dosyada araçlar arası geçiş bağlantıyla olmaz; sayfa yalnızca bilgi verir.
+  if (tool === "nasil") return <NasilSayfa back={back} />;
   return <Home open={setTool} />;
 }
 
@@ -202,6 +218,8 @@ createRoot(document.getElementById("kok")!).render(
         <YakinSayfa back={<Back />} />
       ) : page === "muhur" ? (
         <MuhurSayfa back={<Back />} />
+      ) : page === "nasil" ? (
+        <NasilSayfa back={<Back />} yakin={`${root}yakin/`} muhur={`${root}muhur/`} />
       ) : (
         <Home />
       )}

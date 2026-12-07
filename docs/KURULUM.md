@@ -50,6 +50,12 @@ barındırmaya koyun (GitHub Pages, Cloudflare Pages, kendi web sunucunuz). Tara
 - Statik dosya yayınlamak bir iletişim hizmeti işletmek değildir; yine de yayınladığınız
   adresten siz sorumlusunuz.
 
+**GitHub Pages ile (hazır):** depoda `.github/workflows/sunucusuz.yml` vardır. Depo herkese
+açıkken _Settings → Pages → Build and deployment → Source_ ayarını **GitHub Actions** yapın;
+`main` dalına her gönderimde testler çalışır, geçerse klasör
+`https://<kullanıcı>.github.io/<depo>/` adresinde yayınlanır. Tek dosyalık sürüm de
+`…/tek/pounfy.html` adresinden indirilebilir.
+
 Kendi bilgisayarınızda denemek için:
 
 ```sh

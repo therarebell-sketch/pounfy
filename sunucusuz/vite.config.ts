@@ -107,6 +107,7 @@ export default defineConfig({
             index: path.resolve(here, "index.html"),
             yakin: path.resolve(here, "yakin/index.html"),
             muhur: path.resolve(here, "muhur/index.html"),
+            nasil: path.resolve(here, "nasil/index.html"),
           },
         },
       },

@@ -577,4 +577,107 @@ export const EN: Record<string, string> = {
   "Yeni parola üret": "Generate a new password",
   "Parolayı cihazın üretir; kendin yazamazsın. Yeni oda için bu parolayı kullan, var olan odaya girmek için sana verileni yapıştır. Parola cihazından çıkmaz.":
     "Your device generates the password; you can't make up your own. Use this one for a new room, or paste the one you were given to enter an existing room. The password never leaves your device.",
+  "Diğer işlemler": "More actions",
+  "kurucu ve yöneticiler": "founder and admins",
+  "kilit, gizli mod, süreler, yetkiler": "lock, secret mode, lifetimes, roles",
+  "geri alınamaz": "can't be undone",
+  paylaş: "share",
+  mühürlü: "sealed",
+  kilitle: "lock",
+  "gizli mod": "secret mode",
+  bağlantı: "connection",
+  "WebRTC veri kanalı, DTLS ile şifreli. STUN/TURN sunucusu kullanılmaz; bağlantı yalnızca aynı Wi-Fi ya da hotspot içinde kurulur.":
+    "WebRTC data channel, encrypted with DTLS. No STUN/TURN server is used; the connection is made only inside the same Wi-Fi or hotspot.",
+  eşleşme: "pairing",
+  "İki kısa kod QR ile değiş tokuş edilir. Kod adresin # kısmında durur; bu kısım hiçbir sunucuya gönderilmez.":
+    "Two short codes are exchanged by QR. The code stays in the # part of the address, which is never sent to any server.",
+  "İki tarafın DTLS parmak izinden 4 kelime. İki ekranda aynıysa araya giren yoktur. Kodları yan yanayken okutmak en güvenlisidir.":
+    "4 words from both sides' DTLS fingerprints. If they match on both screens, no one is in between. Scanning the codes side by side is safest.",
+  "Davet eden cihaz herkese bağlıdır ve mesajları aktarır; gruptaki her mesajı o cihaz görür.":
+    "The inviting device is connected to everyone and relays messages; that device sees every message in the group.",
+  "dosya ve ses": "files and voice",
+  "25 MB'a kadar dosya ve sesli not, parçalara bölünerek gider.":
+    "Files and voice notes up to 25 MB, sent in chunks.",
+  kayıt: "records",
+  "Mesajlar hiçbir yere yazılmaz; sayfa kapanınca gider.":
+    "Messages are written nowhere; they're gone when the page closes.",
+  "İki cihaz birer X25519 anahtarı üretir; açık anahtarlar QR ya da bağlantıyla değiş tokuş edilir. Bir kez yapılır.":
+    "Each device generates an X25519 key; public keys are exchanged by QR or link. Done once.",
+  "güvenlik kodu": "safety code",
+  "İki ekranda aynı çıkması gereken 30 haneli kod. Bağlantıyla eşleştiyseniz sesli arayarak karşılaştırın; araya gireni yalnızca bu ortaya çıkarır.":
+    "A 30-digit code that must be the same on both screens. If you paired by link, compare it on a voice call; it's the only thing that reveals someone in the middle.",
+  şifreleme: "encryption",
+  "Signal'in herkese açık Double Ratchet tarifi: HKDF-SHA256, HMAC-SHA256, AES-256-GCM. Her mesajın anahtarı ayrıdır; yanıtlaştıkça anahtarlar yenilenir.":
+    "Signal's public Double Ratchet recipe: HKDF-SHA256, HMAC-SHA256, AES-256-GCM. Every message has its own key; keys are renewed as you reply to each other.",
+  "ileri gizlilik": "forward secrecy",
+  "Açılan mesajın anahtarı silinir. Cihaz sonradan ele geçse bile daha önce açılmış bağlantılar çözülemez.":
+    "The key of an opened message is deleted. Even if the device is seized later, links that were already opened can't be decrypted.",
+  "tek kullanım": "single use",
+  "Her bağlantı yalnızca bir kez açılır; mesaj metni saklanmaz.":
+    "Each link opens only once; the message text isn't stored.",
+  "İçerik 64, 128, 192 ya da 256 bayta tamamlanır; mesajın uzunluğu sızmaz. En uzun bağlantı 3 SMS'e sığar.":
+    "Content is padded to 64, 128, 192 or 256 bytes; the message length doesn't leak. The longest link fits in 3 SMS.",
+  taşıma: "carrying",
+  "Bağlantıyı siz taşırsınız: SMS, QR, e-posta, kâğıt. Taşıyan içini göremez, değiştiremez; yalnızca kimin kime bir şey gönderdiğini görür.":
+    "You carry the link: SMS, QR, email, paper. Whoever carries it can't read or change it; they only see who sent something to whom.",
+  "Eşleşme ve anahtarlar yalnızca bu tarayıcıda durur; başka cihaza taşınamaz.":
+    "Pairings and keys live only in this browser; they can't be moved to another device.",
+  "Oda parolasını cihaz üretir (yaklaşık 99 bit). Paroladan PBKDF2-SHA256 (600.000 tur) ve HKDF ile giriş, şifreleme ve mahlas anahtarları türetilir.":
+    "The device generates the room password (about 99 bits). PBKDF2-SHA256 (600,000 rounds) and HKDF derive the login, encryption and pen-name keys from it.",
+  "AES-256-GCM; her mesajda yeni rastgele IV. Anahtar oda boyunca değişmez: parolayı öğrenen odadaki mesajları okur.":
+    "AES-256-GCM; a fresh random IV for every message. The key doesn't change during the room's life: whoever learns the password can read the room's messages.",
+  "sunucu ne görür": "what the server sees",
+  "Oda kodunun özetini, giriş anahtarının bcrypt özetini, şifreli metni, bağlantı zamanlarını ve IP adreslerini. Parolayı, mahlası ve mesajı görmez.":
+    "The hash of the room code, the bcrypt hash of the login key, ciphertext, connection times and IP addresses. Not the password, pen names or messages.",
+  "süreler ve yetkiler": "lifetimes and roles",
+  "Mesajlar 30 saniye ile 24 saat, oda 6 saat ile 3 gün arasında silinir. Kurucu ve yöneticiler ayarları değiştirir, odayı herkes için siler.":
+    "Messages are deleted after 30 seconds to 24 hours, the room after 6 hours to 3 days. The founder and admins change settings and can delete the room for everyone.",
+  "cihaz anahtarı": "device key",
+  "Her cihazda dışarı aktarılamayan bir X25519 anahtarı. Kanal anahtarı her üye için ayrı sarılır; biri çıkarılınca yenilenir.":
+    "A non-exportable X25519 key on every device. The channel key is wrapped separately for each member and renewed when someone is removed.",
+  "Alan ve kanal adlarını, üyelerin adını ve rolünü, mesaj zamanlarını. Mesaj içeriklerini görmez.":
+    "Space and channel names, members' names and roles, message times. Not message contents.",
+  "Bağımsız bir güvenlik denetiminden geçmedi. Hayati işler için denetlenmiş, yerleşik araçları kullanın.":
+    "Not independently security-audited. For life-critical work, use audited, established tools.",
+  "Cihazda casus yazılım varsa ya da kilidi açık cihaz başkasının elindeyse, ekranda ne görünüyorsa o da görür.":
+    "If the device has spyware, or an unlocked device is in someone else's hands, they see whatever is on the screen.",
+  "Ekran görüntüsü engellenemez; ekstra gizli mod yalnızca zorlaştırır.":
+    "Screenshots can't be prevented; extra secret mode only makes them harder.",
+  "Bir web sayfası kodunu yayınlandığı yerden alır; yayınlayan kodu değiştirebilir. Tek dosyalık sürümü indirip hep onu kullanmak bu riski azaltır.":
+    "A web page gets its code from wherever it's published; the publisher can change the code. Downloading the single-file version and always using that reduces this risk.",
+  "Bağlantıyı taşıyan kanal (operatör, mesajlaşma uygulaması) içeriği göremez ama kimin kime ne zaman bir şey gönderdiğini görür.":
+    "The channel carrying the link (carrier, messaging app) can't see the content but sees who sent something to whom and when.",
+  "Anahtarlar tarayıcının deposunda durur; tarayıcı verilerini silmek eşleşmeleri de siler.":
+    "Keys live in the browser's storage; clearing browser data also deletes your pairings.",
+  "nasıl çalışır": "how it works",
+  "pounfy nasıl çalışır": "how pounfy works",
+  "pounfy bir hizmet değil, araçtır: kimsenin mesajını taşımaz ya da saklamaz. Şifreleme senin cihazında yapılır. Aşağıda her aracın ne işe yaradığı ve teknik olarak nasıl çalıştığı var.":
+    "pounfy is a tool, not a service: it carries or stores no one's messages. Encryption happens on your device. Below is what each tool does and how it works technically.",
+  "Bu sayfada": "On this page",
+  yakın: "nearby",
+  mühür: "seal",
+  "ağ kilidi": "network lock",
+  "sunucu isteyenler": "needs a server",
+  sınırlar: "limits",
+  "İnternet yokken, aynı Wi-Fi'daki ya da bir telefonun hotspot'una bağlı cihazlar doğrudan konuşur. QR okutarak bağlanılır; grup, dosya ve sesli not desteklenir. Arada sunucu yoktur.":
+    "Without internet, devices on the same Wi-Fi or connected to one phone's hotspot talk directly. You connect by scanning a QR; groups, files and voice notes are supported. There is no server in between.",
+  "yakın'ı aç": "open Nearby",
+  "Biriyle bir kez eşleşirsin. Sonra yazdığın her mesaj cihazında yeni bir anahtarla şifrelenir ve kısa bir bağlantıya dönüşür. Bağlantıyı istediğin yoldan iletirsin: telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da kâğıtla. Yalnızca eşleştiğin kişi, yalnızca bir kez açabilir.":
+    "You pair with someone once. After that, every message you write is encrypted on your device with a fresh key and turned into a short link. You pass the link on any way you like: by SMS if the phone only has cellular signal, by QR or paper if it has none. Only the person you paired with can open it, and only once.",
+  "mühür'ü aç": "open Seal",
+  'Yakın ve Mühür sayfaları, tarayıcıya "bu sayfa ağa veri gönderemez" diyen bir kuralla yayınlanır. Kural tarayıcı tarafından uygulanır; sayfadaki bir hata bile mesajını bir sunucuya gönderemez.':
+    'The Nearby and Seal pages are published with a rule that tells the browser "this page cannot send data to the network". The browser enforces it; even a bug in the page can\'t send your message to a server.',
+  "sunucu isteyen araçlar": "tools that need a server",
+  "Bu iki araç bir sunucu ve veritabanı ister. Kodları açıktır; isteyen kendi sunucusuna kurar ve o sunucunun işleteni olur. Geliştirme emeği Yakın ve Mühür'e veriliyor; bunlar olduğu gibi duruyor.":
+    "These two tools need a server and a database. Their code is open; anyone can install them on their own server and becomes that server's operator. Development effort goes into Nearby and Seal; these stay as they are.",
+  "Kod ve parolayla açılan geçici, şifreli sohbet odası.":
+    "A temporary, encrypted chat room opened with a code and password.",
+  "çalışma alanı": "workspace",
+  "Kalıcı şifreli kanallar ve görev takibi; alana yalnızca davet edilenler girer.":
+    "Persistent encrypted channels and task tracking; only invited people can enter the space.",
+  "Hiçbir araç her şeyi çözmez. Neyi koruyamadığımızı açıkça yazıyoruz.":
+    "No tool solves everything. We state plainly what we can't protect.",
+  "Açık kaynak (AGPL). Kodu inceleyebilir, kendi cihazında ya da sunucunda çalıştırabilirsin. Yazılım olduğu gibi sunulur; garanti verilmez.":
+    "Open source (AGPL). You can inspect the code and run it on your own device or server. The software is provided as is, with no warranty.",
+  "nasıl çalışır?": "how does it work?",
 };

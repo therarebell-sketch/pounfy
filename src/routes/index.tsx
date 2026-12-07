@@ -213,7 +213,11 @@ function Index() {
         <ArrowRight size={16} aria-hidden="true" />
       </Link>
 
-      <ul className="pv-muted mt-14 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-5 border-t border-[#EDEDED] pt-6 text-sm">
+      <Link to="/nasil" className="mt-5 inline-block text-sm">
+        {t("nasıl çalışır?")}
+      </Link>
+
+      <ul className="pv-muted mt-10 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-5 border-t border-[#EDEDED] pt-6 text-sm">
         <li className="flex items-start gap-2.5">
           <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#111]" aria-hidden="true" />
           {t("Mesajlar parolayla uçtan uca şifrelenir; biz bile okuyamayız.")}

@@ -116,9 +116,12 @@ export function useScreenGuard() {
 export function SecretToggle({
   className = "",
   locked = false,
+  labeled = false,
 }: {
   className?: string;
   locked?: boolean;
+  /** Simgenin altında adı da yazsın (oda araç çubuğu). */
+  labeled?: boolean;
 }) {
   const t = useT();
   const on = useSecretMode();
@@ -126,9 +129,11 @@ export function SecretToggle({
     <button
       disabled={locked}
       className={
-        on
-          ? `pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white ${className}`
-          : `pv-icon-btn h-10 w-10 ${className}`
+        labeled
+          ? `pv-tool ${className}`
+          : on
+            ? `pv-icon-btn h-10 w-10 border-[#111] bg-[#111] text-white ${className}`
+            : `pv-icon-btn h-10 w-10 ${className}`
       }
       aria-pressed={on}
       aria-label={
@@ -148,6 +153,7 @@ export function SecretToggle({
       onClick={() => setSecretMode(!on)}
     >
       {on ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      {labeled && <span>{t("gizli mod")}</span>}
     </button>
   );
 }

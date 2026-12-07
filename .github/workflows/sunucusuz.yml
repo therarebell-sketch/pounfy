@@ -1,0 +1,43 @@
+# Sunucusuz araçları (Yakın + Mühür) GitHub Pages'e yayınlar.
+# Yalnızca statik dosyalar yayınlanır; sunucu kodu ya da veritabanı yoktur.
+#
+# Bir kez yapılacak ayar: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# (Ücretsiz planda Pages yalnızca herkese açık depolarda çalışır.)
+name: sunucusuz araçları yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      # Şifreleme testleri geçmeden hiçbir şey yayınlanmaz.
+      - run: npm test
+      - run: npm run sunucusuz
+      - run: npm run sunucusuz:tek
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-sunucusuz
+      - id: deploy
+        uses: actions/deploy-pages@v4
