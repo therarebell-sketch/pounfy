@@ -184,6 +184,7 @@ const LIMITS = [
   "Bir web sayfası kodunu yayınlandığı yerden alır; yayınlayan kodu değiştirebilir. Tek dosyalık sürümü indirip hep onu kullanmak bu riski azaltır.",
   "Bağlantıyı taşıyan kanal (operatör, mesajlaşma uygulaması) içeriği göremez ama kimin kime ne zaman bir şey gönderdiğini görür.",
   "Anahtarlar tarayıcının deposunda durur; tarayıcı verilerini silmek eşleşmeleri de siler.",
+  "Mühür yeni tarayıcı sürümleri ister (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). Eski tarayıcıda sayfa bunu söyler ve çalışmaz.",
   "Aktarıcı kullanırsan onu işleten kişi IP adresini ve ne zaman, hangi kutuya paket bıraktığını ya da aldığını görür; paketleri silebilir ya da geciktirebilir. Mesajı açamaz.",
 ];
 

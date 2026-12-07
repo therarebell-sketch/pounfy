@@ -67,6 +67,9 @@ npm run sunucusuz && npm run sunucusuz:tek
 - `dist-sunucusuz/`: the same tools as a static folder. Put it anywhere that serves https;
   this is how phones use it, and after the first visit it works offline.
 
+**Browsers:** Seal needs X25519 in WebCrypto: Chrome 133+, Safari / iOS 17+, Firefox 130+,
+Samsung Internet 29+. In an older browser the page says so instead of running.
+
 Details, installing the server-backed tools, and installing with an AI assistant:
 [docs/SETUP.md](docs/SETUP.md).
 

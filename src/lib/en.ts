@@ -780,4 +780,19 @@ export const EN: Record<string, string> = {
   "Tek istisna aktarıcılı Mühür sayfasıdır: mühürlü paketleri seçtiğin aktarıcıya gönderebilsin diye ağa açıktır. O sayfa da başka yerden kod ya da dosya yükleyemez.":
     "The one exception is the relay version of Seal: it is open to the network so it can send sealed packets to the relay you choose. Even that page can't load code or files from anywhere else.",
   "mesajı aç": "open",
+  "bu tarayıcı mühür'ü açamıyor": "this browser can't run seal",
+  "Mühür, tarayıcının kendi şifreleme özelliklerinden birini (X25519) kullanır. Bu tarayıcıda o özellik yok; bu yüzden davet ve mesaj oluşturulamaz.":
+    "Seal uses one of the browser's own cryptography features (X25519). This browser doesn't have it, so invites and messages can't be created.",
+  "Tarayıcını ya da telefonunun yazılımını güncelle.":
+    "Update your browser or your phone's software.",
+  "Şu sürümler çalışır: Chrome 133 ve üstü, Safari / iPhone iOS 17 ve üstü, Firefox 130 ve üstü, Samsung Internet 29 ve üstü.":
+    "These versions work: Chrome 133 or later, Safari / iPhone iOS 17 or later, Firefox 130 or later, Samsung Internet 29 or later.",
+  'Bağlantıyı bir uygulamanın içinden (WhatsApp, Instagram vb.) açtıysan, menüden "tarayıcıda aç" de.':
+    'If you opened the link inside an app (WhatsApp, Instagram, etc.), use its menu to "open in browser".',
+  "Bu cihazda kayıt yapılamadı: tarayıcının deposu dolu ya da gizli sekmede kapalı. Normal bir sekmede tekrar dene.":
+    "Couldn't save on this device: the browser's storage is full or turned off in a private tab. Try again in a normal tab.",
+  "Bir şeyler ters gitti. Sayfayı yenileyip tekrar dene; olmazsa tarayıcını güncelle.":
+    "Something went wrong. Reload the page and try again; if that doesn't help, update your browser.",
+  "Mühür yeni tarayıcı sürümleri ister (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). Eski tarayıcıda sayfa bunu söyler ve çalışmaz.":
+    "Seal needs recent browser versions (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). In an older browser the page says so and doesn't run.",
 };

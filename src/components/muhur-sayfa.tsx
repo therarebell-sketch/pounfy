@@ -18,7 +18,14 @@ import { cleanName, validName } from "@/lib/ad";
 import { fromFile, shareLink } from "@/lib/adres";
 import { useLang, useT } from "@/lib/dil";
 import { confirmLock, lockReady } from "@/lib/kilit";
-import { cleanRelay, looksLikePacket, MAX_TEXT_BYTES, parseInvite, textBytes } from "@/lib/mandal";
+import {
+  cleanRelay,
+  looksLikePacket,
+  MAX_TEXT_BYTES,
+  parseInvite,
+  textBytes,
+  x25519Supported,
+} from "@/lib/mandal";
 import type { SyncResult } from "@/lib/muhur-aktarici";
 import {
   acceptInvite,
@@ -124,6 +131,11 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
   }, []);
   const viewRef = useRef<View | null>(null);
   viewRef.current = view;
+  // null: henüz bakılmadı. false: bu tarayıcıda Mühür çalışamaz.
+  const [supported, setSupported] = useState<boolean | null>(null);
+  useEffect(() => {
+    void x25519Supported().then(setSupported);
+  }, []);
 
   // Aktarıcıyla eşitle: bekleyenleri gönder, gelenleri al. `relay` yoksa hiçbir şey yapmaz.
   const sync = useCallback(async () => {
@@ -159,7 +171,7 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
     async (next: View) => {
       if (next.v === "tamamla") {
         // Yanıt kodu: bu cihazda bekleyen davetle tamamla.
-        const c = await completeInvite(next.reply);
+        const c = await completeInvite(next.reply).catch(() => null);
         refresh();
         setView(
           c
@@ -192,7 +204,17 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
     return () => window.removeEventListener("hashchange", onHash);
   }, [go, refresh]);
 
-  if (!view) return null;
+  if (!view || supported === null) return null;
+  if (!supported)
+    return (
+      <section className="pt-4 max-sm:pt-0">
+        {back}
+        <p className="pv-muted mb-2 flex items-center gap-1.5 text-sm">
+          <Stamp size={14} aria-hidden="true" /> {t("mühürlü mesaj")}
+        </p>
+        <Unsupported />
+      </section>
+    );
   const home = () => {
     refresh();
     setView({ v: "ana" });
@@ -293,6 +315,41 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
       )}
     </section>
   );
+}
+
+/** Tarayıcı X25519'u desteklemiyorsa: ne olduğunu ve ne yapılacağını söyler. */
+function Unsupported() {
+  const t = useT();
+  return (
+    <>
+      <h1 className="pv-h1">{t("bu tarayıcı mühür'ü açamıyor")}</h1>
+      <p className="pv-muted mb-4 max-w-[560px]">
+        {t(
+          "Mühür, tarayıcının kendi şifreleme özelliklerinden birini (X25519) kullanır. Bu tarayıcıda o özellik yok; bu yüzden davet ve mesaj oluşturulamaz.",
+        )}
+      </p>
+      <ul className="m-0 mb-4 flex max-w-[560px] list-disc flex-col gap-1 pl-5 text-[15px]">
+        <li>{t("Tarayıcını ya da telefonunun yazılımını güncelle.")}</li>
+        <li>
+          {t(
+            "Şu sürümler çalışır: Chrome 133 ve üstü, Safari / iPhone iOS 17 ve üstü, Firefox 130 ve üstü, Samsung Internet 29 ve üstü.",
+          )}
+        </li>
+        <li>
+          {t(
+            'Bağlantıyı bir uygulamanın içinden (WhatsApp, Instagram vb.) açtıysan, menüden "tarayıcıda aç" de.',
+          )}
+        </li>
+      </ul>
+    </>
+  );
+}
+
+/** Beklenmeyen bir hatayı kullanıcıya gösterilecek kısa bir metne çevirir. */
+function failText(e: unknown) {
+  return e instanceof DOMException && e.name === "QuotaExceededError"
+    ? "Bu cihazda kayıt yapılamadı: tarayıcının deposu dolu ya da gizli sekmede kapalı. Normal bir sekmede tekrar dene."
+    : "Bir şeyler ters gitti. Sayfayı yenileyip tekrar dene; olmazsa tarayıcını güncelle.";
 }
 
 function Home({
@@ -685,6 +742,7 @@ function Invite({
   const [code, setCode] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
   const [useRelay, setUseRelay] = useState(!!relay);
+  const [error, setError] = useState<string | null>(null);
   const viaRelay = !!relay && useRelay;
   if (!code)
     return (
@@ -697,8 +755,13 @@ function Invite({
           className="flex max-w-[480px] flex-col gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (validName(name))
+            if (!validName(name)) return;
+            setError(null);
+            try {
               setCode(await createInvite(cleanName(name), viaRelay ? relay : null));
+            } catch (err) {
+              setError(failText(err));
+            }
           }}
         >
           <NameField value={name} onChange={setName} />
@@ -729,6 +792,11 @@ function Invite({
               {t("vazgeç")}
             </button>
           </div>
+          {error && (
+            <p role="alert" className="m-0 text-sm">
+              {t(error)}
+            </p>
+          )}
         </form>
       </>
     );
@@ -818,10 +886,14 @@ function Join({
           e.preventDefault();
           if (!validName(name)) return;
           setBusy(true);
-          const r = await acceptInvite(invite, cleanName(name), relayPage);
+          try {
+            const r = await acceptInvite(invite, cleanName(name), relayPage);
+            if (r) onDone(r.contact, r.reply);
+            else setError(true);
+          } catch {
+            setError(true);
+          }
           setBusy(false);
-          if (r) onDone(r.contact, r.reply);
-          else setError(true);
         }}
       >
         <NameField value={name} onChange={setName} />
@@ -1137,7 +1209,10 @@ function Opening({ packet, onResult }: { packet: string; onResult: (r: OpenResul
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!needLock) void openAny(packet).then(onResult);
+    if (!needLock)
+      void openAny(packet)
+        .catch((): OpenResult => ({ kind: "taninmadi" }))
+        .then(onResult);
   }, [needLock, packet, onResult]);
   if (!needLock) return <p className="pv-muted">{t("açılıyor…")}</p>;
   return (
@@ -1153,7 +1228,8 @@ function Opening({ packet, onResult }: { packet: string; onResult: (r: OpenResul
         onClick={async () => {
           setBusy(true);
           setFailed(false);
-          if (await confirmLock()) onResult(await openAny(packet));
+          if (await confirmLock())
+            onResult(await openAny(packet).catch((): OpenResult => ({ kind: "taninmadi" })));
           else setFailed(true);
           setBusy(false);
         }}

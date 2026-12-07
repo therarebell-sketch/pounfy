@@ -100,6 +100,26 @@ export async function generateKeyPair(): Promise<KeyPair> {
   };
 }
 
+let x25519: Promise<boolean> | null = null;
+
+/**
+ * Bu tarayıcı WebCrypto'da X25519'u destekliyor mu? (Chrome 133+, Safari / iOS 17+,
+ * Firefox 130+, Samsung Internet 29+.) Desteklemeyen tarayıcıda Mühür çalışamaz; yerine başka
+ * bir kitaplık kullanılmaz, kullanıcıya tarayıcıyı güncellemesi söylenir.
+ */
+export function x25519Supported(): Promise<boolean> {
+  x25519 ??= (async () => {
+    try {
+      if (!globalThis.crypto?.subtle) return false;
+      const kp = await generateKeyPair();
+      return kp.pub.length === 32;
+    } catch {
+      return false;
+    }
+  })();
+  return x25519;
+}
+
 /** X25519. Geçersiz (küçük mertebeli) açık anahtarda WebCrypto hata fırlatır. */
 async function dh(priv: B, pub: B): Promise<B> {
   const sk = await crypto.subtle.importKey("pkcs8", priv, { name: "X25519" }, false, [

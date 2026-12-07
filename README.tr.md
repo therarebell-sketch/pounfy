@@ -57,6 +57,9 @@ npm run sunucusuz && npm run sunucusuz:tek
 - `dist-sunucusuz/`: aynı araçların statik klasörü. https sunan herhangi bir yere koyun;
   telefonlarda böyle kullanılır, bir kez açıldıktan sonra internetsiz çalışır.
 
+**Tarayıcılar:** Mühür, WebCrypto'da X25519 ister: Chrome 133+, Safari / iOS 17+, Firefox 130+,
+Samsung Internet 29+. Daha eski bir tarayıcıda sayfa çalışmak yerine bunu söyler.
+
 Ayrıntı, sunucu isteyen araçların kurulumu ve yapay zekâ asistanıyla kurulum:
 [docs/KURULUM.md](docs/KURULUM.md).
 
