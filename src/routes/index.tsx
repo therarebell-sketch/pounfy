@@ -11,7 +11,7 @@ import {
   Stamp,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   randomRoomCode,
   rememberRoomName,
@@ -20,7 +20,7 @@ import {
   validName,
 } from "@/lib/db";
 import { useT } from "@/lib/dil";
-import { MIN_PASSWORD, strongPassword } from "@/lib/sifre";
+import { strongPassword, tidyPassword, validPassword } from "@/lib/sifre";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -49,12 +49,15 @@ function Index() {
   const [show, setShow] = useState(false);
   const [name, setName] = useState("");
   const navigate = useNavigate();
+  // Parolayı insan seçmez: sayfa açılınca cihaz üretir. Var olan bir odaya giren, kendisine
+  // verilen parolayı bunun üzerine yapıştırır.
+  useEffect(() => {
+    setPassword((p) => p || strongPassword());
+    setShow(true);
+  }, []);
   const normalized = toCode(code);
   const valid =
-    normalized.length >= 3 &&
-    normalized.length <= 64 &&
-    password.length >= MIN_PASSWORD &&
-    validName(name);
+    normalized.length >= 3 && normalized.length <= 64 && validPassword(password) && validName(name);
 
   return (
     <section className="pt-4 max-sm:pt-0">
@@ -116,14 +119,14 @@ function Index() {
             id="parola"
             type={show ? "text" : "password"}
             className="pv-input min-w-0 flex-1"
-            placeholder="••••••••"
+            placeholder={t("sana verilen parolayı yapıştır")}
             autoComplete="off"
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
             maxLength={128}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => setPassword(tidyPassword(e.target.value))}
           />
           <button
             type="button"
@@ -137,8 +140,8 @@ function Index() {
           <button
             type="button"
             className="pv-icon-btn"
-            aria-label={t("Güçlü parola üret")}
-            title={t("Güçlü parola üret")}
+            aria-label={t("Yeni parola üret")}
+            title={t("Yeni parola üret")}
             onClick={() => {
               setPassword(strongPassword());
               setShow(true);
@@ -148,10 +151,12 @@ function Index() {
           </button>
         </div>
         <p className="pv-muted text-[13px]">
-          {password && password.length < MIN_PASSWORD
-            ? t("En az 8 karakter.")
+          {password && !validPassword(password)
+            ? t(
+                "Bu parola sistemin ürettiği biçimde değil. Sana verilen parolayı eksiksiz yapıştır.",
+              )
             : t(
-                "Uzun ve tahmin edilemez olsun; zar simgesi güçlü bir parola üretir. Parola cihazından çıkmaz.",
+                "Parolayı cihazın üretir; kendin yazamazsın. Yeni oda için bu parolayı kullan, var olan odaya girmek için sana verileni yapıştır. Parola cihazından çıkmaz.",
               )}
         </p>
         <label htmlFor="mahlas" className="mt-3 text-sm font-medium">

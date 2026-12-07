@@ -25,7 +25,7 @@ import {
   type Sealed,
 } from "@/lib/muhur";
 import { dropPacket, flushOutbox, type DropStatus } from "@/lib/muhur-gonder";
-import { MIN_PASSWORD, roomSecrets } from "@/lib/sifre";
+import { roomSecrets, tidyPassword, validPassword } from "@/lib/sifre";
 
 // Mühürlü mesaj: internetsiz yazılır, SMS / QR / elden taşınır, odadakiler açar.
 // Bağlantı (#…) sunucuya gitmez. Bu sayfa çevrimdışı da açılır (public/sw.js).
@@ -149,7 +149,7 @@ function RoomFields({
         spellCheck={false}
         maxLength={128}
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => setPassword(tidyPassword(e.target.value))}
       />
     </>
   );
@@ -175,7 +175,7 @@ function Compose({ onQueued }: { onQueued: () => void }) {
   const roomCode = toCode(code);
   const canSeal =
     roomCode.length >= 3 &&
-    password.length >= MIN_PASSWORD &&
+    validPassword(password) &&
     validName(name) &&
     bytes > 0 &&
     bytes <= MAX_TEXT_BYTES;
@@ -235,7 +235,7 @@ function Compose({ onQueued }: { onQueued: () => void }) {
         }}
       >
         <RoomFields code={code} password={password} setCode={setCode} setPassword={setPassword} />
-        {password.length >= MIN_PASSWORD && !knownGood && (
+        {validPassword(password) && !knownGood && (
           <p className="pv-muted m-0 text-[13px]">
             {t("İnternet olmadan parola kontrol edilemez; doğru yazdığından emin ol.")}
           </p>
@@ -560,7 +560,7 @@ function Receive({
           onSubmit={async (e) => {
             e.preventDefault();
             const c = toCode(code);
-            if (c.length < 3 || password.length < MIN_PASSWORD) return;
+            if (c.length < 3 || !validPassword(password)) return;
             setBusy(true);
             setError(null);
             const o = await openPacket(await roomSecrets(c, password), paket);

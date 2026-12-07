@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { open, openName, roomSecrets, seal, sealName, strongPassword } from "@/lib/sifre";
+import {
+  open,
+  openName,
+  roomSecrets,
+  seal,
+  sealName,
+  strongPassword,
+  tidyPassword,
+  validPassword,
+} from "@/lib/sifre";
 import { packSignal, signalToSdp, unpackSignal } from "@/lib/yakin";
 
 describe("oda şifreleme", () => {
@@ -35,7 +44,16 @@ describe("oda şifreleme", () => {
     expect(await openName(s1.key, "eski-isim")).toBe("eski-isim");
   });
   it("güçlü parola biçimi", () => {
-    expect(strongPassword()).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
+    const p = strongPassword();
+    expect(p).toMatch(/^([a-z2-9]{4}-){5}[a-z2-9]{2}$/);
+    expect(validPassword(p)).toBe(true);
+    expect(validPassword(tidyPassword(`  ${p.toUpperCase()} `))).toBe(true);
+    // Elle yazılmış, eksik ya da bir harfi değişmiş parola kabul edilmez.
+    expect(validPassword("ahmet2024!")).toBe(false);
+    expect(validPassword(p.slice(0, -1))).toBe(false);
+    const i = 2;
+    expect(validPassword(p.slice(0, i) + (p[i] === "a" ? "b" : "a") + p.slice(i + 1))).toBe(false);
+    expect(new Set(Array.from({ length: 50 }, strongPassword)).size).toBe(50);
   });
 });
 

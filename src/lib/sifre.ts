@@ -55,7 +55,7 @@ async function derive(code: string, password: string): Promise<RoomSecrets> {
     "deriveBits",
   ]);
   const master = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: enc.encode(`pervay:${code}`), iterations: 300_000, hash: "SHA-256" },
+    { name: "PBKDF2", salt: enc.encode(`pervay:${code}`), iterations: 600_000, hash: "SHA-256" },
     base,
     256,
   );
@@ -132,12 +132,39 @@ export async function openName(key: CryptoKey, stored: string) {
   return (await open(key, stored.slice(17))) ?? "?";
 }
 
-/** Güçlü ve okunabilir rastgele parola: "k7m2-x9qp-r4tz" (yaklaşık 60 bit). */
-export function strongPassword() {
-  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
-  const pick = crypto.getRandomValues(new Uint32Array(12));
-  const chars = Array.from(pick, (n) => abc[n % abc.length]).join("");
-  return `${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+// Oda parolasını insan seçmez, cihaz üretir: tahmin edilebilir parola bu sistemin en zayıf
+// halkasıydı. Üretilen parola 20 rastgele karakter (yaklaşık 99 bit) ve 2 denetim karakteri
+// taşır: "k7m2-x9qp-r4tz-b8nd-w3hj-c5". Denetim karakterleri gizlilik katmaz; yalnızca elle
+// uydurulmuş ya da eksik yapıştırılmış parolaları formda geri çevirmeye yarar.
+const ABC = "abcdefghjkmnpqrstuvwxyz23456789";
+const PASSWORD_RE = /^([a-hjkmnp-z2-9]{4}-){5}[a-hjkmnp-z2-9]{2}$/;
+
+function checkChars(body: string) {
+  let sum = 0;
+  for (let i = 0; i < body.length; i++) sum += ABC.indexOf(body[i]!) * (i + 1);
+  sum %= ABC.length * ABC.length;
+  return ABC[Math.floor(sum / ABC.length)]! + ABC[sum % ABC.length]!;
 }
 
-export const MIN_PASSWORD = 8;
+/** Cihazda üretilen güçlü oda parolası (yaklaşık 99 bit). */
+export function strongPassword() {
+  // Yanlılık olmasın diye 31'in katı olmayan değerler atılır.
+  const chars: string[] = [];
+  while (chars.length < 20) {
+    for (const b of crypto.getRandomValues(new Uint8Array(32))) {
+      if (b < 248 && chars.length < 20) chars.push(ABC[b % ABC.length]!);
+    }
+  }
+  const body = chars.join("");
+  return `${body.match(/.{4}/g)!.join("-")}-${checkChars(body)}`;
+}
+
+/** Yapıştırılan parolayı toparlar: boşlukları atar, küçük harfe çevirir. */
+export const tidyPassword = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+
+/** Parola bu cihazın (ya da karşı tarafın cihazının) ürettiği biçimde mi? */
+export function validPassword(password: string) {
+  if (!PASSWORD_RE.test(password)) return false;
+  const body = password.replace(/-/g, "");
+  return checkChars(body.slice(0, 20)) === body.slice(20);
+}

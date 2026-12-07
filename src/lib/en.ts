@@ -571,4 +571,10 @@ export const EN: Record<string, string> = {
   Mühür: "Seal",
   "Bu araçlar bir hizmet değildir: kimsenin mesajını taşımaz ya da saklamaz. Şifreleme cihazında yapılır; iletimi sen seçersin.":
     "These tools are not a service: they carry or store no one's messages. Encryption happens on your device; you choose how to deliver.",
+  "Bu parola sistemin ürettiği biçimde değil. Sana verilen parolayı eksiksiz yapıştır.":
+    "This password isn't in the format the system generates. Paste the password you were given in full.",
+  "sana verilen parolayı yapıştır": "paste the password you were given",
+  "Yeni parola üret": "Generate a new password",
+  "Parolayı cihazın üretir; kendin yazamazsın. Yeni oda için bu parolayı kullan, var olan odaya girmek için sana verileni yapıştır. Parola cihazından çıkmaz.":
+    "Your device generates the password; you can't make up your own. Use this one for a new room, or paste the one you were given to enter an existing room. The password never leaves your device.",
 };

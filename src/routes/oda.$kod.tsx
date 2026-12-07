@@ -40,7 +40,8 @@ import {
 } from "@/lib/kilit";
 import {
   forgetRoomSecrets,
-  MIN_PASSWORD,
+  tidyPassword,
+  validPassword,
   open,
   openName,
   roomSecrets,
@@ -629,7 +630,7 @@ function JoinForm({
           className="flex max-w-[480px] flex-col gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (password.length < MIN_PASSWORD || !validName(name)) return;
+            if (!validPassword(password) || !validName(name)) return;
             setBusy(true);
             setError(null);
             const sec = await roomSecrets(code, password);
@@ -662,10 +663,14 @@ function JoinForm({
             placeholder={t("parola")}
             maxLength={128}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => setPassword(tidyPassword(e.target.value))}
           />
-          {password && password.length < MIN_PASSWORD && (
-            <p className="pv-muted text-[13px]">{t("En az 8 karakter.")}</p>
+          {password && !validPassword(password) && (
+            <p className="pv-muted text-[13px]">
+              {t(
+                "Bu parola sistemin ürettiği biçimde değil. Sana verilen parolayı eksiksiz yapıştır.",
+              )}
+            </p>
           )}
           {initialPassword && password === initialPassword && (
             <p className="pv-muted text-[13px]">{t("Parola bağlantıdan alındı.")}</p>
@@ -688,7 +693,7 @@ function JoinForm({
           <button
             type="submit"
             className="pv-btn"
-            disabled={busy || password.length < MIN_PASSWORD || !validName(name)}
+            disabled={busy || !validPassword(password) || !validName(name)}
           >
             {t("gir")} <ArrowRight size={16} aria-hidden="true" />
           </button>
