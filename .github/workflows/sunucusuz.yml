@@ -30,7 +30,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      # Bağımlılıklar depodaki kilit dosyasından (bun.lock) birebir kurulur.
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       # Şifreleme testleri geçmeden hiçbir şey yayınlanmaz.
       - run: npm test
       - run: npm run sunucusuz
