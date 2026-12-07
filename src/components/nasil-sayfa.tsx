@@ -1,4 +1,4 @@
-import { ArrowRight, Radio, Server, ShieldCheck, Stamp } from "lucide-react";
+import { ArrowRight, Radio, Server, ShieldCheck, Stamp, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/dil";
 
@@ -147,6 +147,25 @@ const AKTARICI: Row[] = [
   ],
 ];
 
+const ODA_SECIM: Row[] = [
+  [
+    "bu cihaz",
+    "Odayı açan telefon ya da bilgisayar sunucu olur; diğerleri ona WebRTC (DTLS) ile doğrudan bağlanır. Herkese açık adresi bulmak için bir STUN sunucusuna (Cloudflare, Google) sorulur; aktarma (TURN) sunucusu yoktur, bu yüzden bazı ağlarda bağlantı kurulamaz. Odayı açan cihaz bütün mesajları görür ve üyelerle IP adreslerini karşılıklı görür. Ekran kapanınca oda biter; mesajlar hiçbir yere yazılmaz.",
+  ],
+  [
+    "kendi aktarıcım",
+    "Anahtarlar Supabase odasındaki gibi paroladan türetilir. Mesaj ve mahlas AES-256-GCM ile şifrelenir, 256–4096 bayta tamamlanır ve aktarıcının belleğinde seçilen süre (1, 6 ya da 24 saat) kadar bekler. Aktarıcı kutu kimliğini, şifreli paketleri, zamanları ve IP adreslerini görür; üyeler birbirinin IP adresini görmez.",
+  ],
+  [
+    "Supabase",
+    'Kendi Supabase projen; odanın bütün özellikleri (roller, ayarlar, herkes için silme). Aşağıdaki "gizli oda · Supabase" ayrıntıları bu seçenek içindir.',
+  ],
+  [
+    "katılma bağlantısı",
+    "Aktarıcı ve Supabase odasında bağlantı parolayı taşıyabilir: gören odaya girer. Parola adresin # kısmındadır ve açılınca adres çubuğundan silinir.",
+  ],
+];
+
 const ODA: Row[] = [
   [
     "anahtar",
@@ -185,6 +204,7 @@ const LIMITS = [
   "Bağlantıyı taşıyan kanal (operatör, mesajlaşma uygulaması) içeriği göremez ama kimin kime ne zaman bir şey gönderdiğini görür.",
   "Anahtarlar tarayıcının deposunda durur; tarayıcı verilerini silmek eşleşmeleri de siler.",
   "Mühür yeni tarayıcı sürümleri ister (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). Eski tarayıcıda sayfa bunu söyler ve çalışmaz.",
+  'Odanın "bu cihaz" seçeneğinde bağlanmak için bir STUN sunucusuna sorulur; odayı açan ile üyeler birbirinin IP adresini görür.',
   "Aktarıcı kullanırsan onu işleten kişi IP adresini ve ne zaman, hangi kutuya paket bıraktığını ya da aldığını görür; paketleri silebilir ya da geciktirebilir. Mesajı açamaz.",
 ];
 
@@ -193,12 +213,14 @@ export function NasilSayfa({
   yakin,
   muhur,
   aktarici,
+  oda,
 }: {
   back?: ReactNode;
   /** Araçların bu kurulumdaki adresleri. */
   yakin?: string;
   muhur?: string;
   aktarici?: string;
+  oda?: string;
 }) {
   const t = useT();
   return (
@@ -218,6 +240,7 @@ export function NasilSayfa({
           ["#yakin", "yakın"],
           ["#muhur", "mühür"],
           ["#aktarici", "aktarıcı"],
+          ["#oda", "oda"],
           ["#ag", "ağ kilidi"],
           ["#sunucu", "sunucu isteyenler"],
           ["#sinirlar", "sınırlar"],
@@ -257,6 +280,16 @@ export function NasilSayfa({
         cta="aktarıcılı mühür'ü aç"
       />
 
+      <Tool
+        id="oda"
+        icon={<Users size={20} />}
+        title="gizli oda"
+        text="Birden çok kişiyle şifreli sohbet. Oda, mesajları dağıtan bir sunucu ister; sunucuyu sen seçersin: bu cihaz, kendi aktarıcın ya da kendi Supabase projen. pounfy sunucu işletmez; odayı açan, seçtiği sunucunun işletenidir."
+        rows={ODA_SECIM}
+        href={oda}
+        cta="oda aç"
+      />
+
       <section id="ag" className="mb-14 scroll-mt-6">
         <h2 className="mt-0 mb-2 text-[22px] font-semibold">{t("ağ kilidi")}</h2>
         <p className="mt-0 mb-3 leading-relaxed">
@@ -269,7 +302,7 @@ export function NasilSayfa({
         </p>
         <p className="pv-muted mt-3 mb-0 text-[15px] leading-relaxed">
           {t(
-            "Tek istisna aktarıcılı Mühür sayfasıdır: mühürlü paketleri seçtiğin aktarıcıya gönderebilsin diye ağa açıktır. O sayfa da başka yerden kod ya da dosya yükleyemez.",
+            'İstisnalar, seçtiğin sunucuyla konuşması gereken sayfalardır: aktarıcılı Mühür, aktarıcı odası ve Supabase odası. Bunlar yalnızca ağa veri gönderebilir; başka yerden kod ya da dosya yükleyemez. "Bu cihaz" odası da ağa istek göndermez ama WebRTC bağlantısı için bir STUN sunucusuna sorar.',
           )}
         </p>
       </section>
@@ -286,10 +319,10 @@ export function NasilSayfa({
         </div>
         <p className="mt-0 mb-5 leading-relaxed">
           {t(
-            "Bu iki araç bir sunucu ve veritabanı ister. Kodları açıktır; isteyen kendi sunucusuna kurar ve o sunucunun işleteni olur. Geliştirme emeği Yakın ve Mühür'e veriliyor; bunlar olduğu gibi duruyor.",
+            "Gizli odanın Supabase seçeneği ve çalışma alanı bir veritabanı ister. Kodları açıktır; isteyen kendi projesine kurar ve o sunucunun işleteni olur.",
           )}
         </p>
-        <h3 className="mt-0 mb-1 text-base font-semibold">{t("gizli oda")}</h3>
+        <h3 className="mt-0 mb-1 text-base font-semibold">{t("gizli oda · Supabase")}</h3>
         <p className="pv-muted mt-0 mb-3 text-[15px]">
           {t("Kod ve parolayla açılan geçici, şifreli sohbet odası.")}
         </p>

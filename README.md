@@ -23,11 +23,11 @@ whoever wants the tools runs them on their own device or their own server.
 | **Nearby** (Yakın)      | Devices side by side scan a QR code and talk directly, with no internet: messages, files, voice notes, groups.                                                                                       | None           |
 | **Seal** (Mühür)        | Two people pair once; after that each message is encrypted on the device with a fresh key and becomes a short link. You carry the link by SMS, QR, email or hand.                                    | None           |
 | **Seal · with a relay** | Same encryption, at a distance: instead of a link, the sealed packet is left at a small relay that you run, and the other side picks it up there. The relay can't open it; it does see IP addresses. | Your own relay |
-| **Secret room**         | A temporary encrypted chat room opened with a code and a password; the server can't see the content.                                                                                                 | Required       |
+| **Secret room**         | Encrypted chat with several people. It needs a server, and you choose it: this device (phone or computer), your own relay, or your own Supabase project. The server can't see the content.           | Required       |
 | **Workspace**           | Persistent encrypted channels and task tracking.                                                                                                                                                     | Required       |
 
-The effort goes into **Nearby** and **Seal**. The secret room and the workspace work, but are kept
-"as is" for people who want to install them on their own server.
+The effort goes into **Nearby**, **Seal** and rooms. The workspace works but is kept "as is" for
+people who want to install it on their own server.
 
 ### Nearby
 
@@ -86,7 +86,11 @@ Details, installing the server-backed tools, and installing with an AI assistant
   may connect to the relay you choose and loads nothing from anywhere else.
 - **Relay:** a store-and-forward mailbox for sealed packets, in memory only, no logs, at most
   72 hours. Mailbox ids are derived from the pairing secret.
-- **Secret room:** the device generates the password; PBKDF2 (600,000 rounds) + HKDF +
+- **Rooms:** "this device" is Nearby's group chat over the internet (WebRTC, a STUN server is
+  asked for the public address; members and the opener see each other's IP). "My own relay"
+  keeps encrypted room packets at your relay for 1–24 hours. Details:
+  [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md#rooms-the-user-chooses-the-server).
+- **Secret room (Supabase):** the device generates the password; PBKDF2 (600,000 rounds) + HKDF +
   AES-256-GCM. The server only sees ciphertext and hashes.
 
 Only the browser's own cryptography library (WebCrypto) is used.
@@ -100,6 +104,9 @@ python3 sunucusuz/dene.py                 # end to end in a browser (Seal)
 python3 sunucusuz/dene-yakin.py           # end to end in a browser (Nearby)
 node aktarici/dene.mjs                    # the relay
 python3 sunucusuz/dene-aktarici.py        # end to end in a browser (Seal + relay)
+python3 sunucusuz/dene-oda-cihaz.py       # room · this device (3 people)
+python3 sunucusuz/dene-oda-aktarici.py    # room · my own relay (3 people)
+python3 sunucusuz/dene-oda-supabase.py    # room · Supabase (Supabase simulated)
 ```
 
 ## Contributing and review

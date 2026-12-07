@@ -127,9 +127,59 @@ Kod: `src/lib/yakin.ts`, `src/components/yakin-sayfa.tsx`.
   bir saldırgana karşı yeterli değildir; kodları yan yanayken okutun. Grupta mesajlar davet
   eden cihaz üzerinden dağıtılır; o cihaz gruptaki her mesajı görür.
 
-## Gizli oda (sunucu ister)
+## Oda: sunucuyu kullanıcı seçer
 
-Kod: `src/lib/sifre.ts`, `src/routes/oda.$kod.tsx`, `docs/oda.sql`.
+Oda (birden çok kişiyle sohbet) her zaman bir sunucu ister. `oda/` sayfası üç seçenek sunar;
+pounfy hiçbirini işletmez. Odayı açan, seçtiği sunucunun işletenidir.
+
+### Oda · bu cihaz
+
+Kod: `src/components/yakin-sayfa.tsx` (`remote` kipi), `src/lib/yakin.ts`, sayfa `oda/cihaz/`.
+
+- Yakın'ın grup sohbetinin internet üzerinden çalışan hali. Odayı açan cihaz sunucudur:
+  her üye ona WebRTC veri kanalıyla (DTLS) bağlanır, mesajlar onun üzerinden dağıtılır.
+- Bağlantı bilgisi (`pu1~` kodları) bir mesajlaşma uygulamasıyla gidip gelir. Herkese açık
+  adres bir STUN sunucusundan (Cloudflare, Google) öğrenilir; aktarma (TURN) sunucusu yoktur.
+- **Korur:** mesajlar hiçbir sunucuya uğramaz ve hiçbir yere yazılmaz; yoldaki kimse içeriği
+  okuyamaz.
+- **Korumaz:**
+  - **STUN sunucusu** bağlanan cihazların IP adreslerini ve bir WebRTC bağlantısı kurulduğunu görür.
+  - **Odayı açan ile her üye birbirinin IP adresini görür.** Üyeler birbirininkini görmez.
+  - **Odayı açan cihaz bütün mesajları görür** (dağıtan odur).
+  - Güvenlik kelimeleri 4 kelimedir (24 bit). Bağlantılar bir uygulamayla taşındığı için araya
+    girme ihtimali yan yana QR okutmaktan yüksektir; kelimeleri telefonla arayıp karşılaştırın.
+  - Ekran kapanırsa ya da sayfa arka plana giderse oda kopar. Bazı mobil ve şirket ağlarında
+    bağlantı hiç kurulamaz.
+  - Sayfa `connect-src 'none'` ile gelir, ama bu kural WebRTC'yi kapsamaz.
+
+### Oda · kendi aktarıcım
+
+Kod: `src/lib/oda-aktarici.ts`, `src/components/oda-aktarici-sayfa.tsx`, `aktarici/sunucu.mjs`
+(`/oda/` uçları), sayfa `oda/aktarici/`.
+
+- Oda kodu ve parola cihazda üretilir. Anahtarlar Supabase odasındaki gibi türetilir
+  (PBKDF2-SHA256 600.000 tur + HKDF). Aktarıcıdaki oda kutusunun kimliği
+  `HMAC(iz anahtarı, "pervay/oda/aktarici/kutu")`'nun ilk 16 baytıdır; koddan tahmin edilemez.
+- Mesaj ve mahlas birlikte AES-256-GCM ile şifrelenir (AAD: `pervay/oda/aktarici/v1|<kutu>`),
+  256/512/1024/2048/4096 bayta tamamlanır. Aktarıcı paketleri seçilen süre (1, 6, 24 saat)
+  boyunca bellekte tutar; okumak silmez, odadaki herkes okur. Oda başına en yeni 500 paket kalır.
+- **Korur:** aktarıcı ve yoldakiler mesajı ve mahlası göremez, değiştiremez. Üyeler birbirinin
+  IP adresini görmez.
+- **Korumaz:**
+  - **Anahtar değişmez, ileri gizlilik yoktur.** Parolayı öğrenen, aktarıcıda bekleyen bütün
+    mesajları okur ve odaya yazabilir. **Katılma bağlantısı parolayı taşır.**
+  - Odadaki herkes aynı anahtarı bilir: bir üye başka bir mahlasla yazabilir.
+  - Aktarıcı IP adreslerini, kutu kimliğini, paket sayısını, boyunu ve zamanını görür;
+    paketleri silebilir ya da geciktirebilir. Eski bir paketi yeniden sunarsa aynı mesaj
+    kimliği yüzünden ikinci kez gösterilmez, ama aktarıcı yeniden başlatılırsa sıra baştan başlar.
+  - Oda sayfası ağa açıktır (`connect-src https: http:`).
+
+### Gizli oda · Supabase (sunucu ister)
+
+Kod: `src/lib/sifre.ts`, `src/routes/oda.$kod.tsx`, `docs/oda.sql`. Sunucusuz pakette
+`oda/supabase/` sayfası aynı odayı açar: kullanıcı kendi Supabase proje adresini ve publishable
+anahtarını girer (bu cihazda saklanır); yönlendirici ve istemci `sunucusuz/shim/` ile değiştirilir.
+Bu sayfada odaya bağlı mühürlü mesaj (`/m`) yoktur.
 
 - Oda parolasını cihaz üretir (yaklaşık 99 bit). Paroladan PBKDF2-SHA256 (600.000 tur) ve HKDF
   ile giriş anahtarı, AES-256-GCM anahtarı ve mahlas izi anahtarı türetilir. Sunucu yalnızca

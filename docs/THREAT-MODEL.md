@@ -134,9 +134,62 @@ Code: `src/lib/yakin.ts`, `src/components/yakin-sayfa.tsx`.
   while side by side. In a group, messages are distributed through the inviting device; that
   device sees every message in the group.
 
-## Secret room (needs a server)
+## Rooms: the user chooses the server
 
-Code: `src/lib/sifre.ts`, `src/routes/oda.$kod.tsx`, `docs/oda.sql`.
+A room (chat with several people) always needs a server. The `oda/` page offers three options;
+pounfy operates none of them. Whoever opens the room operates the server they chose.
+
+### Room · this device
+
+Code: `src/components/yakin-sayfa.tsx` (`remote` mode), `src/lib/yakin.ts`, page `oda/cihaz/`.
+
+- Nearby's group chat working over the internet. The device that opens the room is the server:
+  each member connects to it over a WebRTC data channel (DTLS), and messages are passed on
+  through it.
+- Connection details (`pu1~` codes) travel through a messaging app. The public address is learnt
+  from a STUN server (Cloudflare, Google); there is no relay (TURN) server.
+- **Protects:** messages touch no server and are written nowhere; nobody on the path can read them.
+- **Does not protect:**
+  - **The STUN server** sees the IP addresses of connecting devices and that a WebRTC connection
+    is being set up.
+  - **The opener and each member see each other's IP address.** Members don't see each other's.
+  - **The opening device sees every message** (it is the one passing them on).
+  - The safety words are 4 words (24 bits). Because the links travel through an app, a man in the
+    middle is more likely than with face-to-face QR scanning; call each other and compare the words.
+  - If the screen turns off or the page goes to the background, the room can drop. On some mobile
+    and corporate networks no connection can be made at all.
+  - The page ships with `connect-src 'none'`, but that rule does not cover WebRTC.
+
+### Room · my own relay
+
+Code: `src/lib/oda-aktarici.ts`, `src/components/oda-aktarici-sayfa.tsx`, `aktarici/sunucu.mjs`
+(`/oda/` endpoints), page `oda/aktarici/`.
+
+- The room code and password are generated on the device. Keys are derived as in the Supabase
+  room (PBKDF2-SHA256, 600,000 rounds, + HKDF). The room mailbox id at the relay is the first
+  16 bytes of `HMAC(tag key, "pervay/oda/aktarici/kutu")`; it cannot be guessed from the code.
+- Message and pen name are encrypted together with AES-256-GCM (AAD:
+  `pervay/oda/aktarici/v1|<mailbox>`) and padded to 256/512/1024/2048/4096 bytes. The relay keeps
+  packets in memory for the chosen time (1, 6, 24 hours); reading doesn't delete, everyone in the
+  room reads. The newest 500 packets per room are kept.
+- **Protects:** the relay and anyone on the path cannot see or change the message or pen name.
+  Members don't see each other's IP address.
+- **Does not protect:**
+  - **The key never changes; there is no forward secrecy.** Whoever learns the password reads
+    every message waiting at the relay and can write to the room. **The join link carries the
+    password.**
+  - Everyone in the room knows the same key: a member can write under another pen name.
+  - The relay sees IP addresses, the mailbox id, and the number, size and timing of packets; it
+    can delete or delay packets. If it re-serves an old packet, the same message id keeps it from
+    being shown twice, but if the relay restarts, numbering starts over.
+  - The room page is open to the network (`connect-src https: http:`).
+
+### Secret room · Supabase (needs a server)
+
+Code: `src/lib/sifre.ts`, `src/routes/oda.$kod.tsx`, `docs/oda.sql`. In the serverless package the
+`oda/supabase/` page opens the same room: the user enters their own Supabase project URL and
+publishable key (kept on the device); the router and client are replaced via `sunucusuz/shim/`.
+The room-bound sealed message (`/m`) is not available on that page.
 
 - The device generates the room password (about 99 bits). From the password, PBKDF2-SHA256
   (600,000 rounds) and HKDF derive a login key, an AES-256-GCM key and a pen-name tag key. The

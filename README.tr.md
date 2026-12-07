@@ -23,11 +23,11 @@ araçları isteyen kendi cihazında ya da kendi sunucusunda çalıştırır.
 | **Yakın**               | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                                             | Gerekmez          |
 | **Mühür**               | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır.               | Gerekmez          |
 | **Mühür · aktarıcıyla** | Aynı şifreleme, uzaktan: mühürlü paket bağlantı yerine sizin çalıştırdığınız küçük bir aktarıcıya bırakılır, karşı taraf oradan alır. Aktarıcı açamaz; IP adresini görür. | Kendi aktarıcınız |
-| **Gizli oda**           | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez.                                                                                             | Gerekir           |
+| **Gizli oda**           | Birden çok kişiyle şifreli sohbet. Sunucu ister, sen seçersin: bu cihaz (telefon ya da bilgisayar), kendi aktarıcın ya da kendi Supabase projen. Sunucu içeriği göremez.  | Gerekir           |
 | **Çalışma alanı**       | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                                  | Gerekir           |
 
-Emek **Yakın** ve **Mühür**'e veriliyor. Gizli oda ve çalışma alanı çalışır durumda ama
-"olduğu gibi" duruyor; kendi sunucusuna kurmak isteyenler için.
+Emek **Yakın**, **Mühür** ve odalara veriliyor. Çalışma alanı çalışır durumda ama "olduğu gibi"
+duruyor; kendi sunucusuna kurmak isteyenler için.
 
 ### Yakın
 
@@ -73,7 +73,11 @@ Ayrıntı, sunucu isteyen araçların kurulumu ve yapay zekâ asistanıyla kurul
 - **Yakın:** WebRTC veri kanalı (DTLS), STUN/TURN sunucusu olmadan; bağlantı bilgisi QR ile.
 - **Ağ kilidi:** sunucusuz sayfalar `connect-src 'none'` politikasıyla gelir; tarayıcı,
   sayfanın ağa veri göndermesini engeller.
-- **Gizli oda:** parolayı cihaz üretir; PBKDF2 (600.000 tur) + HKDF + AES-256-GCM. Sunucu
+- **Odalar:** "bu cihaz", Yakın'ın grup sohbetinin internet üzerinden çalışan halidir (WebRTC;
+  herkese açık adres için bir STUN sunucusuna sorulur; üyeler ile odayı açan birbirinin IP
+  adresini görür). "Kendi aktarıcım", şifreli oda paketlerini aktarıcında 1–24 saat tutar.
+  Ayrıntı: [docs/TEHDIT-MODELI.md](docs/TEHDIT-MODELI.md#oda-sunucuyu-kullanıcı-seçer).
+- **Gizli oda (Supabase):** parolayı cihaz üretir; PBKDF2 (600.000 tur) + HKDF + AES-256-GCM. Sunucu
   yalnızca şifreli metni ve özetleri görür.
 
 Yalnızca tarayıcının kendi şifreleme kitaplığı (WebCrypto) kullanılır.
@@ -87,6 +91,9 @@ python3 sunucusuz/dene.py                 # tarayıcıda uçtan uca (Mühür)
 python3 sunucusuz/dene-yakin.py           # tarayıcıda uçtan uca (Yakın)
 node aktarici/dene.mjs                    # aktarıcı
 python3 sunucusuz/dene-aktarici.py        # tarayıcıda uçtan uca (Mühür + aktarıcı)
+python3 sunucusuz/dene-oda-cihaz.py       # oda · bu cihaz (3 kişi)
+python3 sunucusuz/dene-oda-aktarici.py    # oda · kendi aktarıcım (3 kişi)
+python3 sunucusuz/dene-oda-supabase.py    # oda · Supabase (Supabase taklit edilerek)
 ```
 
 ## Katkı ve inceleme

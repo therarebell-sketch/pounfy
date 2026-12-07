@@ -7,11 +7,11 @@ the operator of what they install and is responsible for it (see [Responsibility
 
 There are three separate parts. Most people only need the first.
 
-| Part                       | What is in it          | Server                  | Database                    |
-| -------------------------- | ---------------------- | ----------------------- | --------------------------- |
-| **A. Serverless tools**    | Nearby, Seal           | No                      | No                          |
-| **B. Server-backed tools** | Secret room, workspace | Yes                     | Yes (Supabase / PostgreSQL) |
-| **C. Relay** (optional)    | Seal · with a relay    | A small Node.js program | No                          |
+| Part                       | What is in it                                | Server                  | Database                    |
+| -------------------------- | -------------------------------------------- | ----------------------- | --------------------------- |
+| **A. Serverless tools**    | Nearby, Seal, room · this device (asks STUN) | No                      | No                          |
+| **B. Server-backed tools** | Secret room (Supabase), workspace            | Yes                     | Yes (Supabase / PostgreSQL) |
+| **C. Relay** (optional)    | Seal · with a relay, room · my own relay     | A small Node.js program | No                          |
 
 You need [Node.js](https://nodejs.org) 20 or newer and a copy of this repository.
 
@@ -72,8 +72,12 @@ python3 sunucusuz/dene.py                         # optional: end-to-end test in
 
 ## B. Server-backed tools (secret room, workspace)
 
-This part needs a database and a web server. Whoever installs it becomes the operator of a
-service that carries other people's (encrypted) messages.
+This part needs a database. Whoever installs it becomes the operator of a service that carries
+other people's (encrypted) messages.
+
+**Short path for the secret room only:** do B1 (database), then on the `oda/` page of the
+serverless package choose "Supabase" and enter the project URL and publishable key. The page
+checks the project and opens the room; B2 and B3 are not needed. The workspace needs B2 and B3.
 
 ### B1. Database
 
@@ -153,6 +157,11 @@ That service in the middle also sees IP addresses. Creating accounts and buying 
 are up to you.
 
 ### C3. Using it
+
+The same relay also serves rooms: on the `oda/` page choose "my own relay", enter the address,
+open the room and send the "invite" link.
+
+For Seal:
 
 1. Open the `dist-sunucusuz/aktarici/` page (or the file `dist-sunucusuz/tek/pounfy-aktarici.html`).
    A page opened from a file can also connect to a relay with an `http://` address; that is

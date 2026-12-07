@@ -7,11 +7,11 @@ kurduğu şeyin işleteni ve sorumlusudur (bkz. [Sorumluluk](#sorumluluk)).
 
 Üç ayrı parça vardır. Çoğu kişinin yalnızca birincisine ihtiyacı olur.
 
-| Parça                          | İçinde ne var            | Sunucu                     | Veritabanı                   |
-| ------------------------------ | ------------------------ | -------------------------- | ---------------------------- |
-| **A. Sunucusuz araçlar**       | Yakın, Mühür             | Hayır                      | Hayır                        |
-| **B. Sunucu isteyen araçlar**  | Gizli oda, çalışma alanı | Evet                       | Evet (Supabase / PostgreSQL) |
-| **C. Aktarıcı** (isteğe bağlı) | Mühür · aktarıcıyla      | Küçük bir Node.js programı | Hayır                        |
+| Parça                          | İçinde ne var                               | Sunucu                     | Veritabanı                   |
+| ------------------------------ | ------------------------------------------- | -------------------------- | ---------------------------- |
+| **A. Sunucusuz araçlar**       | Yakın, Mühür, oda · bu cihaz (STUN'a sorar) | Hayır                      | Hayır                        |
+| **B. Sunucu isteyen araçlar**  | Gizli oda (Supabase), çalışma alanı         | Evet                       | Evet (Supabase / PostgreSQL) |
+| **C. Aktarıcı** (isteğe bağlı) | Mühür · aktarıcıyla, oda · kendi aktarıcım  | Küçük bir Node.js programı | Hayır                        |
 
 Gerekenler: [Node.js](https://nodejs.org) 20 ya da üstü ve bu deponun bir kopyası.
 
@@ -68,8 +68,12 @@ python3 sunucusuz/dene.py                         # isteğe bağlı: tarayıcıd
 
 ## B. Sunucu isteyen araçlar (gizli oda, çalışma alanı)
 
-Bu parça bir veritabanı ve bir web sunucusu ister. Kuran kişi, başkalarının (şifreli)
-mesajlarını taşıyan bir hizmetin işleteni olur.
+Bu parça bir veritabanı ister. Kuran kişi, başkalarının (şifreli) mesajlarını taşıyan bir
+hizmetin işleteni olur.
+
+**Yalnızca gizli oda için kısa yol:** B1'i yapın (veritabanı), sonra sunucusuz paketteki
+`oda/` sayfasında "Supabase"i seçip proje adresini ve publishable anahtarı yazın. Sayfa projeyi
+dener ve odayı açar; B2 ve B3 gerekmez. Çalışma alanı için B2 ve B3 gerekir.
 
 ### B1. Veritabanı
 
@@ -146,6 +150,11 @@ Aktarıcının önüne https sağlayan bir şey koyun; örnekler:
 Araya giren bu hizmet de IP adreslerini görür. Hesap açmak ve alan adı almak size aittir.
 
 ### C3. Kullanma
+
+Aynı aktarıcı odalar için de kullanılır: `oda/` sayfasında "kendi aktarıcım"ı seçin, adresi
+yazın, odayı açın ve "davet et" bağlantısını gönderin.
+
+Mühür için:
 
 1. `dist-sunucusuz/aktarici/` sayfasını (ya da `dist-sunucusuz/tek/pounfy-aktarici.html` dosyasını)
    açın. Dosyadan açılan sayfa `http://` adresli bir aktarıcıya da bağlanabilir; yerel ağda

@@ -335,6 +335,7 @@ function render(relay?: RelayApi, oda?: typeof OdaAktariciT, supabase?: () => Re
             yakin={`${root}yakin/`}
             muhur={`${root}muhur/`}
             aktarici={`${root}aktarici/`}
+            oda={`${root}oda/`}
           />
         ) : (
           <Home />

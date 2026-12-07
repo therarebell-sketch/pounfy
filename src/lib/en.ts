@@ -942,4 +942,23 @@ export const EN: Record<string, string> = {
     "This page only connects to the Supabase address you entered.",
   "hesap yok · bu sayfa yalnızca girdiğin Supabase adresine bağlanır":
     "no account · this page only connects to the Supabase address you entered",
+  "Odayı açan telefon ya da bilgisayar sunucu olur; diğerleri ona WebRTC (DTLS) ile doğrudan bağlanır. Herkese açık adresi bulmak için bir STUN sunucusuna (Cloudflare, Google) sorulur; aktarma (TURN) sunucusu yoktur, bu yüzden bazı ağlarda bağlantı kurulamaz. Odayı açan cihaz bütün mesajları görür ve üyelerle IP adreslerini karşılıklı görür. Ekran kapanınca oda biter; mesajlar hiçbir yere yazılmaz.":
+    "The phone or computer that opens the room is the server; the others connect to it directly over WebRTC (DTLS). A STUN server (Cloudflare, Google) is asked to find the public address; there is no relay (TURN) server, so on some networks no connection can be made. The opening device sees every message, and it and the members see each other's IP addresses. When its screen turns off the room ends; messages are written nowhere.",
+  "Anahtarlar Supabase odasındaki gibi paroladan türetilir. Mesaj ve mahlas AES-256-GCM ile şifrelenir, 256–4096 bayta tamamlanır ve aktarıcının belleğinde seçilen süre (1, 6 ya da 24 saat) kadar bekler. Aktarıcı kutu kimliğini, şifreli paketleri, zamanları ve IP adreslerini görür; üyeler birbirinin IP adresini görmez.":
+    "Keys are derived from the password as in the Supabase room. Message and pen name are encrypted with AES-256-GCM, padded to 256–4096 bytes and wait in the relay's memory for the chosen time (1, 6 or 24 hours). The relay sees the mailbox id, encrypted packets, times and IP addresses; members don't see each other's IP addresses.",
+  'Kendi Supabase projen; odanın bütün özellikleri (roller, ayarlar, herkes için silme). Aşağıdaki "gizli oda · Supabase" ayrıntıları bu seçenek içindir.':
+    'Your own Supabase project; all room features (roles, settings, delete for everyone). The "secret room · Supabase" details below apply to this option.',
+  "katılma bağlantısı": "join link",
+  "Aktarıcı ve Supabase odasında bağlantı parolayı taşıyabilir: gören odaya girer. Parola adresin # kısmındadır ve açılınca adres çubuğundan silinir.":
+    "In the relay and Supabase rooms the link can carry the password: whoever sees it can enter. The password sits in the # part of the address and is removed from the address bar when opened.",
+  'Odanın "bu cihaz" seçeneğinde bağlanmak için bir STUN sunucusuna sorulur; odayı açan ile üyeler birbirinin IP adresini görür.':
+    "With the room's \"this device\" option a STUN server is asked in order to connect; the opener and the members see each other's IP addresses.",
+  "Birden çok kişiyle şifreli sohbet. Oda, mesajları dağıtan bir sunucu ister; sunucuyu sen seçersin: bu cihaz, kendi aktarıcın ya da kendi Supabase projen. pounfy sunucu işletmez; odayı açan, seçtiği sunucunun işletenidir.":
+    "Encrypted chat with several people. A room needs a server to pass messages on, and you choose it: this device, your own relay, or your own Supabase project. pounfy runs no server; whoever opens the room operates the server they chose.",
+  "oda aç": "open a room",
+  'İstisnalar, seçtiğin sunucuyla konuşması gereken sayfalardır: aktarıcılı Mühür, aktarıcı odası ve Supabase odası. Bunlar yalnızca ağa veri gönderebilir; başka yerden kod ya da dosya yükleyemez. "Bu cihaz" odası da ağa istek göndermez ama WebRTC bağlantısı için bir STUN sunucusuna sorar.':
+    'The exceptions are pages that must talk to the server you chose: Seal with a relay, the relay room and the Supabase room. These may only send data; they can\'t load code or files from anywhere else. The "this device" room sends no network requests either, but asks a STUN server for its WebRTC connection.',
+  "Gizli odanın Supabase seçeneği ve çalışma alanı bir veritabanı ister. Kodları açıktır; isteyen kendi projesine kurar ve o sunucunun işleteni olur.":
+    "The secret room's Supabase option and the workspace need a database. Their code is open; whoever wants them installs them on their own project and becomes that server's operator.",
+  "gizli oda · Supabase": "secret room · Supabase",
 };

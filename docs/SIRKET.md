@@ -30,12 +30,12 @@
 
 ## Sunucu neyi görür, neyi görmez
 
-| Görür | Göremez |
-| --- | --- |
-| alan adı, üye adları/unvanları/rolleri | mesaj içerikleri |
-| kanal adları, kim hangi kanalda | kanal anahtarları |
+| Görür                                     | Göremez                           |
+| ----------------------------------------- | --------------------------------- |
+| alan adı, üye adları/unvanları/rolleri    | mesaj içerikleri                  |
+| kanal adları, kim hangi kanalda           | kanal anahtarları                 |
 | görevin kime atandığı, safhası, tarihleri | görev başlığı, açıklaması, notlar |
-| kimin ne zaman yazdığı, IP adresleri | cihazların gizli anahtarları |
+| kimin ne zaman yazdığı, IP adresleri      | cihazların gizli anahtarları      |
 
 ## Kendi sunucunuza kurma
 
