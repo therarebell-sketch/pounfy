@@ -102,7 +102,7 @@ export function OdaSayfa({ back, choices }: { back?: ReactNode; choices: ServerC
             </>
           );
           const cls =
-            "block w-full rounded-[14px] border border-[#E2E2E2] bg-white px-5 py-4 text-left no-underline";
+            "block w-full rounded-[14px] border-[1.5px] border-[#111] bg-white px-5 py-4 text-left no-underline";
           return c.href ? (
             <a key={c.id} href={c.href} className={`${cls} hover:bg-[#FAFAFA]`}>
               {body}

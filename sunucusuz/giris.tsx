@@ -149,23 +149,45 @@ function Card({
   icon,
   title,
   text,
+  tags,
+  main = false,
 }: {
   href: string;
   onClick?: (() => void) | undefined;
   icon: ReactNode;
   title: string;
   text: string;
+  /** Kartın altında küçük etiketler (ör. odanın sunucu seçenekleri). */
+  tags?: string[];
+  /** Ana ürün kartı: daha büyük. */
+  main?: boolean;
 }) {
-  const cls =
-    "flex w-full items-center gap-3 rounded-[14px] border border-[#E2E2E2] bg-white px-5 py-4 text-left no-underline hover:bg-[#FAFAFA]";
+  // Siyah çerçeve; koyu temada sayfa ters çevrildiği için beyaz görünür.
+  const cls = `flex w-full items-center gap-3 rounded-[14px] border-[1.5px] border-[#111] bg-white text-left no-underline hover:bg-[#FAFAFA] ${
+    main ? "px-6 py-6" : "px-5 py-4"
+  }`;
   const body = (
     <>
       <span className="shrink-0">{icon}</span>
       <span className="flex-1">
-        <span className="block font-medium">{title}</span>
-        <span className="pv-muted block text-sm">{text}</span>
+        <span className={main ? "block text-[22px] font-semibold" : "block font-medium"}>
+          {title}
+        </span>
+        <span className={main ? "pv-muted mt-1 block" : "pv-muted block text-sm"}>{text}</span>
+        {tags && (
+          <span className="mt-3 flex flex-wrap gap-1.5">
+            {tags.map((x) => (
+              <span
+                key={x}
+                className="rounded-full border border-[#111] px-2.5 py-0.5 text-[12px] font-medium"
+              >
+                {x}
+              </span>
+            ))}
+          </span>
+        )}
       </span>
-      <ArrowRight size={16} aria-hidden="true" />
+      <ArrowRight size={main ? 20 : 16} aria-hidden="true" />
     </>
   );
   return onClick ? (
@@ -195,18 +217,19 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
         </p>
         <div className="flex max-w-[520px] flex-col gap-3">
           <Card
+            main
+            href=""
+            onClick={() => open("oda")}
+            icon={<Users size={26} aria-hidden="true" />}
+            title={t("Oda · kendi aktarıcım")}
+            text={t("Birden çok kişiyle, kendi aktarıcın üzerinden şifreli sohbet.")}
+          />
+          <Card
             href=""
             onClick={() => open("muhur")}
             icon={<Server size={20} aria-hidden="true" />}
             title={t("Mühür · aktarıcıyla")}
             text={t("Uzaktaki biriyle, kendi aktarıcın üzerinden mühürlü mesajlaş.")}
-          />
-          <Card
-            href=""
-            onClick={() => open("oda")}
-            icon={<Users size={20} aria-hidden="true" />}
-            title={t("Oda · kendi aktarıcım")}
-            text={t("Birden çok kişiyle, kendi aktarıcın üzerinden şifreli sohbet.")}
           />
         </div>
         <button type="button" className="pv-link mt-6 text-sm" onClick={() => open("nasil")}>
@@ -229,6 +252,18 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
             )}
       </p>
       <div className="flex max-w-[520px] flex-col gap-3">
+        {!open && (
+          <Card
+            main
+            href={`${root}oda/`}
+            icon={<Users size={26} aria-hidden="true" />}
+            title={t("Gizli oda")}
+            text={t(
+              "Birden çok kişiyle şifreli sohbet. Sunucu gerekir; sen seçersin: bu cihaz, kendi aktarıcın ya da Supabase.",
+            )}
+            tags={[t("bu cihaz"), t("kendi aktarıcım"), t("Supabase")]}
+          />
+        )}
         <Card
           href={`${root}yakin/`}
           onClick={open && (() => open("yakin"))}
@@ -245,16 +280,6 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
             "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.",
           )}
         />
-        {!open && (
-          <Card
-            href={`${root}oda/`}
-            icon={<Users size={20} aria-hidden="true" />}
-            title={t("Gizli oda")}
-            text={t(
-              "Birden çok kişiyle şifreli sohbet. Sunucu gerekir; sen seçersin: bu cihaz, kendi aktarıcın ya da Supabase.",
-            )}
-          />
-        )}
         {!open && (
           <Card
             href={`${root}aktarici/`}
