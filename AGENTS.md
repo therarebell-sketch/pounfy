@@ -71,3 +71,6 @@ Kurallar:
   değişince `npm run kurulum:sql` ile yeniden üretilir.
 - Belgelerdeki güvenlik iddialarını (README, `docs/TEHDIT-MODELI.md`) kodun yaptığından ileri
   taşıma; "denetlenmedi" notunu kaldırma.
+- Belgeler iki dillidir ve birlikte güncellenir: `README.md` (İngilizce, ana) ↔ `README.tr.md`,
+  `docs/SETUP.md` ↔ `docs/KURULUM.md`, `docs/THREAT-MODEL.md` ↔ `docs/TEHDIT-MODELI.md`.
+  README'deki video ve İngilizce ekran görüntüleri `media/` klasöründedir.

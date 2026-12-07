@@ -1,5 +1,7 @@
 # Kurulum
 
+[English](SETUP.md) · **Türkçe**
+
 pounfy bir hizmet değil, yazılımdır. Bu depoyu kimse sizin için çalıştırmaz: kuran kişi,
 kurduğu şeyin işleteni ve sorumlusudur (bkz. [Sorumluluk](#sorumluluk)).
 

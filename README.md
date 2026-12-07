@@ -1,103 +1,116 @@
 # pounfy
 
-İnternet ve sunucu olmadan da çalışan, açık kaynak şifreli iletişim araçları.
-Hesap yok, kurulum yok, kazanç amacı yok.
+**English** · [Türkçe](README.tr.md)
 
-> **Durum: deneysel.** Bağımsız bir güvenlik denetiminden geçmedi. Neye karşı koruduğu ve
-> korumadığı [docs/TEHDIT-MODELI.md](docs/TEHDIT-MODELI.md) dosyasında açıkça yazıyor.
-> Hayati işler için denetlenmiş, yerleşik araçları kullanın.
+Open-source encrypted communication tools that also work without internet and without a server.
+No accounts, no install, no profit motive.
 
-pounfy bir **hizmet değil, yazılımdır.** Bu depo kimsenin mesajını taşımaz ya da saklamaz;
-araçları isteyen kendi cihazında ya da kendi sunucusunda çalıştırır.
+[![pounfy promo film (57 s, silent)](media/pounfy-promo-en.gif)](media/pounfy-promo-en.mp4)
 
-## Araçlar
+Full video: [media/pounfy-promo-en.mp4](media/pounfy-promo-en.mp4)
 
-| Araç                    | Ne yapar                                                                                                                                                                  | Sunucu            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Yakın**               | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                                             | Gerekmez          |
-| **Mühür**               | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır.               | Gerekmez          |
-| **Mühür · aktarıcıyla** | Aynı şifreleme, uzaktan: mühürlü paket bağlantı yerine sizin çalıştırdığınız küçük bir aktarıcıya bırakılır, karşı taraf oradan alır. Aktarıcı açamaz; IP adresini görür. | Kendi aktarıcınız |
-| **Gizli oda**           | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez.                                                                                             | Gerekir           |
-| **Çalışma alanı**       | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                                  | Gerekir           |
+> **Status: experimental.** It has not been independently security-audited. What it protects
+> against and what it does not is written out in [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md).
+> For anything critical, use audited, established tools.
 
-Emek **Yakın** ve **Mühür**'e veriliyor. Gizli oda ve çalışma alanı çalışır durumda ama
-"olduğu gibi" duruyor; kendi sunucusuna kurmak isteyenler için.
+pounfy is **software, not a service.** This repository carries or stores nobody's messages;
+whoever wants the tools runs them on their own device or their own server.
 
-### Yakın
+## Tools
 
-Şebeke çöktüğünde bile çalışır: bir telefon hotspot açar, diğeri bağlanır, QR okutulur.
-Mesajlar hiçbir sunucuya uğramaz.
+| Tool                    | What it does                                                                                                                                                                                         | Server         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| **Nearby** (Yakın)      | Devices side by side scan a QR code and talk directly, with no internet: messages, files, voice notes, groups.                                                                                       | None           |
+| **Seal** (Mühür)        | Two people pair once; after that each message is encrypted on the device with a fresh key and becomes a short link. You carry the link by SMS, QR, email or hand.                                    | None           |
+| **Seal · with a relay** | Same encryption, at a distance: instead of a link, the sealed packet is left at a small relay that you run, and the other side picks it up there. The relay can't open it; it does see IP addresses. | Your own relay |
+| **Secret room**         | A temporary encrypted chat room opened with a code and a password; the server can't see the content.                                                                                                 | Required       |
+| **Workspace**           | Persistent encrypted channels and task tracking.                                                                                                                                                     | Required       |
 
-![Yakın: araçlar, güvenlik kelimeleri, sohbet](docs/gorsel/yakin.png)
+The effort goes into **Nearby** and **Seal**. The secret room and the workspace work, but are kept
+"as is" for people who want to install them on their own server.
 
-### Mühür
+### Nearby
 
-"kırmızı araba evin önünde" cümlesi, yalnızca eşleştiğiniz kişinin bir kez açabileceği kısa
-bir bağlantıya dönüşür. Telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da
-kâğıtla gider. Taşıyan kişi ya da operatör içini göremez.
+Works even when the mobile network is down: one phone opens a hotspot, the other joins, a QR code
+is scanned. Messages never touch a server.
 
-![Mühür: eşleşme, mühürlenmiş bağlantı, açılan mesaj](docs/gorsel/muhur.png)
+![Nearby: tools, safety words, chat](media/nearby.png)
 
-## Hemen dene (sunucusuz araçlar)
+### Seal
+
+The sentence "the red car is outside the house" becomes a short link that only the person you
+paired with can open, and only once. If the phone only has cellular signal it goes by SMS; with
+no signal at all, by QR code or on paper. The carrier or the operator can't see inside.
+
+![Seal: pairing, a sealed link, the opened message](media/seal.png)
+
+### Seal · with a relay
+
+When you are far apart and don't want to carry links by hand, run the relay
+(`node aktarici/sunucu.mjs`, one dependency-free file) on a machine you control. Sealed packets
+wait there until the other side picks them up. Both sides only talk to the relay, never to each
+other. pounfy does not operate a relay.
+
+![Seal with a relay: accepting an invite, handing a message to the relay, the inbox](media/relay.png)
+
+## Try it (serverless tools)
 
 ```sh
 npm install
 npm run sunucusuz && npm run sunucusuz:tek
 ```
 
-- `dist-sunucusuz/tek/pounfy.html`: iki araç tek dosyada, ağa kapalı. Bilgisayarda çift tıklayıp açın.
-- `dist-sunucusuz/tek/pounfy-aktarici.html`: aktarıcılı Mühür, tek dosyada.
-- `node aktarici/sunucu.mjs`: kendi aktarıcınız (isteğe bağlı; bkz. KURULUM.md → C).
-- `dist-sunucusuz/`: aynı araçların statik klasörü. https sunan herhangi bir yere koyun;
-  telefonlarda böyle kullanılır, bir kez açıldıktan sonra internetsiz çalışır.
+- `dist-sunucusuz/tek/pounfy.html`: both tools in a single file, closed to the network.
+  Double-click it on a computer.
+- `dist-sunucusuz/tek/pounfy-aktarici.html`: Seal with a relay, in a single file.
+- `node aktarici/sunucu.mjs`: your own relay (optional; see SETUP.md → C).
+- `dist-sunucusuz/`: the same tools as a static folder. Put it anywhere that serves https;
+  this is how phones use it, and after the first visit it works offline.
 
-Ayrıntı, sunucu isteyen araçların kurulumu ve yapay zekâ asistanıyla kurulum:
-[docs/KURULUM.md](docs/KURULUM.md).
+Details, installing the server-backed tools, and installing with an AI assistant:
+[docs/SETUP.md](docs/SETUP.md).
 
-## Nasıl çalışır (kısaca)
+## How it works (briefly)
 
-- **Mühür:** X25519 ile eşleşme; mesajlarda Signal'in herkese açık
-  [Double Ratchet](https://signal.org/docs/specifications/doubleratchet/) tarifi
-  (HKDF-SHA256, HMAC-SHA256, AES-256-GCM). Yeni bir protokol icat edilmedi. Kod küçük ve tek
-  dosyada: [`src/lib/mandal.ts`](src/lib/mandal.ts). Testlerden biri paketi bu kodu hiç
-  kullanmadan, yalnızca tarife göre açar.
-- **Yakın:** WebRTC veri kanalı (DTLS), STUN/TURN sunucusu olmadan; bağlantı bilgisi QR ile.
-- **Ağ kilidi:** sunucusuz sayfalar `connect-src 'none'` politikasıyla gelir; tarayıcı,
-  sayfanın ağa veri göndermesini engeller.
-- **Gizli oda:** parolayı cihaz üretir; PBKDF2 (600.000 tur) + HKDF + AES-256-GCM. Sunucu
-  yalnızca şifreli metni ve özetleri görür.
+- **Seal:** pairing with X25519; messages use Signal's public
+  [Double Ratchet](https://signal.org/docs/specifications/doubleratchet/) recipe
+  (HKDF-SHA256, HMAC-SHA256, AES-256-GCM). No new protocol was invented. The code is small and
+  in one file: [`src/lib/mandal.ts`](src/lib/mandal.ts). One of the tests opens a packet without
+  using that code at all, only by following the recipe.
+- **Nearby:** a WebRTC data channel (DTLS) with no STUN/TURN server; connection details travel by QR.
+- **Network lock:** the serverless pages ship with a `connect-src 'none'` policy, so the browser
+  stops the page from sending data to the network. The one exception is the relay page, which
+  may connect to the relay you choose and loads nothing from anywhere else.
+- **Relay:** a store-and-forward mailbox for sealed packets, in memory only, no logs, at most
+  72 hours. Mailbox ids are derived from the pairing secret.
+- **Secret room:** the device generates the password; PBKDF2 (600,000 rounds) + HKDF +
+  AES-256-GCM. The server only sees ciphertext and hashes.
 
-Yalnızca tarayıcının kendi şifreleme kitaplığı (WebCrypto) kullanılır.
+Only the browser's own cryptography library (WebCrypto) is used.
 
-## Test
+## Tests
 
 ```sh
-npm test                                  # birim testleri (şifreleme dahil)
-node docs/dene-sql.mjs                    # veritabanı kurulumu (bkz. KURULUM.md)
-python3 sunucusuz/dene.py                 # tarayıcıda uçtan uca (Mühür)
-python3 sunucusuz/dene-yakin.py           # tarayıcıda uçtan uca (Yakın)
+npm test                                  # unit tests (including the cryptography)
+node docs/dene-sql.mjs                    # database install (see SETUP.md)
+python3 sunucusuz/dene.py                 # end to end in a browser (Seal)
+python3 sunucusuz/dene-yakin.py           # end to end in a browser (Nearby)
+node aktarici/dene.mjs                    # the relay
+python3 sunucusuz/dene-aktarici.py        # end to end in a browser (Seal + relay)
 ```
 
-## Katkı ve inceleme
+## Contributing and review
 
-En çok ihtiyaç duyulan şey şifreleme kodunun incelenmesi. `src/lib/mandal.ts` yaklaşık 470
-satırdır. Güvenlik açığı bildirmek için: [docs/TEHDIT-MODELI.md](docs/TEHDIT-MODELI.md#açık-bildirme).
+What is needed most is review of the cryptography code. `src/lib/mandal.ts` is about 550 lines.
+To report a vulnerability: [docs/THREAT-MODEL.md](docs/THREAT-MODEL.md#reporting-vulnerabilities).
 
-## Lisans ve sorumluluk
+**A note on language.** The project started in Turkish. File names, code comments and tool
+names (`yakin` = nearby, `muhur` = seal, `aktarici` = relay, `sunucusuz` = serverless,
+`oda` = room, `tanitim` = promo) are Turkish; the interface is available in Turkish and English,
+and the main documents exist in both languages.
 
-[AGPL-3.0-or-later](LICENSE). Yazılım "olduğu gibi" sunulur, hiçbir garanti verilmez.
-Kendi sunucusunda başkalarına hizmet veren kişi, o hizmetin işleteni ve bulunduğu ülkenin
-kurallarına karşı sorumlusudur. Bu yazılımı kimseye zarar vermek için kullanmayın.
+## License and responsibility
 
----
-
-**English, briefly.** pounfy is a set of open-source (AGPL) encrypted communication tools that
-work without internet and without a server. _Nearby_ connects devices on the same Wi-Fi/hotspot
-directly over WebRTC using QR codes. _Seal_ pairs two people once, then turns each message into
-a short link encrypted with a fresh key (Signal's public Double Ratchet recipe on WebCrypto);
-you carry the link by SMS, QR, email or paper. Build with `npm run sunucusuz` (static folder)
-or `npm run sunucusuz:tek` (single HTML file). **Experimental and not independently audited** —
-see [docs/TEHDIT-MODELI.md](docs/TEHDIT-MODELI.md). The UI is available in Turkish and English.
-
-Bu depo [Lovable](https://lovable.dev) ile de düzenlenebilir; `main` dalına gönderilen
-değişiklikler oraya yansır.
+[AGPL-3.0-or-later](LICENSE). The software is provided "as is", with no warranty. Anyone who
+serves other people from their own server or relay is the operator of that service and is
+responsible under the rules of their own country. Do not use this software to harm anyone.

@@ -1,4 +1,45 @@
-# pounfy aktarıcısı
+# pounfy relay
+
+**English** · [Türkçe](#türkçe)
+
+A small program that carries Seal's sealed packets between two devices that are far apart. It is
+optional: Seal also works without a relay (you carry the link by SMS, QR code or hand).
+
+```sh
+ERISIM=a-long-and-unguessable-key node aktarici/sunucu.mjs
+node aktarici/dene.mjs      # test
+```
+
+`ERISIM` ("access") is the access key that becomes part of the address; `PORT` (default 8790),
+`ADRES` (bind address, default 0.0.0.0) and `SAAT` (hours a packet may wait, default and
+maximum 72) are optional.
+
+- One file, no dependencies (Node.js 20+), no database, writes nothing to disk, keeps no logs.
+- Packets stay in memory; they are deleted once picked up, otherwise they wait at most 72 hours.
+- It **cannot open, change or forge** messages. It **does see** the **IP addresses** of whoever
+  connects, mailbox ids, packet sizes and timing; it can delete or delay packets.
+- Anyone who knows the address (`…/a/<ERISIM>`) can use the relay.
+- Whoever runs this program is the operator of the relay and is responsible under the rules of
+  their own country. pounfy does not operate a relay.
+
+Setup and https: [docs/SETUP.md](../docs/SETUP.md) → C. What it protects and what it does not:
+[docs/THREAT-MODEL.md](../docs/THREAT-MODEL.md).
+
+## Endpoints
+
+| Request                            | What it does                                                       |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `GET /a/<key>`                     | `{"pounfy-aktarici":1}`                                            |
+| `POST /a/<key>/kutu/<mailbox>`     | Leaves the encrypted packet in the body in the mailbox (201).      |
+| `GET /a/<key>/kutu/<mailbox>`      | `{"paketler":[{"n":1,"p":"…"}]}` (`paketler` = packets)            |
+| `POST /a/<key>/kutu/<mailbox>/sil` | Deletes the packets numbered `[n,…]` in the body (`sil` = delete). |
+
+`<mailbox>` is a 22-character id derived from the shared secret of the two paired devices.
+Limits: a packet is at most 700 characters, 100 packets per mailbox, 240 requests per minute per IP.
+
+---
+
+## Türkçe
 
 Mühür'ün mühürlü paketlerini uzaktaki iki cihaz arasında taşıyan küçük program. İsteğe bağlıdır:
 Mühür aktarıcı olmadan da (bağlantıyı SMS, QR ya da elden taşıyarak) çalışır.
@@ -19,7 +60,7 @@ node aktarici/dene.mjs      # test
 Kurulum ve https: [docs/KURULUM.md](../docs/KURULUM.md) → C. Neyi korur, neyi korumaz:
 [docs/TEHDIT-MODELI.md](../docs/TEHDIT-MODELI.md).
 
-## Uçlar
+### Uçlar
 
 | İstek                               | Ne yapar                                       |
 | ----------------------------------- | ---------------------------------------------- |

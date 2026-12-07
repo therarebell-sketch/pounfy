@@ -1,5 +1,7 @@
 # Tehdit modeli: neye karşı korur, neye karşı korumaz
 
+[English](THREAT-MODEL.md) · **Türkçe**
+
 Bu belge pounfy araçlarının güvenlik iddialarını ve sınırlarını yazar. Burada yazmayan bir
 koruma vaat edilmiyor demektir.
 
