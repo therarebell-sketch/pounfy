@@ -277,7 +277,7 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
           icon={<Stamp size={20} aria-hidden="true" />}
           title={t("Mühür")}
           text={t(
-            "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.",
+            "Yazıyı ya da sesi şifrele; SMS, QR ya da istediğin yoldan gönder, parolayı ayrıca söyle. Sunucu gerekmez.",
           )}
         />
         {!open && (

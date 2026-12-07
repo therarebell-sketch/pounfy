@@ -18,13 +18,13 @@ whoever wants the tools runs them on their own device or their own server.
 
 ## Tools
 
-| Tool                    | What it does                                                                                                                                                                                         | Server         |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| **Nearby** (Yakın)      | Devices side by side scan a QR code and talk directly, with no internet: messages, files, voice notes, groups.                                                                                       | None           |
-| **Seal** (Mühür)        | Two people pair once; after that each message is encrypted on the device with a fresh key and becomes a short link. You carry the link by SMS, QR, email or hand.                                    | None           |
-| **Seal · with a relay** | Same encryption, at a distance: instead of a link, the sealed packet is left at a small relay that you run, and the other side picks it up there. The relay can't open it; it does see IP addresses. | Your own relay |
-| **Secret room**         | Encrypted chat with several people. It needs a server, and you choose it: this device (phone or computer), your own relay, or your own Supabase project. The server can't see the content.           | Required       |
-| **Workspace**           | Persistent encrypted channels and task tracking.                                                                                                                                                     | Required       |
+| Tool                    | What it does                                                                                                                                                                                                                                   | Server         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| **Nearby** (Yakın)      | Devices side by side scan a QR code and talk directly, with no internet: messages, files, voice notes, groups.                                                                                                                                 | None           |
+| **Seal** (Mühür)        | Encrypt text or voice on the device. Text becomes a short link (SMS, QR, any app), voice becomes a file; you tell the device-generated 7-word password separately. Pairing once with someone gives a stronger mode with a new key per message. | None           |
+| **Seal · with a relay** | Same encryption, at a distance: instead of a link, the sealed packet is left at a small relay that you run, and the other side picks it up there. The relay can't open it; it does see IP addresses.                                           | Your own relay |
+| **Secret room**         | Encrypted chat with several people. It needs a server, and you choose it: this device (phone or computer), your own relay, or your own Supabase project. The server can't see the content.                                                     | Required       |
+| **Workspace**           | Persistent encrypted channels and task tracking.                                                                                                                                                                                               | Required       |
 
 The effort goes into **Nearby**, **Seal** and rooms. The workspace works but is kept "as is" for
 people who want to install it on their own server.
@@ -38,11 +38,14 @@ is scanned. Messages never touch a server.
 
 ### Seal
 
-The sentence "the red car is outside the house" becomes a short link that only the person you
-paired with can open, and only once. If the phone only has cellular signal it goes by SMS; with
-no signal at all, by QR code or on paper. The carrier or the operator can't see inside.
+The sentence "the red car is outside the house" is encrypted on your phone and becomes a short
+link; a voice message becomes a file. If the phone only has cellular signal the link goes by
+SMS; with no signal at all, by QR code or on paper. The device generates a 7-word password, which
+you tell the other person separately (on the phone, in person). The carrier sees who you sent it
+to, not what it says. For someone you write to often, pairing once gives a stronger mode: a new
+key for every message, and each link opens only once.
 
-![Seal: pairing, a sealed link, the opened message](media/seal.png)
+![Seal: writing, the password and the sealed link, the opened message](media/seal.png)
 
 ### Seal · with a relay
 
@@ -100,7 +103,8 @@ Only the browser's own cryptography library (WebCrypto) is used.
 ```sh
 npm test                                  # unit tests (including the cryptography)
 node docs/dene-sql.mjs                    # database install (see SETUP.md)
-python3 sunucusuz/dene.py                 # end to end in a browser (Seal)
+python3 sunucusuz/dene.py                 # end to end in a browser (Seal, paired)
+python3 sunucusuz/dene-parola.py          # end to end in a browser (Seal, password; text and voice)
 python3 sunucusuz/dene-yakin.py           # end to end in a browser (Nearby)
 node aktarici/dene.mjs                    # the relay
 python3 sunucusuz/dene-aktarici.py        # end to end in a browser (Seal + relay)

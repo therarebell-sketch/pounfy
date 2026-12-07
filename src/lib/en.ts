@@ -973,4 +973,60 @@ export const EN: Record<string, string> = {
     "Members can't turn it off. It's enforced only in the app; it doesn't protect the screen, it makes it harder.",
   "Odayı açan, ekstra gizli modu herkes için açtı.":
     "The room's opener turned on extra secret mode for everyone.",
+  "mühürle, istediğin yoldan gönder": "seal it, send it any way you like",
+  "Yazını ya da sesini bu cihazda şifrele. Yazı kısa bir bağlantıya, ses bir dosyaya dönüşür; SMS, QR ya da istediğin uygulamayla gönder. Açmak için gereken parolayı ayrıca söyle. Taşıyan kime gönderdiğini görür, ne yazdığını göremez. Bu sayfa hiçbir yere veri göndermez.":
+    "Encrypt your text or voice on this device. Text becomes a short link, voice becomes a file; send it by SMS, QR or any app. Tell them the password needed to open it separately. The carrier sees who you sent it to, not what it says. This page sends data nowhere.",
+  "eşleşmeyle (daha güçlü)": "with pairing (stronger)",
+  "Sık yazıştığın biriyle bir kez eşleşirsen parola gerekmez; her mesajın anahtarı değişir ve açılan mesaj bir daha açılamaz.":
+    "If you pair once with someone you write to often, no password is needed; every message gets a new key and an opened message can't be opened again.",
+  "sesli mesaj · {s} sn": "voice message · {s} s",
+  "Sesi sil": "Delete the recording",
+  "mühürlenecek mesaj": "message to seal",
+  "SMS'e sığmaz: kısalt ya da ses kaydet.": "Too long for SMS: shorten it or record your voice.",
+  "ses kaydet": "record voice",
+  "kaydı bitir · {s} sn": "stop recording · {s} s",
+  "Mikrofon açılamadı. Tarayıcıya mikrofon izni ver.":
+    "Couldn't open the microphone. Allow microphone access in the browser.",
+  "Mühürlenemedi. Kısaltıp tekrar dene.": "Couldn't seal it. Shorten it and try again.",
+  "gelen bir bağlantın ya da dosyan mı var?": "got a link or a file?",
+  "mühürlü dosya aç": "open a sealed file",
+  "Bu bir pounfy mühürlü dosyası değil.": "This isn't a pounfy sealed file.",
+  "{x} tarihine kadar geçerli.": "Valid until {x}.",
+  "1. parolayı ayrıca söyle": "1. tell them the password separately",
+  "parolayı kopyala": "copy the password",
+  "Parolayı mesajla aynı yoldan gönderme: telefonla söyle ya da yüz yüze ver. Parolayı bilmeyen açamaz; ikisini birlikte ele geçiren açar. Bu ekrandan çıkınca parola bir daha gösterilmez.":
+    "Don't send the password the same way as the message: say it on the phone or give it in person. Without the password nobody can open it; whoever gets both can. Once you leave this screen the password won't be shown again.",
+  "2. mühürlü mesajı gönder": "2. send the sealed message",
+  'Ses SMS\'e sığmaz. Dosyayı WhatsApp, e-posta ya da istediğin bir yoldan gönder; karşı taraf Mühür sayfasında "mühürlü dosya aç" ile açar.':
+    'Voice doesn\'t fit in SMS. Send the file by WhatsApp, email or any way you like; they open it on the Seal page with "open a sealed file".',
+  "dosyayı paylaş": "share the file",
+  "dosyayı indir": "download the file",
+  "İndirildi: {x}": "Downloaded: {x}",
+  "{n} KB · içinde ne olduğu dışarıdan anlaşılmaz":
+    "{n} KB · its content can't be seen from outside",
+  bitti: "done",
+  "Bu mesajın süresi {y} tarihinde doldu; gösterilmiyor.":
+    "This message expired on {y}; it isn't shown.",
+  "Parolayı bilen biri mühürledi ve yolda değiştirilmedi. Kimin gönderdiğini kanıtlamaz. Bu mesaj saklanmaz.":
+    "Sealed by someone who knows the password, and not changed on the way. It doesn't prove who sent it. This message isn't stored.",
+  "mühürlü bir dosya": "a sealed file",
+  "Açmak için gönderenin sana ayrıca söylediği parolayı yaz.":
+    "To open it, type the password the sender told you separately.",
+  "7 kelime, aralarında boşluk": "7 words, separated by spaces",
+  "Açılamadı: parola yanlış ya da mesaj bozuk. Kelimeleri kontrol et.":
+    "Couldn't open it: wrong password or damaged message. Check the words.",
+  "Yazıyı ya da sesi şifrele; SMS, QR ya da istediğin yoldan gönder, parolayı ayrıca söyle. Sunucu gerekmez.":
+    "Encrypt text or voice; send it by SMS, QR or any way you like, and tell them the password separately. No server needed.",
+  "Ses kaydedilemedi. Tekrar dene.": "Couldn't record. Try again.",
+  "parolayla (varsayılan)": "with a password (default)",
+  "Eşleşme gerekmez. Yazı ya da ses bu cihazda, cihazın ürettiği 7 kelimelik paroladan (63 bit) türetilen anahtarla şifrelenir: PBKDF2-SHA256 600.000 tur + HKDF + AES-256-GCM. Yazı en çok 3 SMS'lik bir bağlantıya, ses bir dosyaya dönüşür. Parola ayrıca söylenir.":
+    "No pairing needed. Text or voice is encrypted on this device with a key derived from a device-generated 7-word password (63 bits): PBKDF2-SHA256 600,000 rounds + HKDF + AES-256-GCM. Text becomes a link of at most 3 SMS, voice becomes a file. The password is told separately.",
+  "parolanın sınırı": "limits of the password",
+  "İleri gizlilik yoktur: parolayı ve bağlantıyı birlikte ele geçiren açar. Süresi dolana kadar istenildiği kadar açılabilir. Kimin gönderdiğini kanıtlamaz; yalnızca parolayı bileni.":
+    "No forward secrecy: whoever captures both the password and the link can open it. Until it expires it can be opened any number of times. It doesn't prove who sent it, only that they knew the password.",
+  eşleşmeyle: "with pairing",
+  "Sık yazışılan biri için daha güçlü yol: aşağıdaki satırlar bu yol içindir.":
+    "The stronger way for someone you write to often; the rows below are about this mode.",
+  "Yazını ya da sesini cihazında şifrelersin. Yazı kısa bir bağlantıya, ses bir dosyaya dönüşür; istediğin yoldan gönderirsin: telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da kâğıtla. Açmak için gereken parolayı ayrıca söylersin. Taşıyan kime gönderildiğini görür, içini göremez. Sık yazıştığın biriyle eşleşirsen parola gerekmez ve her mesajın anahtarı değişir.":
+    "You encrypt your text or voice on your device. Text becomes a short link, voice a file; you send it any way you like: by SMS if the phone only has cellular signal, by QR or on paper if it has none. You tell them the password needed to open it separately. The carrier sees who it was sent to, not what's inside. If you pair with someone you write to often, no password is needed and every message gets a new key.",
 };

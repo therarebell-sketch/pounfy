@@ -24,7 +24,34 @@ job depends on it, use audited, established tools. For review and bug reports se
 - **Browser storage.** Keys live in the browser's local storage. Clearing browser data also
   deletes pairings; anyone else using the same browser profile can reach them.
 
-## Seal (serverless sealed messages)
+## Seal · with a password (default, no pairing)
+
+Code: `src/lib/parola-muhur.ts`, `src/components/muhur-sayfa.tsx` (`SealBox`, `WordOpen`).
+
+- The device generates the password: 7 words from a 512-word list (63 bits). Key:
+  PBKDF2-SHA256(normalised password, random 16-byte salt, 600,000 rounds) → HKDF-SHA256
+  ("pervay/parola-muhur/v1") → AES-256-GCM (AAD "pm1"). Every message has its own salt and key.
+- Text is padded to 64/128/176/240 bytes and becomes a `pm1~` link (at most 3 SMS). Voice is a
+  file (`PNFY1` + the same format); its size is not hidden.
+- The page ships with `connect-src 'none'`. `src/test/parola-muhur.test.ts` contains an
+  independent opener that implements the recipe with `node:crypto` only.
+
+**Protects:** whoever carries the link or file (operator, app, a person in between) cannot read
+or change it without the password. The carrier does see who it was sent to.
+
+**Does not protect / known weaknesses**
+
+- **If the password and the link are both captured, the message opens.** There is no forward
+  secrecy. Sending the password over the same channel as the message removes the protection.
+- **Brute force:** whoever captures the link can try passwords offline. 63 bits and 600,000
+  PBKDF2 rounds per guess make this very expensive, but against a state-level attacker the paired
+  mode is safer.
+- **Re-opening:** until it expires, anyone with the password can open it as often as they like;
+  "opens once" applies only to the paired mode. Expiry relies on the sender's device clock.
+- **Identity:** it means "someone who knows the password sealed it"; it doesn't prove who sent it.
+- The size of a voice file reveals roughly how long the recording is.
+
+## Seal (paired, serverless sealed messages)
 
 Code: `src/lib/mandal.ts`, `src/lib/muhur-kisiler.ts`, `src/components/muhur-sayfa.tsx`.
 

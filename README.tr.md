@@ -18,13 +18,13 @@ araçları isteyen kendi cihazında ya da kendi sunucusunda çalıştırır.
 
 ## Araçlar
 
-| Araç                    | Ne yapar                                                                                                                                                                  | Sunucu            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| **Yakın**               | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                                             | Gerekmez          |
-| **Mühür**               | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır.               | Gerekmez          |
-| **Mühür · aktarıcıyla** | Aynı şifreleme, uzaktan: mühürlü paket bağlantı yerine sizin çalıştırdığınız küçük bir aktarıcıya bırakılır, karşı taraf oradan alır. Aktarıcı açamaz; IP adresini görür. | Kendi aktarıcınız |
-| **Gizli oda**           | Birden çok kişiyle şifreli sohbet. Sunucu ister, sen seçersin: bu cihaz (telefon ya da bilgisayar), kendi aktarıcın ya da kendi Supabase projen. Sunucu içeriği göremez.  | Gerekir           |
-| **Çalışma alanı**       | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                                  | Gerekir           |
+| Araç                    | Ne yapar                                                                                                                                                                                                                                                    | Sunucu            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **Yakın**               | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                                                                                                                               | Gerekmez          |
+| **Mühür**               | Yazıyı ya da sesi cihazda şifreler. Yazı kısa bir bağlantıya (SMS, QR, istediğin uygulama), ses bir dosyaya dönüşür; cihazın ürettiği 7 kelimelik parolayı ayrıca söylersin. Biriyle bir kez eşleşirsen her mesajda anahtarı değişen daha güçlü yol açılır. | Gerekmez          |
+| **Mühür · aktarıcıyla** | Aynı şifreleme, uzaktan: mühürlü paket bağlantı yerine sizin çalıştırdığınız küçük bir aktarıcıya bırakılır, karşı taraf oradan alır. Aktarıcı açamaz; IP adresini görür.                                                                                   | Kendi aktarıcınız |
+| **Gizli oda**           | Birden çok kişiyle şifreli sohbet. Sunucu ister, sen seçersin: bu cihaz (telefon ya da bilgisayar), kendi aktarıcın ya da kendi Supabase projen. Sunucu içeriği göremez.                                                                                    | Gerekir           |
+| **Çalışma alanı**       | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                                                                                                                    | Gerekir           |
 
 Emek **Yakın**, **Mühür** ve odalara veriliyor. Çalışma alanı çalışır durumda ama "olduğu gibi"
 duruyor; kendi sunucusuna kurmak isteyenler için.
@@ -38,11 +38,13 @@ Mesajlar hiçbir sunucuya uğramaz.
 
 ### Mühür
 
-"kırmızı araba evin önünde" cümlesi, yalnızca eşleştiğiniz kişinin bir kez açabileceği kısa
-bir bağlantıya dönüşür. Telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da
-kâğıtla gider. Taşıyan kişi ya da operatör içini göremez.
+"kırmızı araba evin önünde" cümlesi telefonunda şifrelenir ve kısa bir bağlantıya dönüşür;
+sesli mesaj bir dosyaya. Telefon yalnızca şebeke çekiyorsa bağlantı SMS ile, hiç çekmiyorsa QR
+ya da kâğıtla gider. Cihaz 7 kelimelik bir parola üretir; onu karşı tarafa ayrıca söylersin
+(telefonla, yüz yüze). Taşıyan kime gönderdiğini görür, ne yazdığını göremez. Sık yazıştığın
+biriyle bir kez eşleşirsen daha güçlü yol açılır: her mesajda yeni anahtar, her bağlantı bir kez.
 
-![Mühür: eşleşme, mühürlenmiş bağlantı, açılan mesaj](docs/gorsel/muhur.png)
+![Mühür: yazı, parola ve mühürlü bağlantı, açılan mesaj](docs/gorsel/muhur.png)
 
 ## Hemen dene (sunucusuz araçlar)
 
@@ -87,7 +89,8 @@ Yalnızca tarayıcının kendi şifreleme kitaplığı (WebCrypto) kullanılır.
 ```sh
 npm test                                  # birim testleri (şifreleme dahil)
 node docs/dene-sql.mjs                    # veritabanı kurulumu (bkz. KURULUM.md)
-python3 sunucusuz/dene.py                 # tarayıcıda uçtan uca (Mühür)
+python3 sunucusuz/dene.py                 # tarayıcıda uçtan uca (Mühür, eşleşmeyle)
+python3 sunucusuz/dene-parola.py          # tarayıcıda uçtan uca (Mühür, parolayla; yazı ve ses)
 python3 sunucusuz/dene-yakin.py           # tarayıcıda uçtan uca (Yakın)
 node aktarici/dene.mjs                    # aktarıcı
 python3 sunucusuz/dene-aktarici.py        # tarayıcıda uçtan uca (Mühür + aktarıcı)

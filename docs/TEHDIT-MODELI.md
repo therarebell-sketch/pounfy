@@ -23,7 +23,34 @@ hata bildirimi için bkz. [Açık bildirme](#açık-bildirme).
 - **Tarayıcı deposu.** Anahtarlar tarayıcının yerel deposunda durur. Tarayıcı verilerini silmek
   eşleşmeleri de siler; aynı tarayıcı profilini kullanan başka biri onlara erişir.
 
-## Mühür (sunucusuz mühürlü mesaj)
+## Mühür · parolayla (varsayılan, eşleşme yok)
+
+Kod: `src/lib/parola-muhur.ts`, `src/components/muhur-sayfa.tsx` (`SealBox`, `WordOpen`).
+
+- Parolayı cihaz üretir: 512 kelimelik listeden 7 kelime (63 bit). Anahtar:
+  PBKDF2-SHA256(sadeleştirilmiş parola, rastgele 16 bayt tuz, 600.000 tur) → HKDF-SHA256
+  ("pervay/parola-muhur/v1") → AES-256-GCM (AAD "pm1"). Her mesajın tuzu ve anahtarı ayrıdır.
+- Yazı 64/128/176/240 bayta tamamlanır ve `pm1~` bağlantısına dönüşür (en çok 3 SMS). Ses bir
+  dosyadır (`PNFY1` + aynı biçim); boyu gizlenmez.
+- Sayfa `connect-src 'none'` ile gelir. `src/test/parola-muhur.test.ts` içinde tarifi yalnızca
+  `node:crypto` ile uygulayan bağımsız bir açıcı vardır.
+
+**Korur:** bağlantıyı ya da dosyayı taşıyan (operatör, uygulama, aracı) parolayı bilmiyorsa içini
+okuyamaz, değiştiremez. Taşıyan kime gönderildiğini görür.
+
+**Korumaz / bilinen zayıflıklar**
+
+- **Parola ile bağlantı birlikte ele geçerse mesaj açılır.** İleri gizlilik yoktur. Parola
+  mesajla aynı kanaldan gönderilirse koruma kalmaz.
+- **Kaba kuvvet:** bağlantıyı ele geçiren parolayı çevrimdışı deneyebilir. 63 bit ve her deneme
+  için 600.000 tur PBKDF2 bunu çok pahalı kılar ama devlet ölçeğinde bir saldırgana karşı
+  eşleşmeli yol daha güvenlidir.
+- **Tekrar açma:** süresi dolana kadar parolayı bilen istediği kadar açar; "bir kez açılır"
+  yalnızca eşleşmeli yolda geçerlidir. Süre, gönderenin cihaz saatine dayanır.
+- **Kimlik:** "parolayı bilen biri mühürledi" demektir; kimin gönderdiğini kanıtlamaz.
+- Ses dosyasının boyu, kaydın yaklaşık uzunluğunu belli eder.
+
+## Mühür (eşleşmeyle, sunucusuz mühürlü mesaj)
 
 Kod: `src/lib/mandal.ts`, `src/lib/muhur-kisiler.ts`, `src/components/muhur-sayfa.tsx`.
 

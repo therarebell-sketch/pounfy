@@ -1,6 +1,13 @@
 import {
   Check,
   Copy,
+  Download,
+  FileUp,
+  Mic,
+  Send,
+  Share2,
+  Square,
+  X,
   Fingerprint,
   Inbox,
   MessageSquare,
@@ -12,8 +19,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { SecretText } from "@/components/gizli";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SecretMedia, SecretText } from "@/components/gizli";
 import { cleanName, validName } from "@/lib/ad";
 import { fromFile, shareLink } from "@/lib/adres";
 import { useLang, useT } from "@/lib/dil";
@@ -27,6 +34,17 @@ import {
   x25519Supported,
 } from "@/lib/mandal";
 import type { SyncResult } from "@/lib/muhur-aktarici";
+import {
+  looksLikeWordSealed,
+  MAX_AUDIO,
+  MAX_SEALED_TEXT,
+  newWordPassword,
+  openSealed,
+  sealAudio,
+  sealedBytes,
+  sealText,
+  type OpenedSealed,
+} from "@/lib/parola-muhur";
 import {
   acceptInvite,
   completeInvite,
@@ -94,6 +112,8 @@ type View =
   | { v: "muhurlendi"; id: string; packet: string; expiresAt: number; viaRelay: boolean }
   | { v: "oku"; packet: string }
   | { v: "mesaj"; r: OpenResult }
+  | { v: "pm-sonuc"; r: WordSealed }
+  | { v: "pm-ac"; raw: Uint8Array<ArrayBuffer>; file: boolean }
   | { v: "hata"; msg: string };
 
 function classify(input: string): View | null {
@@ -104,6 +124,7 @@ function classify(input: string): View | null {
   const inv = parseInvite(code);
   if (inv) return { v: "katil", invite: code, who: inv.name, relay: inv.relay };
   if (code.startsWith("pc1~")) return { v: "tamamla", reply: code };
+  if (looksLikeWordSealed(code)) return { v: "pm-ac", raw: sealedBytes(code)!, file: false };
   if (looksLikePacket(code)) return { v: "oku", packet: code };
   return { v: "hata", msg: "Bu bağlantı tanınmadı: eksik ya da bozuk olabilir." };
 }
@@ -233,6 +254,8 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
           inbox={inbox}
           net={net}
           onOpen={(packet) => void go({ v: "oku", packet })}
+          onSealed={(r) => setView({ v: "pm-sonuc", r })}
+          onFile={(raw) => setView({ v: "pm-ac", raw, file: true })}
           onInvite={() => setView({ v: "davet" })}
           onWrite={(id) => setView({ v: "yaz", id })}
           onPaste={(text) => {
@@ -304,6 +327,8 @@ export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi
       {view.v === "mesaj" && (
         <Message r={view.r} onReply={(id) => setView({ v: "yaz", id })} onDone={home} />
       )}
+      {view.v === "pm-sonuc" && <WordSealedCard r={view.r} onAgain={home} onDone={home} />}
+      {view.v === "pm-ac" && <WordOpen raw={view.raw} file={view.file} onDone={home} />}
       {view.v === "hata" && (
         <>
           <h1 className="pv-h1">{t("olmadı")}</h1>
@@ -358,6 +383,8 @@ function Home({
   inbox,
   net,
   onOpen,
+  onSealed,
+  onFile,
   onInvite,
   onWrite,
   onPaste,
@@ -368,13 +395,14 @@ function Home({
   inbox: InboxItem[];
   net: Net;
   onOpen: (packet: string) => void;
+  onSealed: (r: WordSealed) => void;
+  onFile: (raw: Uint8Array<ArrayBuffer>) => void;
   onInvite: () => void;
   onWrite: (id: string) => void;
   onPaste: (text: string) => void;
   onRemove: (id: string) => void;
 }) {
   const t = useT();
-  const [paste, setPaste] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [showCode, setShowCode] = useState<string | null>(null);
   const fmt = useFmt();
@@ -417,10 +445,18 @@ function Home({
         </>
       ) : (
         <>
-          <h1 className="pv-h1">{t("internet olmadan, sunucu olmadan")}</h1>
+          <h1 className="pv-h1">{t("mühürle, istediğin yoldan gönder")}</h1>
           <p className="pv-muted mb-6 max-w-[560px]">
             {t(
-              "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve kısa bir bağlantıya dönüşür. Bağlantıyı SMS, QR ya da istediğin yoldan ilet; yalnızca eşleştiğin kişi açabilir. Bu sayfa hiçbir yere veri göndermez.",
+              "Yazını ya da sesini bu cihazda şifrele. Yazı kısa bir bağlantıya, ses bir dosyaya dönüşür; SMS, QR ya da istediğin uygulamayla gönder. Açmak için gereken parolayı ayrıca söyle. Taşıyan kime gönderdiğini görür, ne yazdığını göremez. Bu sayfa hiçbir yere veri göndermez.",
+            )}
+          </p>
+          <SealBox onSealed={onSealed} />
+          <OpenBox onPaste={onPaste} onFile={onFile} />
+          <h2 className="m-0 mt-12 mb-1 text-base font-semibold">{t("eşleşmeyle (daha güçlü)")}</h2>
+          <p className="pv-muted m-0 mb-4 max-w-[560px] text-sm">
+            {t(
+              "Sık yazıştığın biriyle bir kez eşleşirsen parola gerekmez; her mesajın anahtarı değişir ve açılan mesaj bir daha açılamaz.",
             )}
           </p>
         </>
@@ -494,31 +530,7 @@ function Home({
         <UserPlus size={16} aria-hidden="true" /> {t("kişi ekle")}
       </button>
 
-      <h2 className="m-0 mt-8 mb-2 text-base font-semibold">{t("gelen bir bağlantın mı var?")}</h2>
-      <form
-        className="flex max-w-[560px] gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (paste.trim()) onPaste(paste);
-          setPaste("");
-        }}
-      >
-        <label className="sr-only" htmlFor="mu-yapistir">
-          {t("Bağlantıyı yapıştır")}
-        </label>
-        <input
-          id="mu-yapistir"
-          className="pv-input min-w-0 flex-1"
-          placeholder={t("bağlantıyı buraya yapıştır")}
-          autoComplete="off"
-          spellCheck={false}
-          value={paste}
-          onChange={(e) => setPaste(e.target.value)}
-        />
-        <button type="submit" className="pv-btn-secondary" disabled={!paste.trim()}>
-          {t("aç")}
-        </button>
-      </form>
+      {relay && <OpenBox onPaste={onPaste} onFile={onFile} />}
       {relay && <RelaySetting relay={relay} />}
     </>
   );
@@ -621,6 +633,488 @@ function RelaySetting({ relay }: { relay: RelayApi }) {
           {t("aktarıcıyı kaldır")}
         </button>
       )}
+    </>
+  );
+}
+
+// ── parolayla mühür ────────────────────────────────────────────────────────────────────────
+
+export type WordSealed = {
+  password: string;
+  expiresAt: number;
+  /** Yazı: "pm1~…" kodu. */
+  code?: string;
+  /** Ses: mühürlü dosyanın baytları. */
+  file?: Uint8Array<ArrayBuffer>;
+};
+
+const AUDIO_TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"];
+const MAX_RECORD_S = 120;
+
+/** Yaz ya da ses kaydet, mühürle. Parolayı cihaz üretir. */
+function SealBox({ onSealed }: { onSealed: (r: WordSealed) => void }) {
+  const t = useT();
+  const [text, setText] = useState("");
+  const [hours, setHours] = useState<(typeof LIFETIMES)[number]>(24);
+  const [audio, setAudio] = useState<{ blob: Blob; secs: number } | null>(null);
+  const [recSecs, setRecSecs] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rec = useRef<MediaRecorder | null>(null);
+  const started = useRef(0);
+  const bytes = textBytes(text.trim());
+
+  useEffect(() => {
+    if (recSecs === null) return;
+    const timer = setInterval(() => {
+      const s = Math.floor((Date.now() - started.current) / 1000);
+      setRecSecs(s);
+      if (s >= MAX_RECORD_S) rec.current?.stop();
+    }, 250);
+    return () => clearInterval(timer);
+  }, [recSecs]);
+
+  const record = async () => {
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = AUDIO_TYPES.find((x) => MediaRecorder.isTypeSupported(x));
+      const r = new MediaRecorder(stream, {
+        audioBitsPerSecond: 24_000,
+        ...(type ? { mimeType: type } : {}),
+      });
+      const parts: Blob[] = [];
+      r.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((x) => x.stop());
+        rec.current = null;
+        const secs = Math.max(1, Math.round((Date.now() - started.current) / 1000));
+        setRecSecs(null);
+        if (parts.length)
+          setAudio({ blob: new Blob(parts, { type: r.mimeType || "audio/webm" }), secs });
+        else setError("Ses kaydedilemedi. Tekrar dene.");
+      };
+      rec.current = r;
+      started.current = Date.now();
+      // Tek parça: parça parça kaydedilen webm dosyasında süre bilgisi olmuyor.
+      r.start();
+      setRecSecs(0);
+    } catch {
+      setError("Mikrofon açılamadı. Tarayıcıya mikrofon izni ver.");
+    }
+  };
+
+  const seal = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const password = newWordPassword();
+      const now = Date.now();
+      const expiresAt = now + hours * 3600_000;
+      if (audio) {
+        const raw = new Uint8Array(await audio.blob.arrayBuffer());
+        if (raw.length > MAX_AUDIO) throw new Error("cok_uzun");
+        onSealed({
+          password,
+          expiresAt,
+          file: await sealAudio(password, raw, audio.blob.type, hours, now),
+        });
+      } else {
+        onSealed({ password, expiresAt, code: await sealText(password, text.trim(), hours, now) });
+      }
+    } catch {
+      setError("Mühürlenemedi. Kısaltıp tekrar dene.");
+      setBusy(false);
+    }
+  };
+
+  const ready = audio ? true : bytes >= 1 && bytes <= MAX_SEALED_TEXT;
+  return (
+    <div className="mb-8 flex max-w-[560px] flex-col gap-2 rounded-[14px] border-[1.5px] border-[#111] p-4">
+      {audio ? (
+        <div className="flex items-center gap-2 rounded-[10px] bg-[#F4F4F4] px-3 py-2 text-sm">
+          <Mic size={16} aria-hidden="true" />
+          <span className="flex-1">{t("sesli mesaj · {s} sn", { s: audio.secs })}</span>
+          <button
+            type="button"
+            className="pv-icon-btn h-9 w-9 border-0 bg-transparent"
+            aria-label={t("Sesi sil")}
+            onClick={() => setAudio(null)}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <>
+          <label className="sr-only" htmlFor="pm-metin">
+            {t("Mesaj")}
+          </label>
+          <textarea
+            id="pm-metin"
+            className="pv-input min-h-[110px] resize-y py-3"
+            placeholder={t("mühürlenecek mesaj")}
+            value={text}
+            disabled={recSecs !== null}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <p className={`m-0 text-right text-xs ${bytes > MAX_SEALED_TEXT ? "" : "pv-muted"}`}>
+            {bytes > MAX_SEALED_TEXT
+              ? t("SMS'e sığmaz: kısalt ya da ses kaydet.")
+              : t("{n} / {max}", { n: bytes, max: MAX_SEALED_TEXT })}
+          </p>
+        </>
+      )}
+      <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+        <legend className="pv-muted mb-1 text-sm">{t("Ne kadar geçerli olsun?")}</legend>
+        {LIFETIMES.map((h) => (
+          <button
+            key={h}
+            type="button"
+            role="radio"
+            aria-checked={hours === h}
+            className={
+              hours === h ? "pv-btn h-9 px-3 text-sm" : "pv-btn-secondary h-9 px-3 text-sm"
+            }
+            onClick={() => setHours(h)}
+          >
+            {t(LIFE_LABEL[h])}
+          </button>
+        ))}
+      </fieldset>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="pv-btn"
+          disabled={busy || recSecs !== null || !ready}
+          onClick={() => void seal()}
+        >
+          <Stamp size={16} aria-hidden="true" /> {busy ? t("mühürleniyor…") : t("mühürle")}
+        </button>
+        {!audio &&
+          (recSecs === null ? (
+            <button
+              type="button"
+              className="pv-btn-secondary"
+              disabled={busy || !!text.trim()}
+              onClick={() => void record()}
+            >
+              <Mic size={16} aria-hidden="true" /> {t("ses kaydet")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pv-btn-secondary border-[#111]"
+              onClick={() => rec.current?.stop()}
+            >
+              <Square size={14} aria-hidden="true" /> {t("kaydı bitir · {s} sn", { s: recSecs })}
+            </button>
+          ))}
+      </div>
+      {error && (
+        <p role="alert" className="m-0 text-sm">
+          {t(error)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Gelen bağlantı ya da mühürlü dosya. */
+function OpenBox({
+  onPaste,
+  onFile,
+}: {
+  onPaste: (text: string) => void;
+  onFile: (raw: Uint8Array<ArrayBuffer>) => void;
+}) {
+  const t = useT();
+  const [paste, setPaste] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <h2 className="m-0 mt-2 mb-2 text-base font-semibold">
+        {t("gelen bir bağlantın ya da dosyan mı var?")}
+      </h2>
+      <form
+        className="flex max-w-[560px] gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (paste.trim()) onPaste(paste);
+          setPaste("");
+        }}
+      >
+        <label className="sr-only" htmlFor="mu-yapistir">
+          {t("Bağlantıyı yapıştır")}
+        </label>
+        <input
+          id="mu-yapistir"
+          className="pv-input min-w-0 flex-1"
+          placeholder={t("bağlantıyı buraya yapıştır")}
+          autoComplete="off"
+          spellCheck={false}
+          value={paste}
+          onChange={(e) => setPaste(e.target.value)}
+        />
+        <button type="submit" className="pv-btn-secondary" disabled={!paste.trim()}>
+          {t("aç")}
+        </button>
+      </form>
+      <input
+        ref={picker}
+        id="pm-dosya"
+        type="file"
+        className="hidden"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          const raw =
+            f.size <= MAX_AUDIO + 1000 ? sealedBytes(new Uint8Array(await f.arrayBuffer())) : null;
+          setWrong(!raw);
+          if (raw) onFile(raw);
+        }}
+      />
+      <button
+        type="button"
+        className="pv-link mt-3 inline-flex items-center gap-1.5 text-sm"
+        onClick={() => picker.current?.click()}
+      >
+        <FileUp size={15} aria-hidden="true" /> {t("mühürlü dosya aç")}
+      </button>
+      {wrong && (
+        <p role="alert" className="m-0 mt-2 text-sm">
+          {t("Bu bir pounfy mühürlü dosyası değil.")}
+        </p>
+      )}
+    </>
+  );
+}
+
+function WordSealedCard({
+  r,
+  onAgain,
+  onDone,
+}: {
+  r: WordSealed;
+  onAgain: () => void;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const fmt = useFmt();
+  const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const fileName = "pounfy-sesli-mesaj.pounfy";
+  const file = useMemo(
+    () => (r.file ? new File([r.file], fileName, { type: "application/octet-stream" }) : null),
+    [r.file],
+  );
+  const fileUrl = useMemo(() => (file ? URL.createObjectURL(file) : ""), [file]);
+  useEffect(() => () => URL.revokeObjectURL(fileUrl), [fileUrl]);
+  const canShareFile =
+    !!file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  return (
+    <>
+      <h1 className="pv-h1">{t("mühürlendi")}</h1>
+      <p className="pv-muted mb-5 max-w-[520px]">
+        {t("{x} tarihine kadar geçerli.", { x: fmt(r.expiresAt) })}
+      </p>
+      <h2 className="m-0 mb-2 text-base font-semibold">{t("1. parolayı ayrıca söyle")}</h2>
+      <div className="max-w-[520px] rounded-[14px] border-[1.5px] border-[#111] px-4 py-3">
+        <p id="pm-parola-goster" className="m-0 text-[22px] leading-snug font-semibold break-words">
+          {r.password}
+        </p>
+        <button
+          type="button"
+          className="pv-link mt-2 inline-flex items-center gap-1.5 text-sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(r.password);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            } catch {
+              // panoya erişilemedi; parola yukarıda yazıyor
+            }
+          }}
+        >
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{" "}
+          {copied ? t("kopyalandı") : t("parolayı kopyala")}
+        </button>
+      </div>
+      <p className="pv-muted m-0 mt-2 mb-8 max-w-[520px] text-[13px]">
+        {t(
+          "Parolayı mesajla aynı yoldan gönderme: telefonla söyle ya da yüz yüze ver. Parolayı bilmeyen açamaz; ikisini birlikte ele geçiren açar. Bu ekrandan çıkınca parola bir daha gösterilmez.",
+        )}
+      </p>
+      <h2 className="m-0 mb-2 text-base font-semibold">{t("2. mühürlü mesajı gönder")}</h2>
+      {r.code ? (
+        <ShareCard code={r.code} sms />
+      ) : (
+        file && (
+          <div className="flex max-w-[520px] flex-col gap-3">
+            <p className="pv-muted m-0 text-sm">
+              {t(
+                'Ses SMS\'e sığmaz. Dosyayı WhatsApp, e-posta ya da istediğin bir yoldan gönder; karşı taraf Mühür sayfasında "mühürlü dosya aç" ile açar.',
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {canShareFile && (
+                <button
+                  type="button"
+                  className="pv-btn"
+                  onClick={() => void navigator.share({ files: [file] }).catch(() => {})}
+                >
+                  <Share2 size={16} aria-hidden="true" /> {t("dosyayı paylaş")}
+                </button>
+              )}
+              <a
+                className={canShareFile ? "pv-btn-secondary no-underline" : "pv-btn no-underline"}
+                href={fileUrl}
+                download={fileName}
+                onClick={() => setSaved(true)}
+              >
+                <Download size={16} aria-hidden="true" /> {t("dosyayı indir")}
+              </a>
+            </div>
+            <p className="pv-muted m-0 text-[13px]">
+              {saved
+                ? t("İndirildi: {x}", { x: fileName })
+                : t("{n} KB · içinde ne olduğu dışarıdan anlaşılmaz", {
+                    n: Math.max(1, Math.round(file.size / 1024)),
+                  })}
+            </p>
+          </div>
+        )
+      )}
+      <div className="mt-8 flex gap-2">
+        <button type="button" className="pv-btn-secondary" onClick={onAgain}>
+          <Send size={16} aria-hidden="true" /> {t("yeni mesaj")}
+        </button>
+        <button type="button" className="pv-btn-secondary" onClick={onDone}>
+          {t("bitti")}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function WordOpen({
+  raw,
+  file,
+  onDone,
+}: {
+  raw: Uint8Array<ArrayBuffer>;
+  file: boolean;
+  onDone: () => void;
+}) {
+  const t = useT();
+  const fmt = useFmt();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const [opened, setOpened] = useState<OpenedSealed | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  useEffect(
+    () => () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    },
+    [audioUrl],
+  );
+
+  if (opened) {
+    const expired = opened.expiresAt < Date.now();
+    return (
+      <>
+        {expired ? (
+          <>
+            <h1 className="pv-h1">{t("süresi dolmuş")}</h1>
+            <p className="pv-muted max-w-[520px]">
+              {t("Bu mesajın süresi {y} tarihinde doldu; gösterilmiyor.", {
+                y: fmt(opened.expiresAt),
+              })}
+            </p>
+          </>
+        ) : (
+          <div className="mt-2 max-w-[520px] rounded-[14px] border-[1.5px] border-dashed border-[#111] px-4 py-3">
+            <p className="pv-muted m-0 mb-2 text-sm">
+              {t("mühürlü mesaj")} · {fmt(opened.sentAt)}
+            </p>
+            {opened.kind === "yazi" ? (
+              <p className="m-0 text-[17px] break-words whitespace-pre-wrap">
+                <SecretText text={opened.text ?? ""} seed={String(opened.sentAt)} />
+              </p>
+            ) : (
+              audioUrl && (
+                <SecretMedia>
+                  <audio controls src={audioUrl} className="w-full" />
+                </SecretMedia>
+              )
+            )}
+            <p className="pv-muted m-0 mt-3 text-xs">
+              {t(
+                "Parolayı bilen biri mühürledi ve yolda değiştirilmedi. Kimin gönderdiğini kanıtlamaz. Bu mesaj saklanmaz.",
+              )}
+            </p>
+          </div>
+        )}
+        <button type="button" className="pv-btn-secondary mt-5" onClick={onDone}>
+          {t("bitti")}
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="pv-h1">{file ? t("mühürlü bir dosya") : t("mühürlü bir mesaj geldi")}</h1>
+      <p className="pv-muted mb-5 max-w-[520px]">
+        {t("Açmak için gönderenin sana ayrıca söylediği parolayı yaz.")}
+      </p>
+      <form
+        className="flex max-w-[520px] flex-col gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setWrong(false);
+          const o = await openSealed(password, raw);
+          setBusy(false);
+          if (!o) {
+            setWrong(true);
+            return;
+          }
+          if (o.audio)
+            setAudioUrl(URL.createObjectURL(new Blob([o.audio.bytes], { type: o.audio.mime })));
+          setOpened(o);
+        }}
+      >
+        <label htmlFor="pm-parola" className="text-sm font-medium">
+          {t("parola")}
+        </label>
+        <input
+          id="pm-parola"
+          className="pv-input"
+          placeholder={t("7 kelime, aralarında boşluk")}
+          autoComplete="off"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <div className="mt-2 flex gap-2">
+          <button type="submit" className="pv-btn" disabled={busy || !password.trim()}>
+            {busy ? t("açılıyor…") : t("mesajı aç")}
+          </button>
+          <button type="button" className="pv-btn-secondary" onClick={onDone}>
+            {t("vazgeç")}
+          </button>
+        </div>
+        {wrong && (
+          <p role="alert" className="m-0 text-sm">
+            {t("Açılamadı: parola yanlış ya da mesaj bozuk. Kelimeleri kontrol et.")}
+          </p>
+        )}
+      </form>
     </>
   );
 }

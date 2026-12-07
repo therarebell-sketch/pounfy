@@ -85,6 +85,15 @@ const YAKIN: Row[] = [
 
 const MUHUR: Row[] = [
   [
+    "parolayla (varsayılan)",
+    "Eşleşme gerekmez. Yazı ya da ses bu cihazda, cihazın ürettiği 7 kelimelik paroladan (63 bit) türetilen anahtarla şifrelenir: PBKDF2-SHA256 600.000 tur + HKDF + AES-256-GCM. Yazı en çok 3 SMS'lik bir bağlantıya, ses bir dosyaya dönüşür. Parola ayrıca söylenir.",
+  ],
+  [
+    "parolanın sınırı",
+    "İleri gizlilik yoktur: parolayı ve bağlantıyı birlikte ele geçiren açar. Süresi dolana kadar istenildiği kadar açılabilir. Kimin gönderdiğini kanıtlamaz; yalnızca parolayı bileni.",
+  ],
+  ["eşleşmeyle", "Sık yazışılan biri için daha güçlü yol: aşağıdaki satırlar bu yol içindir."],
+  [
     "eşleşme",
     "İki cihaz birer X25519 anahtarı üretir; açık anahtarlar QR ya da bağlantıyla değiş tokuş edilir. Bir kez yapılır.",
   ],
@@ -264,7 +273,7 @@ export function NasilSayfa({
         id="muhur"
         icon={<Stamp size={20} />}
         title="mühür"
-        text="Biriyle bir kez eşleşirsin. Sonra yazdığın her mesaj cihazında yeni bir anahtarla şifrelenir ve kısa bir bağlantıya dönüşür. Bağlantıyı istediğin yoldan iletirsin: telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da kâğıtla. Yalnızca eşleştiğin kişi, yalnızca bir kez açabilir."
+        text="Yazını ya da sesini cihazında şifrelersin. Yazı kısa bir bağlantıya, ses bir dosyaya dönüşür; istediğin yoldan gönderirsin: telefon yalnızca şebeke çekiyorsa SMS ile, hiç çekmiyorsa QR ya da kâğıtla. Açmak için gereken parolayı ayrıca söylersin. Taşıyan kime gönderildiğini görür, içini göremez. Sık yazıştığın biriyle eşleşirsen parola gerekmez ve her mesajın anahtarı değişir."
         rows={MUHUR}
         href={muhur}
         cta="mühür'ü aç"
