@@ -33,7 +33,7 @@ T = {
             "label": "seal · with your own relay",
             "h2": "far apart?<br />run your own relay",
             "lines": ["one small file on a computer you control", "sealed messages wait there until picked up", "the relay can’t open, change or forge them", "the two of you never connect directly"],
-            "chip": "the relay sees IP addresses, not messages · pounfy runs no relay",
+            "chip": "the relay sees IP addresses, not messages",
         },
         "room": {
             "label": "secret room",
@@ -70,7 +70,7 @@ T = {
             "label": "mühür · kendi aktarıcınla",
             "h2": "uzaktaysan,<br />kendi aktarıcını kur",
             "lines": ["senin yönettiğin bir bilgisayarda tek küçük dosya", "mühürlü mesaj orada bekler, karşı taraf alır", "aktarıcı açamaz, değiştiremez, sahtesini üretemez", "iki taraf birbirine doğrudan bağlanmaz"],
-            "chip": "aktarıcı IP adreslerini görür, mesajları görmez · pounfy aktarıcı işletmez",
+            "chip": "aktarıcı IP adreslerini görür, mesajları görmez",
         },
         "room": {
             "label": "gizli oda",
