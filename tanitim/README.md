@@ -14,6 +14,6 @@ npx hyperframes render -o pounfy-promo-en.mp4
 
 - Metinler `uret.py` içindeki sözlüktedir; `index.html` elle düzenlenmez.
 - Telefon ekranları `assets/<dil>/` klasöründeki gerçek ekran görüntüleridir. Yakın ve Mühür
-  görüntüleri `sunucusuz/dene.py` ve `sunucusuz/dene-yakin.py` ile, oda görüntüleri sitenin
+  görüntüleri `sunucusuz/dene.py`, `sunucusuz/dene-yakin.py` ve `sunucusuz/dene-aktarici.py` ile, oda görüntüleri sitenin
   yerel derlemesinde taklit edilmiş sunucu yanıtlarıyla alındı.
 - Filmde söylenen her şey `docs/TEHDIT-MODELI.md` ile uyumlu kalmalıdır.

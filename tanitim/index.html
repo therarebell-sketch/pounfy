@@ -95,15 +95,16 @@
 
       <section id="s4" class="clip" data-start="21.8" data-duration="7.8" data-track-index="1">
         <div class="col">
-          <div class="label s4-t"><b>3</b> your own relay</div>
-          <h2 class="s4-t">no data?<br />relay it by SMS</h2>
-          <div class="line s4-b"><span>1</span> send the sealed link by SMS to your relay</div>
-          <div class="line s4-b"><span>2</span> the relay forwards it to the room in one tap</div>
-          <div class="line s4-b" style="border-bottom: 2px solid var(--line)"><span>3</span> it can’t read it. neither can the server</div>
+          <div class="label s4-t"><b>3</b> seal · with your own relay</div>
+          <h2 class="s4-t">far apart?<br />run your own relay</h2>
+          <div class="line s4-b"><span>1</span> one small file on a computer you control</div>
+          <div class="line s4-b"><span>2</span> sealed messages wait there until picked up</div>
+          <div class="line s4-b"><span>3</span> the relay can’t open, change or forge them</div>
+          <div class="line s4-b" style="border-bottom: 2px solid var(--line)"><span>4</span> the two of you never connect directly</div>
         </div>
-        <div id="s4-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/34-aktarici-muhur.png" alt="" /></div>
-        <div id="s4-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/35-aktarici-ilet.png" alt="" /></div>
-        <div id="s4-chip" class="chip dark" style="left: 140px; top: 950px">you choose the relay · works with a room server you run</div>
+        <div id="s4-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/36-aktarici-verildi.png" alt="" /></div>
+        <div id="s4-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/37-aktarici-gelen.png" alt="" /></div>
+        <div id="s4-chip" class="chip dark" style="left: 140px; top: 950px">the relay sees IP addresses, not messages · pounfy runs no relay</div>
       </section>
 
       <section id="s5" class="clip" data-start="29.6" data-duration="8.4" data-track-index="1">
@@ -117,7 +118,7 @@
         </div>
         <div id="s5-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/30-oda.png" alt="" /></div>
         <div id="s5-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/31-oda-ayar.png" alt="" /></div>
-        <div id="s5-chip" class="chip dark" style="left: 140px; top: 950px">self-hosted · the server only sees ciphertext</div>
+        <div id="s5-chip" class="chip dark" style="left: 140px; top: 950px">no data? a relay phone passes a sealed SMS into the room</div>
       </section>
 
       <section id="s6" class="clip" data-start="38.0" data-duration="8.0" data-track-index="1">
@@ -137,8 +138,8 @@
       <section id="s7" class="clip center" data-start="46" data-duration="5.2" data-track-index="3" style="align-items: flex-start; padding-left: 200px">
         <div class="fact s7-f">nearby &amp; seal need no server.</div>
         <div class="fact s7-f">no accounts. no sign-up.</div>
-        <div class="fact s7-f">rooms run on a server you own.</div>
-        <div id="s7-note" class="note mono">nearby &amp; seal pages can’t send data: connect-src 'none'</div>
+        <div class="fact s7-f">you run the relay and the rooms.</div>
+        <div id="s7-note" class="note mono">without a relay, the pages can’t send data: connect-src 'none'</div>
       </section>
 
       <section id="s8" class="clip center" data-start="51.2" data-duration="6" data-track-index="4">
@@ -215,8 +216,8 @@
       hide("#s6", 45.60);
 
       // üç gerçek (46 – 51.2)
-      show(".s7-f", 46.2, { stagger: 0.75 });
-      show("#s7-note", 48.7);
+      show(".s7-f", 46.2, { stagger: 0.6 });
+      show("#s7-note", 47.9);
       hide("#s7", 50.8);
 
       // kapanış (51.2 – 57.2)

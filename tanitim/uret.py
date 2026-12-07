@@ -30,16 +30,16 @@ T = {
             "via": ["SMS", "QR", "paper"],
         },
         "relay": {
-            "label": "your own relay",
-            "h2": "no data?<br />relay it by SMS",
-            "lines": ["send the sealed link by SMS to your relay", "the relay forwards it to the room in one tap", "it can’t read it. neither can the server"],
-            "chip": "you choose the relay · works with a room server you run",
+            "label": "seal · with your own relay",
+            "h2": "far apart?<br />run your own relay",
+            "lines": ["one small file on a computer you control", "sealed messages wait there until picked up", "the relay can’t open, change or forge them", "the two of you never connect directly"],
+            "chip": "the relay sees IP addresses, not messages · pounfy runs no relay",
         },
         "room": {
             "label": "secret room",
             "h2": "a room that cleans<br />up after itself",
             "lines": ["the password is generated on your device", "messages vanish: 30 seconds to 24 hours", "founder and admins set the rules", "delete the room for everyone, instantly"],
-            "chip": "self-hosted · the server only sees ciphertext",
+            "chip": "no data? a relay phone passes a sealed SMS into the room",
         },
         "secret": {
             "label": "extra secret mode",
@@ -47,8 +47,8 @@ T = {
             "lines": ["text shows as scrambled characters", "press and hold to read a few words", "scrambles on screenshot keys and lost focus", "admins can turn it on for everyone"],
             "chip": "a deterrent, not a guarantee",
         },
-        "facts": ["nearby &amp; seal need no server.", "no accounts. no sign-up.", "rooms run on a server you own."],
-        "note": "nearby &amp; seal pages can’t send data: connect-src 'none'",
+        "facts": ["nearby &amp; seal need no server.", "no accounts. no sign-up.", "you run the relay and the rooms."],
+        "note": "without a relay, the pages can’t send data: connect-src 'none'",
         "end": ["open source · AGPL · single file: pounfy.html", "run it on your own device", "experimental · not independently security-audited"],
     },
     "tr": {
@@ -67,16 +67,16 @@ T = {
             "via": ["SMS", "QR", "kâğıt"],
         },
         "relay": {
-            "label": "kendi aktarıcın",
-            "h2": "internet yok mu?<br />aktarıcından geçir",
-            "lines": ["mühürlü bağlantıyı SMS ile aktarıcına gönder", "aktarıcı tek dokunuşla odaya iletir", "içini o da göremez, sunucu da"],
-            "chip": "aktarıcıyı sen seçersin · kendi oda sunucunla çalışır",
+            "label": "mühür · kendi aktarıcınla",
+            "h2": "uzaktaysan,<br />kendi aktarıcını kur",
+            "lines": ["senin yönettiğin bir bilgisayarda tek küçük dosya", "mühürlü mesaj orada bekler, karşı taraf alır", "aktarıcı açamaz, değiştiremez, sahtesini üretemez", "iki taraf birbirine doğrudan bağlanmaz"],
+            "chip": "aktarıcı IP adreslerini görür, mesajları görmez · pounfy aktarıcı işletmez",
         },
         "room": {
             "label": "gizli oda",
             "h2": "arkasını kendi<br />toplayan oda",
             "lines": ["parolayı cihazın üretir", "mesajlar silinir: 30 saniye ile 24 saat arası", "kuralları kurucu ve yöneticiler koyar", "odayı herkes için anında sil"],
-            "chip": "kendi sunucunda · sunucu yalnızca şifreli metni görür",
+            "chip": "internet yoksa: aktarıcı telefon mühürlü SMS’i odaya iletir",
         },
         "secret": {
             "label": "ekstra gizli mod",
@@ -84,8 +84,8 @@ T = {
             "lines": ["yazılar karışık karakterlerle görünür", "basılı tut, birkaç kelimeyi oku", "ekran görüntüsü tuşlarında ve odak kaybında karışır", "yönetici herkes için açabilir"],
             "chip": "caydırır, garanti etmez",
         },
-        "facts": ["yakın ve mühür sunucu istemez.", "hesap yok. kayıt yok.", "odalar kendi sunucunda çalışır."],
-        "note": "yakın ve mühür sayfaları veri gönderemez: connect-src 'none'",
+        "facts": ["yakın ve mühür sunucu istemez.", "hesap yok. kayıt yok.", "aktarıcıyı ve odayı sen kurarsın."],
+        "note": "aktarıcısız sayfalar veri gönderemez: connect-src 'none'",
         "end": ["açık kaynak · AGPL · tek dosya: pounfy.html", "kendi cihazında çalıştır", "deneysel · bağımsız güvenlik denetiminden geçmedi"],
     },
 }[LANG]
@@ -97,7 +97,7 @@ css = (HERE / "assets/film.css").read_text()
 # (kimlik, sözlük anahtarı, başlangıç, süre, [telefon 1 görselleri], telefon 2 görseli)
 SCENES = [
     ("s2", "nearby", 4.2, 7.2, ["21-yakin-davet"], "23-yakin-sohbet-a"),
-    ("s4", "relay", 21.8, 7.8, ["34-aktarici-muhur"], "35-aktarici-ilet"),
+    ("s4", "relay", 21.8, 7.8, ["36-aktarici-verildi"], "37-aktarici-gelen"),
     ("s5", "room", 29.6, 8.4, ["30-oda"], "31-oda-ayar"),
     ("s6", "secret", 38.0, 8.0, ["32-oda-gizli"], "33-oda-gizli-oku"),
 ]
@@ -241,8 +241,8 @@ html = f"""<!doctype html>
 {scenes_js}
 
       // üç gerçek (46 – 51.2)
-      show(".s7-f", 46.2, {{ stagger: 0.75 }});
-      show("#s7-note", 48.7);
+      show(".s7-f", 46.2, {{ stagger: 0.6 }});
+      show("#s7-note", 47.9);
       hide("#s7", 50.8);
 
       // kapanış (51.2 – 57.2)
