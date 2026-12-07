@@ -1,10 +1,11 @@
 // Sunucusuz paketin giriş noktası: yönlendirici, veritabanı ve ağ çağrısı yok.
-import { ArrowLeft, ArrowRight, Moon, Radio, Server, Stamp, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, Moon, Radio, Server, Stamp, Sun, Users } from "lucide-react";
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Logo } from "@/components/logo";
 import { MuhurSayfa, type RelayApi } from "@/components/muhur-sayfa";
 import { NasilSayfa } from "@/components/nasil-sayfa";
+import { OdaSayfa } from "@/components/oda-sayfa";
 import { YakinSayfa } from "@/components/yakin-sayfa";
 import { fromFile } from "@/lib/adres";
 import { setLang, setTheme, useLang, useT, useTheme } from "@/lib/dil";
@@ -88,7 +89,11 @@ function Shell({ children }: { children: ReactNode }) {
       <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
         {withRelay
           ? t("hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir")
-          : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
+          : page === "oda"
+            ? t("hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez")
+            : page === "oda-cihaz"
+              ? t("hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur")
+              : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
         <br />
         {t("açık kaynak (AGPL) · bağımsız güvenlik denetiminden geçmedi")}
       </footer>
@@ -96,11 +101,19 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Back({ onClick }: { onClick?: () => void }) {
+function Back({
+  onClick,
+  href = root,
+  label = "araçlar",
+}: {
+  onClick?: () => void;
+  href?: string;
+  label?: string;
+}) {
   const t = useT();
   const body = (
     <>
-      <ArrowLeft size={15} aria-hidden="true" /> {t("araçlar")}
+      <ArrowLeft size={15} aria-hidden="true" /> {t(label)}
     </>
   );
   // Tek dosyalık sürümde sayfa değişmez; araçlar aynı dosyanın içinde açılır.
@@ -113,7 +126,7 @@ function Back({ onClick }: { onClick?: () => void }) {
       {body}
     </button>
   ) : (
-    <a href={root} className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
+    <a href={href} className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
       {body}
     </a>
   );
@@ -189,9 +202,13 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
         {t("İnternet yokken de konuş")}
       </h1>
       <p className="pv-muted mb-8 max-w-[560px] text-lg">
-        {t(
-          "İki küçük araç. Sunucu yok, hesap yok, kurulum yok. Sayfa bir kez açıldıktan sonra internetsiz çalışır ve hiçbir yere veri göndermez.",
-        )}
+        {open
+          ? t(
+              "İki küçük araç. Sunucu yok, hesap yok, kurulum yok. Sayfa bir kez açıldıktan sonra internetsiz çalışır ve hiçbir yere veri göndermez.",
+            )
+          : t(
+              "Küçük, açık kaynak araçlar. Hesap yok, kurulum yok. Yakın ve Mühür sunucusuz çalışır, bir kez açıldıktan sonra internetsiz de açılır ve hiçbir yere veri göndermez. Oda ve aktarıcı, senin seçtiğin bir sunucuyu kullanır.",
+            )}
       </p>
       <div className="flex max-w-[520px] flex-col gap-3">
         <Card
@@ -210,6 +227,16 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
             "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.",
           )}
         />
+        {!open && (
+          <Card
+            href={`${root}oda/`}
+            icon={<Users size={20} aria-hidden="true" />}
+            title={t("Gizli oda")}
+            text={t(
+              "Birden çok kişiyle şifreli sohbet. Sunucu gerekir; sen seçersin: bu cihaz, kendi aktarıcın ya da Supabase.",
+            )}
+          />
+        )}
         {!open && (
           <Card
             href={`${root}aktarici/`}
@@ -264,6 +291,17 @@ function render(relay?: RelayApi) {
           <MuhurSayfa back={<Back />} />
         ) : page === "aktarici" ? (
           <MuhurSayfa back={<Back />} relay={relay} />
+        ) : page === "oda" ? (
+          <OdaSayfa
+            back={<Back />}
+            choices={[
+              { id: "cihaz", href: `${root}oda/cihaz/` },
+              { id: "aktarici" },
+              { id: "supabase" },
+            ]}
+          />
+        ) : page === "oda-cihaz" ? (
+          <YakinSayfa remote back={<Back href={`${root}oda/`} label="oda" />} />
         ) : page === "nasil" ? (
           <NasilSayfa
             back={<Back />}

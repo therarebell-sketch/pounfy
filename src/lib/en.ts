@@ -795,4 +795,81 @@ export const EN: Record<string, string> = {
     "Something went wrong. Reload the page and try again; if that doesn't help, update your browser.",
   "Mühür yeni tarayıcı sürümleri ister (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). Eski tarayıcıda sayfa bunu söyler ve çalışmaz.":
     "Seal needs recent browser versions (Chrome 133+, Safari / iOS 17+, Firefox 130+, Samsung Internet 29+). In an older browser the page says so and doesn't run.",
+  "Oda: bu cihaz sunucu": "Room: this device is the server",
+  "Odayı açan cihaz sunucu olur: diğerleri ona internet üzerinden doğrudan bağlanır, mesajlar onun üzerinden dağıtılır. Başka bir sunucu kurmak gerekmez. Mesajlar hiçbir yere kaydedilmez.":
+    "The device that opens the room is the server: the others connect to it directly over the internet, and messages are passed on through it. No other server needs to be set up. Messages are stored nowhere.",
+  "Bağlantı kurulamadı. Bazı mobil ağlar ve şirket ağları doğrudan bağlantıya izin vermez; biriniz başka bir ağa (ör. Wi-Fi) geçip tekrar deneyin.":
+    "Couldn't connect. Some mobile and corporate networks don't allow direct connections; one of you should switch to another network (e.g. Wi-Fi) and try again.",
+  "Bu cevap bağlantısını odayı açan kişiye geri gönder":
+    "Send this reply link back to the person who opened the room",
+  "Hangi uygulamayla davet geldiyse onunla gönder. O bağlantıyı açtığı anda bağlanacaksınız; bu sayfayı açık tut.":
+    "Send it with whichever app the invite came through. You'll be connected as soon as they open it; keep this page open.",
+  "1. Bu bağlantıyı katılacak kişiye gönder": "1. Send this link to the person who will join",
+  "Mesajlaşma uygulaması, e-posta ya da SMS ile. Bağlantı 30 dakika geçerli ve tek bir kişi içindir.":
+    "By messaging app, email or SMS. The link is valid for 30 minutes and is for one person only.",
+  "2. Onun geri gönderdiği cevap bağlantısını bu cihazda aç ya da buraya yapıştır":
+    "2. Open the reply link they send back on this device, or paste it here",
+  "Bu cihaz odanın sunucusu. Ekranı açık ve bu sayfayı önde tut; kapanırsa oda da kapanır.":
+    "This device is the room's server. Keep the screen on and this page in front; if it closes, the room closes too.",
+  '"davet et"e bas; çıkan bağlantıyı katılacak kişiye istediğin uygulamayla gönder.':
+    'Press "invite" and send the link that appears to the person joining, with any app you like.',
+  'O bağlantıyı açar, mahlasını yazıp "katıl"a basar ve ekranında çıkan cevap bağlantısını sana geri gönderir.':
+    'They open the link, enter a pen name, press "join", and send you back the reply link that appears on their screen.',
+  "Cevap bağlantısını bu cihazda aç ya da yapıştır; bağlantı kurulur.":
+    "Open the reply link on this device or paste it; the connection is made.",
+  "Güvenlik kelimelerini telefonla arayıp karşılaştırın. Her yeni kişi için aynısını yap.":
+    "Call each other and compare the safety words. Do the same for each new person.",
+  "göze aldıkların": "what you accept",
+  "Odayı açanın ekranı açık kalmalı; kapanırsa ya da sayfa kapanırsa oda biter.":
+    "The opener's screen must stay on; if it turns off or the page closes, the room ends.",
+  "Bağlantı için herkese açık bir adres sorma sunucusuna (STUN: Cloudflare, Google) sorulur; o sunucu IP adresini görür, mesajları görmez.":
+    "To connect, a public address lookup server (STUN: Cloudflare, Google) is asked; it sees your IP address, not your messages.",
+  "Odayı açan ile her üye birbirinin IP adresini görür.":
+    "The opener and each member see each other's IP address.",
+  "Odayı açan cihaz, odadaki bütün mesajları görür.":
+    "The device that opened the room sees every message in it.",
+  "Bazı mobil ağlar ve şirket ağları doğrudan bağlantıya izin vermez; o zaman bağlantı kurulamaz.":
+    "Some mobile and corporate networks don't allow direct connections; then no connection can be made.",
+  "bu cihaz": "this device",
+  "Odayı açan telefon ya da bilgisayar sunucu olur. Kurulum yok.":
+    "The phone or computer that opens the room is the server. No setup.",
+  "Hesap, kurulum, ek program yok.": "No account, no setup, no extra program.",
+  "Mesajlar hiçbir yere kaydedilmez.": "Messages are stored nowhere.",
+  "Açan cihazın ekranı açık kalmalı; kapanırsa oda biter.":
+    "The opener's screen must stay on; if it turns off, the room ends.",
+  "Odayı açan ile üyeler birbirinin IP adresini görür.":
+    "The opener and the members see each other's IP address.",
+  "Bazı mobil ağlarda bağlantı kurulamaz.": "On some mobile networks no connection can be made.",
+  "kendi aktarıcım": "my own relay",
+  "Senin çalıştırdığın aktarıcı (bir bilgisayardaki küçük program) sunucu olur.":
+    "The relay you run (a small program on a computer) is the server.",
+  "Telefonlar uyusa da mesajlar aktarıcıda bekler.":
+    "Messages wait at the relay even while phones sleep.",
+  "Üyeler birbirinin IP adresini görmez.": "Members don't see each other's IP address.",
+  "Bir bilgisayarın açık kalması gerekir.": "A computer has to stay on.",
+  "Telefonlar için https adresi gerekir.": "Phones need an https address.",
+  "Aktarıcıyı işleten IP adreslerini görür.": "Whoever runs the relay sees IP addresses.",
+  "Kendi Supabase projen sunucu olur. Odanın bütün özellikleri burada.":
+    "Your own Supabase project is the server. All room features are here.",
+  "Roller, oda ayarları, herkes için silme.": "Roles, room settings, delete for everyone.",
+  "Cihazlar kapalıyken de çalışır.": "Works while devices are off.",
+  "Supabase hesabı açıp kurulum dosyasını yüklemek gerekir.":
+    "You need to create a Supabase account and load the setup file.",
+  "Sunucuyu işleten IP adreslerini ve mesaj zamanlarını görür.":
+    "Whoever runs the server sees IP addresses and message times.",
+  "oda için bir sunucu seç": "choose a server for the room",
+  "Odada birden çok kişi aynı anda konuşur. Bunun için mesajları dağıtan bir sunucu gerekir. pounfy sunucu işletmez: sunucuyu sen seçersin, odayı açan kişi o sunucunun işletenidir. Hangisini seçersen seç mesajlar cihazlarda şifrelenir.":
+    "In a room several people talk at once. That needs a server to pass the messages on. pounfy runs no server: you choose the server, and whoever opens the room is its operator. Whichever you choose, messages are encrypted on the devices.",
+  hazırlanıyor: "in progress",
+  "Hiçbir seçenek bağımsız bir güvenlik denetiminden geçmedi. Hayati işler için denetlenmiş araçları kullan.":
+    "None of the options has been independently security-audited. For anything critical, use audited tools.",
+  "hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez":
+    "no account · you choose the server · pounfy runs no server",
+  "hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur":
+    "no account · no records · only a STUN server is asked in order to connect",
+  "Birden çok kişiyle şifreli sohbet. Sunucu gerekir; sen seçersin: bu cihaz, kendi aktarıcın ya da Supabase.":
+    "Encrypted chat with several people. It needs a server, and you choose: this device, your own relay, or Supabase.",
+  "Küçük, açık kaynak araçlar. Hesap yok, kurulum yok. Yakın ve Mühür sunucusuz çalışır, bir kez açıldıktan sonra internetsiz de açılır ve hiçbir yere veri göndermez. Oda ve aktarıcı, senin seçtiğin bir sunucuyu kullanır.":
+    "Small, open-source tools. No account, no install. Nearby and Seal work without a server, open offline after the first visit and send data nowhere. Rooms and the relay use a server you choose.",
+  oda: "room",
 };

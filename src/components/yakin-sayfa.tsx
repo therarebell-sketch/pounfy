@@ -16,7 +16,15 @@ import {
   X,
 } from "lucide-react";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { cleanName, toneStyle, validName } from "@/lib/ad";
 import {
   acceptAnswer,
@@ -56,6 +64,7 @@ type Peer = {
 type Pending = { id: string; name: string; words: string };
 
 const INVITE_MS = 5 * 60_000; // davet kodu 5 dakika geçerli
+const REMOTE_INVITE_MS = 30 * 60_000; // uzak davet bağlantısı bir uygulamayla gidip gelir
 
 type Item = {
   id: string;
@@ -87,6 +96,8 @@ type Setup =
   | { s: "koptu"; why: string };
 
 const CHANNEL = "pervay-yakin";
+/** İç bileşenler uzak kipte farklı metin gösterir. */
+const RemoteCtx = createContext(false);
 const DAY = 24 * 60 * 60 * 1000;
 
 const timeFmt = (at: number) =>
@@ -110,7 +121,20 @@ async function openCamera() {
   }
 }
 
-export function YakinSayfa({ back }: { back?: ReactNode }) {
+/**
+ * `remote`: oda sayfasındaki "bu cihaz sunucu" kipi. Odayı açan cihaz sunucu olur; bağlantı
+ * internet üzerinden kurulur (STUN ile), kodlar bir mesajlaşma uygulamasıyla gidip gelir.
+ * Varsayılan (yerel) kipte hiçbir internet sunucusu kullanılmaz.
+ */
+export function YakinSayfa({ back, remote = false }: { back?: ReactNode; remote?: boolean }) {
+  return (
+    <RemoteCtx.Provider value={remote}>
+      <Yakin back={back} remote={remote} />
+    </RemoteCtx.Provider>
+  );
+}
+
+function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
   const t = useT();
   const [name, setName] = useState("");
   const [role, setRole] = useState<"host" | "guest" | null>(null);
@@ -195,6 +219,30 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
     }, 60_000);
     return () => clearInterval(t);
   }, []);
+
+  // Uzak kipte odayı açan cihaz sunucudur: sohbet sürerken ekran kapanmasın (tarayıcı izin
+  // verirse). Ekran kapanırsa ya da sayfa arka plana giderse oda kopabilir.
+  const hosting = remote && role === "host" && inChat;
+  useEffect(() => {
+    if (!hosting || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let alive = true;
+    const grab = async () => {
+      try {
+        if (document.visibilityState === "visible" && alive)
+          lock = await navigator.wakeLock.request("screen");
+      } catch {
+        // izin verilmedi; uyarı ekranda zaten yazıyor
+      }
+    };
+    void grab();
+    document.addEventListener("visibilitychange", grab);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", grab);
+      void lock?.release().catch(() => {});
+    };
+  }, [hosting]);
 
   const add = (item: Item) =>
     setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [...prev, item]));
@@ -373,8 +421,8 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
     }
   };
 
-  const makePeer = () => {
-    const pc = newPeer();
+  const makePeer = (overNet: boolean) => {
+    const pc = newPeer(overNet);
     const p: Peer = {
       id: newId(),
       pc,
@@ -390,14 +438,14 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
       stopCamera();
       peers.current.delete(p.id);
       if (!p.dc || p.dc.readyState !== "open") {
+        const why = overNet
+          ? "Bağlantı kurulamadı. Bazı mobil ağlar ve şirket ağları doğrudan bağlantıya izin vermez; biriniz başka bir ağa (ör. Wi-Fi) geçip tekrar deneyin."
+          : "Bağlantı kurulamadı. İkiniz aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?";
         if (roleRef.current === "host" && inChatRef.current) {
           setInvite(null);
-          setError("Bağlantı kurulamadı. Aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?");
+          setError(why);
         } else {
-          setSetup({
-            s: "koptu",
-            why: "Bağlantı kurulamadı. İkiniz aynı Wi-Fi'da ya da aynı hotspot'ta mısınız?",
-          });
+          setSetup({ s: "koptu", why });
         }
       }
     };
@@ -414,11 +462,12 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
     roleRef.current = "host";
     setRole("host");
     setInvite({ s: "hazirlaniyor" });
-    camera.current = await openCamera();
+    // Uzak kipte cevap genelde bağlantıyla gelir; kamera gerekmez (gerekirse elle açılır).
+    camera.current = remote ? null : await openCamera();
     try {
-      const p = makePeer();
+      const p = makePeer(remote);
       attach(p, p.pc.createDataChannel("pervay", { ordered: true }));
-      setInvite({ s: "davet", code: await createInvite(p.pc), peerId: p.id });
+      setInvite({ s: "davet", code: await createInvite(p.pc, remote), peerId: p.id });
     } catch {
       stopCamera();
       setInvite(null);
@@ -476,10 +525,13 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
   // Davet kodu 5 dakika sonra geçersiz olur.
   useEffect(() => {
     if (!waiting) return;
-    const timer = setTimeout(() => {
-      cancelInvite();
-      setError("Davet kodunun süresi doldu. Yeniden davet et.");
-    }, INVITE_MS);
+    const timer = setTimeout(
+      () => {
+        cancelInvite();
+        setError("Davet kodunun süresi doldu. Yeniden davet et.");
+      },
+      remote ? REMOTE_INVITE_MS : INVITE_MS,
+    );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting]);
@@ -490,7 +542,7 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
     setRole("guest");
     try {
       closeAll();
-      const p = makePeer();
+      const p = makePeer(!!sig.remote);
       p.pc.ondatachannel = (e) => attach(p, e.channel);
       setSetup({ s: "cevap", code: await answerInvite(p.pc, sig) });
       setIncoming(null);
@@ -596,12 +648,16 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
     <section className="pt-4 max-sm:pt-0">
       {back}
       <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
-        {t("Sunucusuz konuş")}
+        {remote ? t("Oda: bu cihaz sunucu") : t("Sunucusuz konuş")}
       </h1>
       <p className="pv-muted mb-8 text-lg">
-        {t(
-          "Yan yanaysanız mesajlar hiçbir sunucuya uğramadan doğrudan telefondan telefona gider. İkiniz aynı Wi-Fi'da olun ya da biriniz hotspot açsın; internet olması gerekmez. Hiçbir yere kaydedilmez.",
-        )}
+        {remote
+          ? t(
+              "Odayı açan cihaz sunucu olur: diğerleri ona internet üzerinden doğrudan bağlanır, mesajlar onun üzerinden dağıtılır. Başka bir sunucu kurmak gerekmez. Mesajlar hiçbir yere kaydedilmez.",
+            )
+          : t(
+              "Yan yanaysanız mesajlar hiçbir sunucuya uğramadan doğrudan telefondan telefona gider. İkiniz aynı Wi-Fi'da olun ya da biriniz hotspot açsın; internet olması gerekmez. Hiçbir yere kaydedilmez.",
+            )}
       </p>
 
       {error && (
@@ -681,30 +737,36 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
               )}
               {!incoming && (
                 <>
-                  <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
-                    <li>{t('Biriniz "davet et"e basar, ekranında bir QR çıkar.')}</li>
-                    <li>
+                  {remote ? (
+                    <RemoteNotes />
+                  ) : (
+                    <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
+                      <li>{t('Biriniz "davet et"e basar, ekranında bir QR çıkar.')}</li>
+                      <li>
+                        {t(
+                          'Diğeri bu QR\'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar. Onun ekranında da bir QR çıkar.',
+                        )}
+                      </li>
+                      <li>
+                        {t(
+                          "İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.",
+                        )}
+                      </li>
+                      <li>
+                        {t(
+                          'Daha fazla kişi için davet eden, sohbetteki "kişi ekle" ile aynısını yapar.',
+                        )}
+                      </li>
+                    </ol>
+                  )}
+                  {!remote && (
+                    <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
+                      <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
                       {t(
-                        'Diğeri bu QR\'ı telefonunun kamerasıyla okutur; site açılır, "katıl"a basar. Onun ekranında da bir QR çıkar.',
+                        "Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.",
                       )}
-                    </li>
-                    <li>
-                      {t(
-                        "İlk kişi bu ikinci QR'ı kendi ekranındaki kamerayla okutur. Bağlantı kurulur.",
-                      )}
-                    </li>
-                    <li>
-                      {t(
-                        'Daha fazla kişi için davet eden, sohbetteki "kişi ekle" ile aynısını yapar.',
-                      )}
-                    </li>
-                  </ol>
-                  <p className="pv-muted mt-4 flex items-start gap-2 text-[13px]">
-                    <WifiOff size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                    {t(
-                      "Siteyi bir kez internetle açan telefonda bu sayfa sonra internetsiz de açılır.",
-                    )}
-                  </p>
+                    </p>
+                  )}
                 </>
               )}
             </div>
@@ -729,8 +791,18 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
           {setup.s === "cevap" && (
             <div className="flex flex-col gap-6">
               <CodeCard
-                title={t("Şimdi arkadaşın bu QR'ı okutsun")}
-                hint={t("Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız.")}
+                title={
+                  remote
+                    ? t("Bu cevap bağlantısını odayı açan kişiye geri gönder")
+                    : t("Şimdi arkadaşın bu QR'ı okutsun")
+                }
+                hint={
+                  remote
+                    ? t(
+                        "Hangi uygulamayla davet geldiyse onunla gönder. O bağlantıyı açtığı anda bağlanacaksınız; bu sayfayı açık tut.",
+                      )
+                    : t("Kendi ekranındaki kamerayla okuttuğu anda bağlanacaksınız.")
+                }
                 code={setup.code}
               />
               <p className="pv-muted text-sm">{t("bağlantı bekleniyor…")}</p>
@@ -754,6 +826,51 @@ export function YakinSayfa({ back }: { back?: ReactNode }) {
   );
 }
 
+/** Uzak kipte (bu cihaz sunucu) nasıl kullanılır ve neyi göze alırsın. */
+function RemoteNotes() {
+  const t = useT();
+  return (
+    <>
+      <ol className="pv-muted mt-8 flex list-decimal flex-col gap-2 border-t border-[#EDEDED] pt-6 pl-5 text-sm">
+        <li>
+          {t('"davet et"e bas; çıkan bağlantıyı katılacak kişiye istediğin uygulamayla gönder.')}
+        </li>
+        <li>
+          {t(
+            'O bağlantıyı açar, mahlasını yazıp "katıl"a basar ve ekranında çıkan cevap bağlantısını sana geri gönderir.',
+          )}
+        </li>
+        <li>{t("Cevap bağlantısını bu cihazda aç ya da yapıştır; bağlantı kurulur.")}</li>
+        <li>
+          {t(
+            "Güvenlik kelimelerini telefonla arayıp karşılaştırın. Her yeni kişi için aynısını yap.",
+          )}
+        </li>
+      </ol>
+      <div className="mt-5 rounded-[12px] border border-[#D6D6D6] px-4 py-3 text-[13px]">
+        <p className="m-0 mb-1.5 font-medium">{t("göze aldıkların")}</p>
+        <ul className="pv-muted m-0 flex list-disc flex-col gap-1 pl-4">
+          <li>
+            {t("Odayı açanın ekranı açık kalmalı; kapanırsa ya da sayfa kapanırsa oda biter.")}
+          </li>
+          <li>
+            {t(
+              "Bağlantı için herkese açık bir adres sorma sunucusuna (STUN: Cloudflare, Google) sorulur; o sunucu IP adresini görür, mesajları görmez.",
+            )}
+          </li>
+          <li>{t("Odayı açan ile her üye birbirinin IP adresini görür.")}</li>
+          <li>{t("Odayı açan cihaz, odadaki bütün mesajları görür.")}</li>
+          <li>
+            {t(
+              "Bazı mobil ağlar ve şirket ağları doğrudan bağlantıya izin vermez; o zaman bağlantı kurulamaz.",
+            )}
+          </li>
+        </ul>
+      </div>
+    </>
+  );
+}
+
 function InvitePanel({
   invite,
   scanKey,
@@ -766,18 +883,29 @@ function InvitePanel({
   onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
   const t = useT();
+  const remote = useContext(RemoteCtx);
   if (invite.s === "hazirlaniyor") return <p className="pv-muted">{t("kod hazırlanıyor…")}</p>;
   if (invite.s === "baglaniyor") return <p className="pv-muted">{t("bağlanılıyor…")}</p>;
   return (
     <div className="flex flex-col gap-8">
       <CodeCard
-        title={t("1. Arkadaşın bu QR'ı okutsun")}
-        hint={t("Telefonunun kamerasını tutması yeter, site açılır.")}
+        title={
+          remote ? t("1. Bu bağlantıyı katılacak kişiye gönder") : t("1. Arkadaşın bu QR'ı okutsun")
+        }
+        hint={
+          remote
+            ? t(
+                "Mesajlaşma uygulaması, e-posta ya da SMS ile. Bağlantı 30 dakika geçerli ve tek bir kişi içindir.",
+              )
+            : t("Telefonunun kamerasını tutması yeter, site açılır.")
+        }
         code={invite.code}
       />
       <div>
         <h2 className="mb-1 text-base font-semibold">
-          {t("2. Onun ekranında çıkan QR'ı buradan okut")}
+          {remote
+            ? t("2. Onun geri gönderdiği cevap bağlantısını bu cihazda aç ya da buraya yapıştır")
+            : t("2. Onun ekranında çıkan QR'ı buradan okut")}
         </h2>
         <Scanner key={scanKey} expect="a" stream={camera} onCode={onAnswer} />
       </div>
@@ -1171,6 +1299,7 @@ function Chat({
   onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
   const t = useT();
+  const remote = useContext(RemoteCtx);
   const [text, setText] = useState("");
   const [safety, setSafety] = useState(false);
   const secretOn = useSecretMode();
@@ -1196,6 +1325,13 @@ function Chat({
                 ? t(closed)
                 : t("doğrudan bağlantı · {n} kişi · kayıt yok", { n: members.length + 1 })}
             </p>
+            {remote && role === "host" && !closed && (
+              <p className="mt-2 rounded-[10px] bg-[#F4F4F4] px-3 py-2 text-[13px]">
+                {t(
+                  "Bu cihaz odanın sunucusu. Ekranı açık ve bu sayfayı önde tut; kapanırsa oda da kapanır.",
+                )}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 gap-2">
             <SecretToggle />

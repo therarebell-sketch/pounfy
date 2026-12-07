@@ -12,9 +12,20 @@ export type Signal = {
   pwd: string;
   fingerprint: string; // sha-256, iki nokta ayrılmış hex
   candidates: string[]; // ip:port (udp)
+  /** Uzak bağlantı: iki taraf da herkese açık adresini bir STUN sunucusundan öğrenir. */
+  remote?: boolean;
 };
 
 const PREFIX = "pv1";
+/** Uzak (internet üzerinden) bağlantının kodu. Yerel kodla karışmasın diye ayrı önek. */
+const REMOTE_PREFIX = "pu1";
+
+/**
+ * Uzak bağlantıda herkese açık adresi öğrenmek için sorulan STUN sunucuları. Bu sunucular
+ * bağlanan cihazın IP adresini görür; mesajları görmez (mesajlar doğrudan cihazlar arasında,
+ * DTLS ile şifreli gider). Aktarma (TURN) sunucusu kullanılmaz.
+ */
+export const STUN_SERVERS = ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"];
 
 const SEP = "~";
 
@@ -34,7 +45,7 @@ function b64ToHex(b64url: string) {
 }
 
 /** Tarayıcının ürettiği SDP'yi QR'a sığacak kısa bir koda çevirir. */
-export function packSignal(sdp: string, kind: Signal["kind"]): string {
+export function packSignal(sdp: string, kind: Signal["kind"], remote = false): string {
   const pick = (re: RegExp) => re.exec(sdp)?.[1] ?? "";
   const ufrag = pick(/a=ice-ufrag:(\S+)/);
   const pwd = pick(/a=ice-pwd:(\S+)/);
@@ -50,7 +61,16 @@ export function packSignal(sdp: string, kind: Signal["kind"]): string {
     if (!candidates.includes(c)) candidates.push(c);
   }
   if (!ufrag || !pwd || !fp) throw new Error("sdp_eksik");
-  return [PREFIX, kind, setup, mid, ufrag, pwd, hexToB64(fp), candidates.join(",")].join(SEP);
+  return [
+    remote ? REMOTE_PREFIX : PREFIX,
+    kind,
+    setup,
+    mid,
+    ufrag,
+    pwd,
+    hexToB64(fp),
+    candidates.join(","),
+  ].join(SEP);
 }
 
 /** Kodu, telefon kamerasıyla okutulunca siteyi açan bir bağlantıya çevirir.
@@ -70,7 +90,8 @@ export function unpackSignal(input: string): Signal | null {
     return null;
   }
   const parts = code.split(SEP);
-  if (parts.length !== 8 || parts[0] !== PREFIX) return null;
+  if (parts.length !== 8 || (parts[0] !== PREFIX && parts[0] !== REMOTE_PREFIX)) return null;
+  const remote = parts[0] === REMOTE_PREFIX;
   const [, kind, setup, mid, ufrag, pwd, fp, cands] = parts;
   if (kind !== "o" && kind !== "a") return null;
   if (!setup || !mid || !ufrag || !pwd || !fp) return null;
@@ -83,6 +104,7 @@ export function unpackSignal(input: string): Signal | null {
       pwd,
       fingerprint: b64ToHex(fp),
       candidates: cands ? cands.split(",") : [],
+      remote,
     };
   } catch {
     return null;
@@ -119,9 +141,14 @@ export function signalToSdp(s: Signal): string {
   );
 }
 
-/** İnternet sunucusu kullanmayan bağlantı: yalnızca yerel ağdaki adresler. */
-export function newPeer() {
-  return new RTCPeerConnection({ iceServers: [] });
+/**
+ * Yerel bağlantı (varsayılan): hiçbir internet sunucusu kullanılmaz, yalnızca yerel ağdaki
+ * adresler. Uzak bağlantı: herkese açık adres STUN sunucularından öğrenilir.
+ */
+export function newPeer(remote = false) {
+  return new RTCPeerConnection({
+    iceServers: remote ? [{ urls: STUN_SERVERS }] : [],
+  });
 }
 
 /** Yerel adres toplama bitene kadar (ya da en çok `ms` kadar) bekler. */
@@ -141,19 +168,19 @@ export function waitForIce(pc: RTCPeerConnection, ms = 3000) {
   });
 }
 
-export async function createInvite(pc: RTCPeerConnection) {
+export async function createInvite(pc: RTCPeerConnection, remote = false) {
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
-  await waitForIce(pc);
-  return packSignal(pc.localDescription?.sdp ?? "", "o");
+  await waitForIce(pc, remote ? 6000 : 3000);
+  return packSignal(pc.localDescription?.sdp ?? "", "o", remote);
 }
 
 export async function answerInvite(pc: RTCPeerConnection, invite: Signal) {
   await pc.setRemoteDescription({ type: "offer", sdp: signalToSdp(invite) });
   const answer = await pc.createAnswer();
   await pc.setLocalDescription(answer);
-  await waitForIce(pc);
-  return packSignal(pc.localDescription?.sdp ?? "", "a");
+  await waitForIce(pc, invite.remote ? 6000 : 3000);
+  return packSignal(pc.localDescription?.sdp ?? "", "a", invite.remote);
 }
 
 export async function acceptAnswer(pc: RTCPeerConnection, answer: Signal) {

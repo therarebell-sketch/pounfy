@@ -113,6 +113,8 @@ export default defineConfig({
             yakin: path.resolve(here, "yakin/index.html"),
             muhur: path.resolve(here, "muhur/index.html"),
             aktarici: path.resolve(here, "aktarici/index.html"),
+            oda: path.resolve(here, "oda/index.html"),
+            "oda-cihaz": path.resolve(here, "oda/cihaz/index.html"),
             nasil: path.resolve(here, "nasil/index.html"),
           },
         },
