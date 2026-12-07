@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cleanRelay,
   finishInvite,
   generateKeyPair,
   inviteCode,
@@ -9,6 +10,7 @@ import {
   MAX_TEXT_BYTES,
   openMessage,
   parseInvite,
+  replyBox,
   sealMessage,
   sessionFromJSON,
   sessionToJSON,
@@ -59,6 +61,33 @@ describe("mühür: eşleşme", () => {
     const sahte = (await joinInvite(inviteCode(ayse.pub, "ayşe"), "mert"))!;
     const ayseTarafi = (await finishInvite(ayse, sahte.reply))!;
     expect(mert.code).not.toBe(ayseTarafi.code);
+  });
+});
+
+describe("mühür: aktarıcı kutuları", () => {
+  it("iki tarafın gelen/giden kutuları karşılıklı aynıdır; davet aktarıcı adresini taşır", async () => {
+    const inviter = await generateKeyPair();
+    const code = inviteCode(inviter.pub, "ayşe", "https://aktarici.ornek.test/a/anahtar");
+    expect(parseInvite(code)?.relay).toBe("https://aktarici.ornek.test/a/anahtar");
+    const j = (await joinInvite(code, "mert"))!;
+    const f = (await finishInvite(inviter, j.reply))!;
+    expect(j.relay).toBe("https://aktarici.ornek.test/a/anahtar");
+    expect(j.inbox).toBe(f.outbox);
+    expect(j.outbox).toBe(f.inbox);
+    expect(j.inbox).not.toBe(j.outbox);
+    expect(j.inbox).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    // Yanıt kutusu davetteki açık anahtardan türetilir; iki taraf da aynısını hesaplar.
+    expect(j.replyBox).toBe(await replyBox(inviter.pub));
+    expect(j.replyBox).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(j.replyBox).not.toBe(j.inbox);
+    // Başka bir eşleşmenin kutuları farklıdır.
+    const other = await pair();
+    expect(other.j.inbox).not.toBe(j.inbox);
+    // Aktarıcısız davet ve geçersiz adres
+    expect(parseInvite(inviteCode(inviter.pub, "ayşe"))?.relay).toBeNull();
+    expect(cleanRelay("  https://x.test/a/k/ ")).toBe("https://x.test/a/k");
+    expect(cleanRelay("javascript:alert(1)")).toBeNull();
+    expect(cleanRelay("ftp://x.test")).toBeNull();
   });
 });
 

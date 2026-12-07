@@ -1,17 +1,22 @@
 // Sunucusuz paketin giriş noktası: yönlendirici, veritabanı ve ağ çağrısı yok.
-import { ArrowLeft, ArrowRight, Moon, Radio, Stamp, Sun } from "lucide-react";
+import { ArrowLeft, ArrowRight, Moon, Radio, Server, Stamp, Sun } from "lucide-react";
 import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Logo } from "@/components/logo";
-import { MuhurSayfa } from "@/components/muhur-sayfa";
+import { MuhurSayfa, type RelayApi } from "@/components/muhur-sayfa";
 import { NasilSayfa } from "@/components/nasil-sayfa";
 import { YakinSayfa } from "@/components/yakin-sayfa";
 import { fromFile } from "@/lib/adres";
 import { setLang, setTheme, useLang, useT, useTheme } from "@/lib/dil";
 import "./stil.css";
 
+/** Derleme sırasında belirlenir (sunucusuz/vite.config.ts): bu derlemede aktarıcı kodu var mı? */
+declare const __AKTARICI__: boolean;
+
 const page = document.body.dataset.sayfa ?? "ana";
 const root = document.body.dataset.kok ?? "./";
+// Aktarıcılı sayfa mı? Yalnızca o sayfanın içerik güvenlik politikası ağ erişimine izin verir.
+const withRelay = __AKTARICI__ && document.body.dataset.aktarici === "1";
 
 // Tema ve dil tercihi yalnızca bu cihazda durur.
 try {
@@ -81,7 +86,9 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-[720px] px-6 pt-10 pb-12">{children}</main>
       <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
-        {t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
+        {withRelay
+          ? t("hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir")
+          : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
         <br />
         {t("açık kaynak (AGPL) · bağımsız güvenlik denetiminden geçmedi")}
       </footer>
@@ -148,8 +155,34 @@ function Card({
   );
 }
 
-function Home({ open }: { open?: (tool: Tool) => void }) {
+function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean }) {
   const t = useT();
+  if (relay && open)
+    // Aktarıcılı tek dosya: yalnızca aktarıcılı Mühür ve açıklama sayfası vardır.
+    return (
+      <section className="pt-4 max-sm:pt-0">
+        <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
+          {t("Uzaktayken, kendi aktarıcınla")}
+        </h1>
+        <p className="pv-muted mb-8 max-w-[560px] text-lg">
+          {t(
+            "Bu dosya Mühür'ün aktarıcılı sürümüdür: mühürlü mesajları senin seçtiğin aktarıcıya bırakır ve oradan alır. Başka hiçbir yere bağlanmaz.",
+          )}
+        </p>
+        <div className="flex max-w-[520px] flex-col gap-3">
+          <Card
+            href=""
+            onClick={() => open("muhur")}
+            icon={<Server size={20} aria-hidden="true" />}
+            title={t("Mühür · aktarıcıyla")}
+            text={t("Uzaktaki biriyle, kendi aktarıcın üzerinden mühürlü mesajlaş.")}
+          />
+        </div>
+        <button type="button" className="pv-link mt-6 text-sm" onClick={() => open("nasil")}>
+          {t("nasıl çalışır?")}
+        </button>
+      </section>
+    );
   return (
     <section className="pt-4 max-sm:pt-0">
       <h1 className="mb-2.5 text-[40px] leading-[1.15] font-semibold tracking-tight max-sm:text-[32px]">
@@ -177,6 +210,16 @@ function Home({ open }: { open?: (tool: Tool) => void }) {
             "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.",
           )}
         />
+        {!open && (
+          <Card
+            href={`${root}aktarici/`}
+            icon={<Server size={20} aria-hidden="true" />}
+            title={t("Mühür · aktarıcıyla")}
+            text={t(
+              "Uzaktaysanız: mühürlü mesajlar senin seçtiğin aktarıcıdan gider. Bu sayfa internete bağlanır.",
+            )}
+          />
+        )}
       </div>
       {open ? (
         <button type="button" className="pv-link mt-6 text-sm" onClick={() => open("nasil")}>
@@ -198,31 +241,48 @@ function Home({ open }: { open?: (tool: Tool) => void }) {
 
 type Tool = "yakin" | "muhur" | "nasil";
 
-/** Tek dosyalık sürüm: iki araç aynı dosyada; aralarında sayfa yüklenmeden geçilir. */
-function Single() {
+/** Tek dosyalık sürüm: araçlar aynı dosyada; aralarında sayfa yüklenmeden geçilir. */
+function Single({ relay }: { relay?: RelayApi | undefined }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const back = <Back onClick={() => setTool(null)} />;
-  if (tool === "yakin") return <YakinSayfa back={back} />;
-  if (tool === "muhur") return <MuhurSayfa back={back} />;
+  if (tool === "yakin" && !relay) return <YakinSayfa back={back} />;
+  if (tool === "muhur") return <MuhurSayfa back={back} relay={relay} />;
   // Tek dosyada araçlar arası geçiş bağlantıyla olmaz; sayfa yalnızca bilgi verir.
   if (tool === "nasil") return <NasilSayfa back={back} />;
-  return <Home open={setTool} />;
+  return <Home open={setTool} relay={!!relay} />;
 }
 
-createRoot(document.getElementById("kok")!).render(
-  <StrictMode>
-    <Shell>
-      {page === "tek" ? (
-        <Single />
-      ) : page === "yakin" ? (
-        <YakinSayfa back={<Back />} />
-      ) : page === "muhur" ? (
-        <MuhurSayfa back={<Back />} />
-      ) : page === "nasil" ? (
-        <NasilSayfa back={<Back />} yakin={`${root}yakin/`} muhur={`${root}muhur/`} />
-      ) : (
-        <Home />
-      )}
-    </Shell>
-  </StrictMode>,
-);
+function render(relay?: RelayApi) {
+  createRoot(document.getElementById("kok")!).render(
+    <StrictMode>
+      <Shell>
+        {page === "tek" ? (
+          <Single relay={relay} />
+        ) : page === "yakin" ? (
+          <YakinSayfa back={<Back />} />
+        ) : page === "muhur" ? (
+          <MuhurSayfa back={<Back />} />
+        ) : page === "aktarici" ? (
+          <MuhurSayfa back={<Back />} relay={relay} />
+        ) : page === "nasil" ? (
+          <NasilSayfa
+            back={<Back />}
+            yakin={`${root}yakin/`}
+            muhur={`${root}muhur/`}
+            aktarici={`${root}aktarici/`}
+          />
+        ) : (
+          <Home />
+        )}
+      </Shell>
+    </StrictMode>,
+  );
+}
+
+// Ağ kodu (muhur-aktarici) yalnızca aktarıcılı sayfada yüklenir. Aktarıcısız tek dosyada
+// __AKTARICI__ derleme sırasında false olur ve bu kod dosyaya hiç girmez.
+if (withRelay) {
+  void import("@/lib/muhur-aktarici").then((m) =>
+    render({ sync: m.syncRelay, check: m.checkRelay }),
+  );
+} else render();

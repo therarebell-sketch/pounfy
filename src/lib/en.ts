@@ -689,4 +689,95 @@ export const EN: Record<string, string> = {
   "aktarıcıysan odaya ilet": "forward it to the room if you're the relay",
   "Aktarıcı (B) olarak bu mesajı aldıysan odaya bırak. Ne sen ne sunucu içini görebilir; odadakiler mesajı odada görür.":
     "If you received this as the relay (B), drop it into the room. Neither you nor the server can read it; people in the room will see it there.",
+  "uzaktayken, kendi aktarıcınla": "far apart, through your own relay",
+  "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve seçtiğin aktarıcıya bırakılır; karşı taraf oradan alır. Aktarıcı mesajı açamaz. Bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir.":
+    "Pair with someone once. After that every message you write is sealed on this device with a fresh key and left at the relay you chose; the other side picks it up there. The relay can't open it. This page only talks to the relay you chose, and only sends sealed packets.",
+  "gelen kutusu": "inbox",
+  "Yeni mesaj yok.": "No new messages.",
+  aktarıcılı: "via relay",
+  "Aktarıcıya şu an ulaşılamıyor.": "The relay can't be reached right now.",
+  "Aktarıcıya gönderiliyor…": "Sending to the relay…",
+  "{n} paket bu cihazda kuyrukta; bağlantı gelince kendiliğinden gönderilir.":
+    "{n} packet(s) queued on this device; they go out on their own once the connection is back.",
+  aktarıcı: "relay",
+  "Yeni eşleşmeler şu aktarıcıyı kullanır: {x}": "New pairings use this relay: {x}",
+  "Henüz bir aktarıcı seçmedin. Aktarıcı, senin ya da güvendiğin birinin çalıştırdığı küçük bir programdır; adresini buraya yaz.":
+    "You haven't chosen a relay yet. A relay is a small program run by you or someone you trust; enter its address here.",
+  "Aktarıcıyı işleten kişi mesajları açamaz; ama IP adresini ve ne zaman paket bıraktığını görebilir.":
+    "Whoever runs the relay can't open messages, but can see your IP address and when you leave packets.",
+  "Adres http:// ya da https:// ile başlamalı.": "The address must start with http:// or https://.",
+  "Bu adreste bir pounfy aktarıcısı bulunamadı. Adresi ve içindeki erişim anahtarını kontrol et. https ile açılan sayfa yalnızca https aktarıcıya bağlanabilir.":
+    "No pounfy relay was found at this address. Check the address and the access key in it. A page opened over https can only connect to an https relay.",
+  "Aktarıcı adresi": "Relay address",
+  "aktarıcı adresi (https://…/a/…)": "relay address (https://…/a/…)",
+  "deneniyor…": "checking…",
+  "aktarıcıyı kaldır": "remove relay",
+  "Bu eşleşme aktarıcıyı kullansın: {x}": "Use the relay for this pairing: {x}",
+  "Davet aktarıcının adresini taşır; mesajlar bağlantı yerine aktarıcıdan gider.":
+    "The invite carries the relay's address; messages go through the relay instead of links.",
+  "2. yanıtı aktarıcıdan bekle": "2. wait for the reply from the relay",
+  "Karşı taraf daveti kabul edince yanıtı aktarıcıdan kendiliğinden gelir ve eşleşme tamamlanır. Bu sayfayı açık tutabilir ya da sonra geri dönebilirsin; davet bu cihazda 24 saat bekler. Yanıtı elden aldıysan aşağıya yapıştır.":
+    "When the other person accepts, their reply arrives from the relay on its own and pairing completes. You can keep this page open or come back later; the invite waits on this device for 24 hours. If you got the reply by hand, paste it below.",
+  "Bu eşleşme şu aktarıcıyı kullanacak: {x}. Mesajların oraya mühürlü olarak bırakılır. Aktarıcıyı işleten kişi mesajları açamaz; ama IP adresini ve ne zaman paket bıraktığını görebilir. Aktarıcıya güvenmiyorsan eşleşme.":
+    "This pairing will use this relay: {x}. Your messages are left there sealed. Whoever runs the relay can't open them, but can see your IP address and when you leave packets. If you don't trust the relay, don't pair.",
+  "Bu davet bir aktarıcı kullanıyor ({x}) ama bu sayfa ağa kapalı. Eşleşirsen mesajları bağlantıyla elden taşırsın. Aktarıcıyı kullanmak için daveti aktarıcılı sayfada aç.":
+    "This invite uses a relay ({x}) but this page is closed to the network. If you pair here you'll carry messages by link yourself. To use the relay, open the invite on the relay page.",
+  "Yanıtın aktarıcıya verilmek üzere kuyrukta. Aktarıcıya ulaşılınca {x} tarafında da eşleşme tamamlanır.":
+    "Your reply is queued for the relay. Once the relay is reached, pairing completes on {x}'s side too.",
+  "Yanıtın aktarıcıya verildi. {x} sayfasını açınca onun tarafında da eşleşme tamamlanır.":
+    "Your reply was handed to the relay. When {x} opens their page, pairing completes on their side too.",
+  "yanıtı elden götür": "carry the reply by hand",
+  "Bu eşleşme aktarıcı kullanıyor ama bu sayfa ağa kapalı. Mesajı bağlantıyla elden ilet ya da aktarıcılı sayfayı aç.":
+    "This pairing uses a relay but this page is closed to the network. Pass the message on by link, or open the relay page.",
+  "mühürle ve gönder": "seal and send",
+  "aktarıcıya verildi": "handed to the relay",
+  "mühürlendi, kuyrukta": "sealed, queued",
+  "gönderiliyor…": "sending…",
+  "{x} sayfasını açtığında mesaj gelen kutusuna düşer. Yalnızca o, yalnızca bir kez açabilir. {y} tarihine kadar geçerli.":
+    "When {x} opens their page the message lands in their inbox. Only they can open it, and only once. Valid until {y}.",
+  "Aktarıcıya şu an ulaşılamıyor. Mühürlü mesaj bu cihazda kuyrukta; bağlantı gelince kendiliğinden gönderilir (en çok 3 gün bekler).":
+    "The relay can't be reached right now. The sealed message is queued on this device and goes out on its own once the connection is back (it waits up to 3 days).",
+  "Mühürlü mesaj aktarıcıya veriliyor.": "Handing the sealed message to the relay.",
+  "başka yoldan da ilet (SMS, QR, bağlantı)": "also pass it on another way (SMS, QR, link)",
+  "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir":
+    "no account · this page only talks to the relay you chose, and only sends sealed packets",
+  "Uzaktayken, kendi aktarıcınla": "Far apart, through your own relay",
+  "Bu dosya Mühür'ün aktarıcılı sürümüdür: mühürlü mesajları senin seçtiğin aktarıcıya bırakır ve oradan alır. Başka hiçbir yere bağlanmaz.":
+    "This file is the relay version of Seal: it leaves sealed messages at the relay you choose and picks them up there. It connects to nothing else.",
+  "Mühür · aktarıcıyla": "Seal · with a relay",
+  "Uzaktaki biriyle, kendi aktarıcın üzerinden mühürlü mesajlaş.":
+    "Exchange sealed messages with someone far away, through your own relay.",
+  "Uzaktaysanız: mühürlü mesajlar senin seçtiğin aktarıcıdan gider. Bu sayfa internete bağlanır.":
+    "When you're far apart: sealed messages go through a relay you choose. This page connects to the internet.",
+  "ne işe yarar": "what it's for",
+  "Uzaktaki iki cihaz birbirine doğrudan bağlanmaz. Mühürlü paket aktarıcıya bırakılır, karşı taraf oradan alır. İki taraf da yalnızca aktarıcıyla konuşur; birbirinin IP adresini görmez.":
+    "Two distant devices never connect to each other directly. The sealed packet is left at the relay and the other side picks it up there. Both sides talk only to the relay; neither sees the other's IP address.",
+  "kim çalıştırır": "who runs it",
+  "Sen ya da güvendiğin biri. Depodaki tek dosyalık küçük bir programdır (Node.js). pounfy bir aktarıcı işletmez. Adresin içinde bir erişim anahtarı vardır; adresi bilen aktarıcıyı kullanabilir.":
+    "You, or someone you trust. It's a small single-file program in the repository (Node.js). pounfy does not operate a relay. The address contains an access key; anyone who knows the address can use the relay.",
+  "ne taşır": "what it carries",
+  "Yalnızca Mühür'ün şifreli paketlerini ve eşleşme yanıtını. Mesaj metni, ad ya da anahtar aktarıcıya gitmez.":
+    "Only Seal's encrypted packets and the pairing reply. No message text, names or keys go to the relay.",
+  kutular: "mailboxes",
+  "Her eşleşmenin, yön başına bir posta kutusu vardır. Kutu kimliği iki cihazın ortak sırrından türetilir; mesaj anahtarlarıyla ilişkisi yoktur.":
+    "Each pairing has one mailbox per direction. The mailbox id is derived from the two devices' shared secret; it is unrelated to the message keys.",
+  "Paketler aktarıcının belleğinde durur, diske yazılmaz. Alınınca silinir; alınmazsa en çok 72 saat bekler. Program kayıt (log) tutmaz.":
+    "Packets sit in the relay's memory and are not written to disk. They are deleted once picked up; otherwise they wait at most 72 hours. The program keeps no logs.",
+  "aktarıcı ne görür": "what the relay sees",
+  "Bağlananların IP adresini, hangi kutunun ne zaman kullanıldığını ve paketlerin boyutunu. Paketleri silebilir ya da geciktirebilir; açamaz, değiştiremez, sahtesini üretemez. İşleten kişi programı değiştirip kayıt tutabilir; aktarıcıya güvenmen gerekir.":
+    "The IP addresses of whoever connects, which mailbox is used when, and packet sizes. It can delete or delay packets; it can't open, alter or forge them. Its operator could modify the program to keep logs, so you have to trust the relay.",
+  "bağlantı kesilirse": "if the connection drops",
+  "Mühürlü paket cihazda kuyrukta bekler; aktarıcıya ulaşılınca kendiliğinden gönderilir. Aynı paketi istersen SMS ya da QR ile de iletebilirsin.":
+    "The sealed packet waits in a queue on the device and goes out on its own once the relay is reachable. You can also pass the same packet on by SMS or QR.",
+  "Davet bağlantısı aktarıcının adresini taşır; yanıt aktarıcıdan kendiliğinden gelir. Araya gireni yine yalnızca güvenlik kodunu karşılaştırmak ortaya çıkarır.":
+    "The invite link carries the relay's address; the reply arrives from the relay on its own. Only comparing the safety code reveals someone in the middle.",
+  "Aktarıcı kullanırsan onu işleten kişi IP adresini ve ne zaman, hangi kutuya paket bıraktığını ya da aldığını görür; paketleri silebilir ya da geciktirebilir. Mesajı açamaz.":
+    "If you use a relay, its operator sees your IP address and when you leave or pick up packets in which mailbox, and can delete or delay packets. They can't open the message.",
+  "mühür · aktarıcıyla": "seal · with a relay",
+  "Uzaktaki biriyle mesajlaşmak için. Şifreleme Mühür'ün aynısıdır; fark, bağlantıyı elden taşımak yerine mühürlü paketin senin seçtiğin bir aktarıcıya bırakılmasıdır. Bu sayfa internete bağlanır.":
+    "For messaging someone far away. The encryption is the same as Seal; the difference is that instead of carrying a link by hand, the sealed packet is left at a relay you choose. This page connects to the internet.",
+  "aktarıcılı mühür'ü aç": "open seal with a relay",
+  "Tek istisna aktarıcılı Mühür sayfasıdır: mühürlü paketleri seçtiğin aktarıcıya gönderebilsin diye ağa açıktır. O sayfa da başka yerden kod ya da dosya yükleyemez.":
+    "The one exception is the relay version of Seal: it is open to the network so it can send sealed packets to the relay you choose. Even that page can't load code or files from anywhere else.",
+  "mesajı aç": "open",
 };

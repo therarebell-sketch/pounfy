@@ -61,6 +61,57 @@ Kod: `src/lib/mandal.ts`, `src/lib/muhur-kisiler.ts`, `src/components/muhur-sayf
 - **Tek cihaz.** Eşleşme bir tarayıcıya bağlıdır; başka cihaza taşınamaz, yedeklenemez.
 - Kuantum bilgisayarlara dayanıklı değildir (X25519).
 
+## Mühür · aktarıcıyla (isteğe bağlı aktarıcı)
+
+Kod: `aktarici/sunucu.mjs` (aktarıcı), `src/lib/muhur-aktarici.ts` (sayfanın aktarıcıyla konuşan
+tek dosyası), `sunucusuz/aktarici/` (sayfa). Şifreleme Mühür'ün aynısıdır; değişen yalnızca
+paketin taşınma yoludur.
+
+**Nasıl çalışır**
+
+- Aktarıcı, kullanıcının ya da güvendiği birinin çalıştırdığı küçük bir programdır. pounfy bir
+  aktarıcı işletmez. Adresinde bir erişim anahtarı bulunur (`…/a/<anahtar>`).
+- Davet, aktarıcının adresini taşır. Eşleşmenin iki posta kutusu (yön başına bir tane) ortak
+  sırdan türetilir: `HKDF(sk, "pervay/mandal/kutu")` → `HMAC(…, 1 | 2)`'nin ilk 16 baytı.
+  Eşleşme yanıtı, davetteki açık anahtarın özetinden türetilen bir kutuya bırakılır.
+- Mühürlü paket bağlantı yerine aktarıcıdaki kutuya bırakılır; karşı taraf sayfayı açınca alır,
+  kendi cihazına yazar ve aktarıcıdan siler. Paketler aktarıcıda yalnızca bellekte, en çok 72
+  saat durur.
+- Yalnızca bu sayfanın içerik güvenlik politikası ağa izin verir (`connect-src https: http:`);
+  betik, stil ve diğer kaynaklar yine yalnızca sayfanın kendisinden yüklenir. Yakın ve aktarıcısız
+  Mühür sayfaları `connect-src 'none'` olarak kalır.
+
+**Korur**
+
+- Aktarıcı ve yoldaki herkes için içerik Mühür'deki kadar kapalıdır: açılamaz, değiştirilemez,
+  sahtesi üretilemez. Aktarıcıya mesaj metni, ad ya da anahtar gitmez.
+- İki taraf birbirine bağlanmaz; birbirinin IP adresini görmez.
+- Aktarıcı ele geçse bile eski mesajlar okunamaz (anahtarlar orada değildir).
+
+**Korumaz / bilinen zayıflıklar**
+
+- **Aktarıcı üst veriyi görür.** Bağlananların IP adresini, hangi kutunun ne zaman kullanıldığını
+  ve paket boyutlarını görür; bir eşleşmenin iki kutusunu zamanlamadan birbirine bağlayabilir.
+  Depodaki program kayıt tutmaz ama işleten kişi programı değiştirebilir. IP adresinizi
+  aktarıcıdan da gizlemek isterseniz aktarıcıya Tor ya da VPN üzerinden bağlanmanız gerekir;
+  pounfy bunu sizin yerinize yapmaz.
+- **Aktarıcı paketleri silebilir, geciktirebilir, sırasını bozabilir.** 64'ten fazla paket
+  kaybolursa yeniden eşleşmek gerekir. Aktarıcı kapanırsa bekleyen paketler kaybolur.
+- **Kutu kimliğini bilen kutuyu okuyup silebilir.** Kimlik gizli sırdan türetilir ve yalnızca
+  iki cihazda durur; ama aktarıcı ve (https kullanılmıyorsa) yoldaki herkes onu görür. Bu
+  kişiler paketleri silebilir ya da kutuya çöp bırakabilir; mesajı yine açamaz.
+- **Erişim anahtarı bir parola değildir.** Davet bağlantısının içinde açık durur; daveti gören
+  aktarıcıyı kullanabilir. Anahtar yalnızca aktarıcının herkese açık bir hizmete dönüşmesini
+  zorlaştırır.
+- **Eşleşme yanıtı aktarıcıdan gelir.** Daveti ele geçiren biri sizden önce yanıt bırakabilir;
+  bunu, Mühür'deki gibi, yalnızca güvenlik kodunu karşılaştırmak ortaya çıkarır.
+- **Aktarıcıyı davet eden seçer.** Davetteki adres ekranda gösterilir; eşleşirseniz sayfanız o
+  adrese bağlanır. Tanımadığınız bir adres görürseniz eşleşmeyin.
+- **http aktarıcı.** `http://` adresli bir aktarıcıda kutu kimlikleri ve şifreli paketler yolda
+  görünür (içerik yine kapalıdır). İnternet üzerinden kullanım için https gerekir.
+- Bu sayfa ağa açıktır: sayfadaki bir hata, `connect-src 'none'` sayfalarında mümkün olmayan
+  bir sızıntıya yol açabilir. En sıkı koruma gerekiyorsa aktarıcısız Mühür'ü kullanın.
+
 ## Yakın (internetsiz doğrudan sohbet)
 
 Kod: `src/lib/yakin.ts`, `src/components/yakin-sayfa.tsx`.

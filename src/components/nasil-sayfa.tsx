@@ -112,6 +112,41 @@ const MUHUR: Row[] = [
   ["saklama", "Eşleşme ve anahtarlar yalnızca bu tarayıcıda durur; başka cihaza taşınamaz."],
 ];
 
+const AKTARICI: Row[] = [
+  [
+    "ne işe yarar",
+    "Uzaktaki iki cihaz birbirine doğrudan bağlanmaz. Mühürlü paket aktarıcıya bırakılır, karşı taraf oradan alır. İki taraf da yalnızca aktarıcıyla konuşur; birbirinin IP adresini görmez.",
+  ],
+  [
+    "kim çalıştırır",
+    "Sen ya da güvendiğin biri. Depodaki tek dosyalık küçük bir programdır (Node.js). pounfy bir aktarıcı işletmez. Adresin içinde bir erişim anahtarı vardır; adresi bilen aktarıcıyı kullanabilir.",
+  ],
+  [
+    "ne taşır",
+    "Yalnızca Mühür'ün şifreli paketlerini ve eşleşme yanıtını. Mesaj metni, ad ya da anahtar aktarıcıya gitmez.",
+  ],
+  [
+    "kutular",
+    "Her eşleşmenin, yön başına bir posta kutusu vardır. Kutu kimliği iki cihazın ortak sırrından türetilir; mesaj anahtarlarıyla ilişkisi yoktur.",
+  ],
+  [
+    "saklama",
+    "Paketler aktarıcının belleğinde durur, diske yazılmaz. Alınınca silinir; alınmazsa en çok 72 saat bekler. Program kayıt (log) tutmaz.",
+  ],
+  [
+    "aktarıcı ne görür",
+    "Bağlananların IP adresini, hangi kutunun ne zaman kullanıldığını ve paketlerin boyutunu. Paketleri silebilir ya da geciktirebilir; açamaz, değiştiremez, sahtesini üretemez. İşleten kişi programı değiştirip kayıt tutabilir; aktarıcıya güvenmen gerekir.",
+  ],
+  [
+    "bağlantı kesilirse",
+    "Mühürlü paket cihazda kuyrukta bekler; aktarıcıya ulaşılınca kendiliğinden gönderilir. Aynı paketi istersen SMS ya da QR ile de iletebilirsin.",
+  ],
+  [
+    "eşleşme",
+    "Davet bağlantısı aktarıcının adresini taşır; yanıt aktarıcıdan kendiliğinden gelir. Araya gireni yine yalnızca güvenlik kodunu karşılaştırmak ortaya çıkarır.",
+  ],
+];
+
 const ODA: Row[] = [
   [
     "anahtar",
@@ -149,17 +184,20 @@ const LIMITS = [
   "Bir web sayfası kodunu yayınlandığı yerden alır; yayınlayan kodu değiştirebilir. Tek dosyalık sürümü indirip hep onu kullanmak bu riski azaltır.",
   "Bağlantıyı taşıyan kanal (operatör, mesajlaşma uygulaması) içeriği göremez ama kimin kime ne zaman bir şey gönderdiğini görür.",
   "Anahtarlar tarayıcının deposunda durur; tarayıcı verilerini silmek eşleşmeleri de siler.",
+  "Aktarıcı kullanırsan onu işleten kişi IP adresini ve ne zaman, hangi kutuya paket bıraktığını ya da aldığını görür; paketleri silebilir ya da geciktirebilir. Mesajı açamaz.",
 ];
 
 export function NasilSayfa({
   back,
   yakin,
   muhur,
+  aktarici,
 }: {
   back?: ReactNode;
   /** Araçların bu kurulumdaki adresleri. */
   yakin?: string;
   muhur?: string;
+  aktarici?: string;
 }) {
   const t = useT();
   return (
@@ -178,6 +216,7 @@ export function NasilSayfa({
         {[
           ["#yakin", "yakın"],
           ["#muhur", "mühür"],
+          ["#aktarici", "aktarıcı"],
           ["#ag", "ağ kilidi"],
           ["#sunucu", "sunucu isteyenler"],
           ["#sinirlar", "sınırlar"],
@@ -207,6 +246,16 @@ export function NasilSayfa({
         cta="mühür'ü aç"
       />
 
+      <Tool
+        id="aktarici"
+        icon={<Server size={20} />}
+        title="mühür · aktarıcıyla"
+        text="Uzaktaki biriyle mesajlaşmak için. Şifreleme Mühür'ün aynısıdır; fark, bağlantıyı elden taşımak yerine mühürlü paketin senin seçtiğin bir aktarıcıya bırakılmasıdır. Bu sayfa internete bağlanır."
+        rows={AKTARICI}
+        href={aktarici}
+        cta="aktarıcılı mühür'ü aç"
+      />
+
       <section id="ag" className="mb-14 scroll-mt-6">
         <h2 className="mt-0 mb-2 text-[22px] font-semibold">{t("ağ kilidi")}</h2>
         <p className="mt-0 mb-3 leading-relaxed">
@@ -216,6 +265,11 @@ export function NasilSayfa({
         </p>
         <p className="m-0 overflow-x-auto rounded-[10px] border border-[#E2E2E2] px-3 py-2 font-mono text-[13px] whitespace-nowrap">
           Content-Security-Policy: connect-src 'none'
+        </p>
+        <p className="pv-muted mt-3 mb-0 text-[15px] leading-relaxed">
+          {t(
+            "Tek istisna aktarıcılı Mühür sayfasıdır: mühürlü paketleri seçtiğin aktarıcıya gönderebilsin diye ağa açıktır. O sayfa da başka yerden kod ya da dosya yükleyemez.",
+          )}
         </p>
       </section>
 

@@ -25,6 +25,8 @@ const INFO_RK = enc.encode("pervay/mandal/rk");
 const INFO_MK = enc.encode("pervay/mandal/mk");
 const INFO_OK = enc.encode("pervay/mandal/onay");
 const INFO_CODE = enc.encode("pervay/mandal/kod");
+const INFO_BOX = enc.encode("pervay/mandal/kutu");
+const INFO_REPLY_BOX = enc.encode("pervay/mandal/yanit-kutusu");
 const ZERO32 = new Uint8Array(32);
 
 /** Aynı zincirde atlanabilecek en çok mesaj (kaybolan ya da sırası karışan SMS'ler için). */
@@ -165,16 +167,66 @@ function stripCode(input: string, prefix: string): B | null {
   return unb64url(code.slice(prefix.length));
 }
 
-/** Davet kodu: davet edenin eşleşme açık anahtarı ve kendine verdiği ad. Gizli bir şey içermez. */
-export function inviteCode(pub: B, name: string) {
-  return INVITE_PREFIX + b64url(concat(pub, packName(name)));
+/** Aktarıcı adresini toparlar; geçerli bir http(s) adresi değilse null. */
+export function cleanRelay(input: string): string | null {
+  const url = input.trim().replace(/\/+$/, "");
+  return /^https?:\/\/[^\s/]{1,}[^\s]{0,190}$/.test(url) && enc.encode(url).length <= 200
+    ? url
+    : null;
 }
 
-export function parseInvite(input: string): { pub: B; name: string } | null {
+/**
+ * Davet kodu: davet edenin eşleşme açık anahtarı, kendine verdiği ad ve (varsa) bu eşleşmenin
+ * kullanacağı aktarıcının adresi. Gizli anahtar içermez.
+ */
+export function inviteCode(pub: B, name: string, relay?: string | null) {
+  const r = relay ? enc.encode(relay) : null;
+  return (
+    INVITE_PREFIX +
+    b64url(
+      concat(pub, packName(name), r ? concat(new Uint8Array([r.length]), r) : new Uint8Array()),
+    )
+  );
+}
+
+export function parseInvite(input: string): { pub: B; name: string; relay: string | null } | null {
   const raw = stripCode(input, INVITE_PREFIX);
   if (!raw || raw.length < 33) return null;
-  const name = readName(raw, 32);
-  return name === null ? null : { pub: raw.slice(0, 32), name };
+  const nameEnd = 33 + raw[32]!;
+  if (nameEnd > raw.length) return null;
+  const name = dec.decode(raw.subarray(33, nameEnd));
+  let relay: string | null = null;
+  if (nameEnd < raw.length) {
+    if (nameEnd + 1 + raw[nameEnd]! !== raw.length) return null;
+    relay = cleanRelay(dec.decode(raw.subarray(nameEnd + 1)));
+    if (!relay) return null;
+  }
+  return { pub: raw.slice(0, 32), name, relay };
+}
+
+/**
+ * Aktarıcıdaki iki posta kutusunun kimliği (yön başına bir tane). Ortak sırdan türetilir;
+ * yalnızca eşleşen iki cihaz bilir. Kimlik mesaj anahtarlarıyla ilişkili değildir: onu bilen
+ * (örneğin aktarıcıyı işleten) paketleri görür ve silebilir ama açamaz.
+ */
+async function mailboxes(sk: B) {
+  const box = await hkdf(ZERO32, sk, INFO_BOX, 32);
+  const id = async (n: number) => b64url((await hmac(box, new Uint8Array([n]))).slice(0, 16));
+  return { toJoiner: await id(1), toInviter: await id(2) };
+}
+
+/**
+ * Aktarıcıda, bir davetin yanıtının bırakılacağı kutunun kimliği. Davetteki açık anahtardan
+ * türetilir: daveti gören herkes hesaplayabilir. Bu yüzden aktarıcıdan gelen yanıt da elden
+ * gelen yanıt kadar güvenilirdir, daha fazla değil; eşleşmeyi güvenlik kodu doğrular.
+ */
+export async function replyBox(inviterPub: B) {
+  return b64url(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", concat(INFO_REPLY_BOX, inviterPub))).slice(
+      0,
+      16,
+    ),
+  );
 }
 
 async function sharedSecret(priv: B, theirPub: B, inviterPub: B, joinerPub: B) {
@@ -185,7 +237,7 @@ async function sharedSecret(priv: B, theirPub: B, inviterPub: B, joinerPub: B) {
     32,
   );
   const tag = (await hmac(sk, INFO_OK)).slice(0, 8);
-  return { sk, tag };
+  return { sk, tag, boxes: await mailboxes(sk) };
 }
 
 /** İki ekranda aynı çıkması gereken 30 haneli güvenlik kodu (yaklaşık 100 bit). */
@@ -199,7 +251,18 @@ export async function safetyCode(inviterPub: B, joinerPub: B) {
   return digits.match(/.{5}/g)!.join(" ");
 }
 
-export type Joined = { session: Session; reply: string; code: string; inviterName: string };
+export type Joined = {
+  session: Session;
+  reply: string;
+  code: string;
+  inviterName: string;
+  /** Aktarıcı kullanılacaksa adresi ve bu cihazın gelen / giden kutuları. */
+  relay: string | null;
+  inbox: string;
+  outbox: string;
+  /** Yanıtın aktarıcıda bırakılacağı kutu. */
+  replyBox: string;
+};
 
 /** Daveti alan taraf: oturumu kurar ve davet edene götürülecek yanıt kodunu üretir. */
 export async function joinInvite(invite: string, myName: string): Promise<Joined | null> {
@@ -208,9 +271,10 @@ export async function joinInvite(invite: string, myName: string): Promise<Joined
   const pair = await generateKeyPair();
   let sk: B;
   let tag: B;
+  let boxes: { toJoiner: string; toInviter: string };
   let session: Session;
   try {
-    ({ sk, tag } = await sharedSecret(pair.priv, inv.pub, inv.pub, pair.pub));
+    ({ sk, tag, boxes } = await sharedSecret(pair.priv, inv.pub, inv.pub, pair.pub));
     const DHs = await generateKeyPair();
     const [RK, CKs] = await kdfRK(sk, await dh(DHs.priv, inv.pub));
     session = {
@@ -233,10 +297,20 @@ export async function joinInvite(invite: string, myName: string): Promise<Joined
     reply: REPLY_PREFIX + b64url(concat(pair.pub, session.DHs.pub, tag, packName(myName))),
     code: await safetyCode(inv.pub, pair.pub),
     inviterName: inv.name,
+    relay: inv.relay,
+    inbox: boxes.toJoiner,
+    outbox: boxes.toInviter,
+    replyBox: await replyBox(inv.pub),
   };
 }
 
-export type Finished = { session: Session; code: string; joinerName: string };
+export type Finished = {
+  session: Session;
+  code: string;
+  joinerName: string;
+  inbox: string;
+  outbox: string;
+};
 
 /** Davet eden taraf: yanıt kodunu kendi davet anahtarıyla tamamlar. Uymuyorsa null. */
 export async function finishInvite(pair: KeyPair, reply: string): Promise<Finished | null> {
@@ -247,7 +321,7 @@ export async function finishInvite(pair: KeyPair, reply: string): Promise<Finish
   const name = readName(raw, 72);
   if (name === null) return null;
   try {
-    const { sk, tag } = await sharedSecret(pair.priv, joinerPub, pair.pub, joinerPub);
+    const { sk, tag, boxes } = await sharedSecret(pair.priv, joinerPub, pair.pub, joinerPub);
     if (!same(tag, raw.subarray(64, 72))) return null; // başka bir davete ait ya da bozuk
     // Katılanın ilk mandal anahtarını "boş bir ilk mesaj" gibi işle: böylece iki taraf da
     // eşleşir eşleşmez mesaj gönderebilir.
@@ -269,6 +343,8 @@ export async function finishInvite(pair: KeyPair, reply: string): Promise<Finish
       },
       code: await safetyCode(pair.pub, joinerPub),
       joinerName: name,
+      inbox: boxes.toInviter,
+      outbox: boxes.toJoiner,
     };
   } catch {
     return null;

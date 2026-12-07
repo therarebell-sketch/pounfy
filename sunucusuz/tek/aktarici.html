@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Bu dosya yalnızca kullanıcının seçtiği aktarıcıya bağlanır (connect-src https: http:). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:; font-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src https: http:; form-action 'none'; base-uri 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Uzaktaki biriyle, kendi seçtiğin aktarıcı üzerinden mühürlü mesajlaş." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="icon" href="../favicon.ico" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <title>pounfy — mühür · aktarıcıyla</title>
+  </head>
+  <body data-sayfa="tek" data-kok="../" data-aktarici="1">
+    <div id="kok"></div>
+    <noscript>Bu araç tarayıcıda çalışır; JavaScript açık olmalı.</noscript>
+    <script type="module" src="../giris.tsx"></script>
+  </body>
+</html>

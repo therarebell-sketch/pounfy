@@ -3,7 +3,8 @@
 // Veritabanı, sunucu kodu ya da ağ çağrısı içermez.
 //
 //   npm run sunucusuz        → dist-sunucusuz/  (klasör; https üzerinden yayınlanır, internetsiz açılır)
-//   npm run sunucusuz:tek    → dist-sunucusuz/tek/pounfy.html (iki araç tek dosyada)
+//   npm run sunucusuz:tek    → dist-sunucusuz/tek/pounfy.html (iki araç tek dosyada, ağa kapalı)
+//                              dist-sunucusuz/tek/pounfy-aktarici.html (aktarıcılı Mühür)
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -79,7 +80,9 @@ self.addEventListener("fetch", (e) => {
   };
 }
 
+// POUNFY_TEK=1: ağa kapalı tek dosya. POUNFY_TEK=aktarici: aktarıcılı Mühür tek dosyası.
 const single = process.env.POUNFY_TEK;
+const relaySingle = single === "aktarici";
 
 export default defineConfig({
   root: here,
@@ -87,15 +90,17 @@ export default defineConfig({
   publicDir: false,
   plugins: [react(), tailwindcss(), ...(single ? [] : [offline()])],
   resolve: { alias: { "@": path.resolve(here, "../src") } },
+  // Aktarıcıyla konuşan kod, ağa kapalı tek dosyaya derleme sırasında hiç girmez.
+  define: { __AKTARICI__: JSON.stringify(!single || relaySingle) },
   build: single
     ? {
         outDir: path.join(out, "tek"),
-        emptyOutDir: true,
+        emptyOutDir: !relaySingle,
         assetsInlineLimit: 100_000_000,
         cssCodeSplit: false,
         modulePreload: false,
         rollupOptions: {
-          input: path.resolve(here, "tek/index.html"),
+          input: path.resolve(here, relaySingle ? "tek/aktarici.html" : "tek/index.html"),
           output: { inlineDynamicImports: true },
         },
       }
@@ -107,6 +112,7 @@ export default defineConfig({
             index: path.resolve(here, "index.html"),
             yakin: path.resolve(here, "yakin/index.html"),
             muhur: path.resolve(here, "muhur/index.html"),
+            aktarici: path.resolve(here, "aktarici/index.html"),
             nasil: path.resolve(here, "nasil/index.html"),
           },
         },

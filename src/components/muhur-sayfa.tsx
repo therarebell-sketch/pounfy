@@ -2,31 +2,39 @@ import {
   Check,
   Copy,
   Fingerprint,
+  Inbox,
   MessageSquare,
   PenLine,
+  Server,
   ShieldCheck,
   Stamp,
   Trash2,
   UserPlus,
 } from "lucide-react";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { SecretText } from "@/components/gizli";
 import { cleanName, validName } from "@/lib/ad";
 import { fromFile, shareLink } from "@/lib/adres";
 import { useLang, useT } from "@/lib/dil";
 import { confirmLock, lockReady } from "@/lib/kilit";
-import { looksLikePacket, MAX_TEXT_BYTES, parseInvite, textBytes } from "@/lib/mandal";
+import { cleanRelay, looksLikePacket, MAX_TEXT_BYTES, parseInvite, textBytes } from "@/lib/mandal";
+import type { SyncResult } from "@/lib/muhur-aktarici";
 import {
   acceptInvite,
   completeInvite,
   contact as findContact,
   contacts as listContacts,
   createInvite,
+  incoming,
   myName,
+  myRelay,
   openAny,
+  outgoing,
+  queuePacket,
   removeContact,
   sealFor,
+  setMyRelay,
   type Contact,
   type OpenResult,
 } from "@/lib/muhur-kisiler";
@@ -35,6 +43,27 @@ import {
 // bu cihazda, her seferinde yeni bir anahtarla şifrelenir ve kısa bir bağlantıya dönüşür.
 // Bağlantı SMS, QR, e-posta ya da elden taşınır. Bu sayfa hiçbir yere veri göndermez.
 // Yönlendiriciden bağımsızdır: hem sitedeki /muhur yolunda hem sunucusuz pakette kullanılır.
+//
+// `relay` verilirse (yalnızca sunucusuz/aktarici sayfasında) eşleşmeler bir aktarıcı kullanabilir:
+// mühürlü paketler bağlantı yerine kullanıcının seçtiği aktarıcıya bırakılır ve oradan alınır.
+// Ağ kodu bu dosyada değildir; dışarıdan verilir. `relay` yokken sayfa hiçbir ağ çağrısı yapmaz.
+
+/** Aktarıcıyla konuşan işlevler (src/lib/muhur-aktarici.ts). */
+export type RelayApi = {
+  sync: () => Promise<SyncResult>;
+  check: (relay: string) => Promise<boolean>;
+};
+
+type Net = { unreachable: boolean; queued: number };
+type InboxItem = ReturnType<typeof incoming>[number];
+
+const hostOf = (relay: string) => {
+  try {
+    return new URL(relay).host;
+  } catch {
+    return relay;
+  }
+};
 
 const LIFETIMES = [1, 24, 72] as const;
 const LIFE_LABEL: Record<(typeof LIFETIMES)[number], string> = {
@@ -50,12 +79,12 @@ const smsHref = (body: string) => `sms:?&body=${encodeURIComponent(body)}`;
 type View =
   | { v: "ana" }
   | { v: "davet" }
-  | { v: "katil"; invite: string; who: string }
+  | { v: "katil"; invite: string; who: string; relay: string | null }
   | { v: "yanit"; reply: string; contact: Contact }
   | { v: "tamamla"; reply: string }
   | { v: "eslesti"; contact: Contact }
   | { v: "yaz"; id: string }
-  | { v: "muhurlendi"; id: string; packet: string; expiresAt: number }
+  | { v: "muhurlendi"; id: string; packet: string; expiresAt: number; viaRelay: boolean }
   | { v: "oku"; packet: string }
   | { v: "mesaj"; r: OpenResult }
   | { v: "hata"; msg: string };
@@ -66,7 +95,7 @@ function classify(input: string): View | null {
   if (hash >= 0) code = code.slice(hash + 1);
   if (!code) return null;
   const inv = parseInvite(code);
-  if (inv) return { v: "katil", invite: code, who: inv.name };
+  if (inv) return { v: "katil", invite: code, who: inv.name, relay: inv.relay };
   if (code.startsWith("pc1~")) return { v: "tamamla", reply: code };
   if (looksLikePacket(code)) return { v: "oku", packet: code };
   return { v: "hata", msg: "Bu bağlantı tanınmadı: eksik ya da bozuk olabilir." };
@@ -83,11 +112,48 @@ function useFmt() {
     });
 }
 
-export function MuhurSayfa({ back }: { back?: ReactNode }) {
+export function MuhurSayfa({ back, relay }: { back?: ReactNode; relay?: RelayApi }) {
   const t = useT();
   const [view, setView] = useState<View | null>(null);
   const [people, setPeople] = useState<Contact[]>([]);
-  const refresh = useCallback(() => setPeople(listContacts()), []);
+  const [inbox, setInbox] = useState<InboxItem[]>([]);
+  const [net, setNet] = useState<Net>({ unreachable: false, queued: 0 });
+  const refresh = useCallback(() => {
+    setPeople(listContacts());
+    setInbox(incoming());
+  }, []);
+  const viewRef = useRef<View | null>(null);
+  viewRef.current = view;
+
+  // Aktarıcıyla eşitle: bekleyenleri gönder, gelenleri al. `relay` yoksa hiçbir şey yapmaz.
+  const sync = useCallback(async () => {
+    if (!relay) return;
+    const r = await relay.sync();
+    refresh();
+    setNet({ unreachable: r.unreachable, queued: outgoing().length });
+    // Davet ekranı açıkken yanıt aktarıcıdan geldiyse eşleşmeyi göster.
+    if (r.paired.length && viewRef.current?.v === "davet") {
+      setView({ v: "eslesti", contact: r.paired[0]! });
+    }
+  }, [relay, refresh]);
+
+  const pairing = view?.v === "davet" || view?.v === "yanit";
+  useEffect(() => {
+    if (!relay) return;
+    void sync();
+    // Eşleşme sürerken sık, sonra seyrek sor.
+    const timer = setInterval(() => void sync(), pairing ? 4000 : 15000);
+    const wake = () => {
+      if (document.visibilityState === "visible") void sync();
+    };
+    window.addEventListener("online", wake);
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", wake);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, [relay, sync, pairing]);
 
   const go = useCallback(
     async (next: View) => {
@@ -141,6 +207,10 @@ export function MuhurSayfa({ back }: { back?: ReactNode }) {
       {view.v === "ana" && (
         <Home
           people={people}
+          relay={relay}
+          inbox={inbox}
+          net={net}
+          onOpen={(packet) => void go({ v: "oku", packet })}
           onInvite={() => setView({ v: "davet" })}
           onWrite={(id) => setView({ v: "yaz", id })}
           onPaste={(text) => {
@@ -153,19 +223,30 @@ export function MuhurSayfa({ back }: { back?: ReactNode }) {
           }}
         />
       )}
-      {view.v === "davet" && <Invite onReply={(text) => void go(classify(text)!)} onBack={home} />}
+      {view.v === "davet" && (
+        <Invite
+          relay={relay ? myRelay() : null}
+          onReply={(text) => void go(classify(text)!)}
+          onBack={home}
+        />
+      )}
       {view.v === "katil" && (
         <Join
           who={view.who}
           invite={view.invite}
+          relay={view.relay}
+          relayPage={!!relay}
           onDone={(c, reply) => {
             refresh();
             setView({ v: "yanit", reply, contact: c });
+            void sync();
           }}
           onBack={home}
         />
       )}
-      {view.v === "yanit" && <ReplyCard contact={view.contact} reply={view.reply} onDone={home} />}
+      {view.v === "yanit" && (
+        <ReplyCard contact={view.contact} reply={view.reply} net={net} onDone={home} />
+      )}
       {view.v === "eslesti" && (
         <Paired
           contact={view.contact}
@@ -176,9 +257,11 @@ export function MuhurSayfa({ back }: { back?: ReactNode }) {
       {view.v === "yaz" && (
         <Compose
           id={view.id}
-          onSealed={(packet, expiresAt) =>
-            setView({ v: "muhurlendi", id: view.id, packet, expiresAt })
-          }
+          relayPage={!!relay}
+          onSealed={(packet, expiresAt, viaRelay) => {
+            setView({ v: "muhurlendi", id: view.id, packet, expiresAt, viaRelay });
+            if (viaRelay) void sync();
+          }}
           onBack={home}
         />
       )}
@@ -186,6 +269,9 @@ export function MuhurSayfa({ back }: { back?: ReactNode }) {
         <SealedCard
           packet={view.packet}
           expiresAt={view.expiresAt}
+          viaRelay={view.viaRelay}
+          net={net}
+          who={findContact(view.id)?.name ?? ""}
           onAgain={() => setView({ v: "yaz", id: view.id })}
           onDone={home}
         />
@@ -211,12 +297,20 @@ export function MuhurSayfa({ back }: { back?: ReactNode }) {
 
 function Home({
   people,
+  relay,
+  inbox,
+  net,
+  onOpen,
   onInvite,
   onWrite,
   onPaste,
   onRemove,
 }: {
   people: Contact[];
+  relay?: RelayApi | undefined;
+  inbox: InboxItem[];
+  net: Net;
+  onOpen: (packet: string) => void;
   onInvite: () => void;
   onWrite: (id: string) => void;
   onPaste: (text: string) => void;
@@ -226,14 +320,54 @@ function Home({
   const [paste, setPaste] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
   const [showCode, setShowCode] = useState<string | null>(null);
+  const fmt = useFmt();
   return (
     <>
-      <h1 className="pv-h1">{t("internet olmadan, sunucu olmadan")}</h1>
-      <p className="pv-muted mb-6 max-w-[560px]">
-        {t(
-          "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve kısa bir bağlantıya dönüşür. Bağlantıyı SMS, QR ya da istediğin yoldan ilet; yalnızca eşleştiğin kişi açabilir. Bu sayfa hiçbir yere veri göndermez.",
-        )}
-      </p>
+      {relay ? (
+        <>
+          <h1 className="pv-h1">{t("uzaktayken, kendi aktarıcınla")}</h1>
+          <p className="pv-muted mb-6 max-w-[560px]">
+            {t(
+              "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve seçtiğin aktarıcıya bırakılır; karşı taraf oradan alır. Aktarıcı mesajı açamaz. Bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir.",
+            )}
+          </p>
+          <NetStatus net={net} />
+          <h2 className="m-0 mb-2 flex items-center gap-1.5 text-base font-semibold">
+            <Inbox size={16} aria-hidden="true" /> {t("gelen kutusu")}
+          </h2>
+          {inbox.length === 0 ? (
+            <p className="pv-muted mb-6 text-sm">{t("Yeni mesaj yok.")}</p>
+          ) : (
+            <ul className="m-0 mb-6 flex max-w-[560px] list-none flex-col gap-2 p-0">
+              {inbox.map((m) => (
+                <li
+                  key={m.mark}
+                  className="flex items-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-[#111] px-3 py-2"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    <strong>{m.name}</strong>{" "}
+                    <span className="pv-muted text-sm">
+                      · {t("mühürlü mesaj")} · {fmt(m.at)}
+                    </span>
+                  </span>
+                  <button type="button" className="pv-btn h-10 px-3" onClick={() => onOpen(m.p)}>
+                    {t("mesajı aç")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <>
+          <h1 className="pv-h1">{t("internet olmadan, sunucu olmadan")}</h1>
+          <p className="pv-muted mb-6 max-w-[560px]">
+            {t(
+              "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve kısa bir bağlantıya dönüşür. Bağlantıyı SMS, QR ya da istediğin yoldan ilet; yalnızca eşleştiğin kişi açabilir. Bu sayfa hiçbir yere veri göndermez.",
+            )}
+          </p>
+        </>
+      )}
 
       <h2 className="m-0 mb-2 text-base font-semibold">{t("kişilerim")}</h2>
       {people.length === 0 ? (
@@ -243,7 +377,12 @@ function Home({
           {people.map((c) => (
             <li key={c.id} className="rounded-[12px] border border-[#E2E2E2] px-3 py-2">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate font-medium">{c.name}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {c.name}
+                  {c.relay && (
+                    <span className="pv-muted ml-2 text-xs font-normal">{t("aktarıcılı")}</span>
+                  )}
+                </span>
                 <button
                   type="button"
                   className="pv-icon-btn h-10 w-10"
@@ -323,6 +462,108 @@ function Home({
           {t("aç")}
         </button>
       </form>
+      {relay && <RelaySetting relay={relay} />}
+    </>
+  );
+}
+
+function NetStatus({ net }: { net: Net }) {
+  const t = useT();
+  if (!net.unreachable && net.queued === 0) return null;
+  return (
+    <p
+      role="status"
+      className="mb-5 max-w-[560px] rounded-[10px] border border-[#E2E2E2] px-3 py-2 text-sm"
+    >
+      {net.unreachable ? t("Aktarıcıya şu an ulaşılamıyor.") : t("Aktarıcıya gönderiliyor…")}{" "}
+      {net.queued > 0 &&
+        t("{n} paket bu cihazda kuyrukta; bağlantı gelince kendiliğinden gönderilir.", {
+          n: net.queued,
+        })}
+    </p>
+  );
+}
+
+/** Yeni eşleşmelerde kullanılacak aktarıcının adresi. Yalnızca bu cihazda durur. */
+function RelaySetting({ relay }: { relay: RelayApi }) {
+  const t = useT();
+  const [current, setCurrent] = useState(() => myRelay());
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <>
+      <h2 className="m-0 mt-8 mb-2 flex items-center gap-1.5 text-base font-semibold">
+        <Server size={16} aria-hidden="true" /> {t("aktarıcı")}
+      </h2>
+      <p className="pv-muted m-0 mb-3 max-w-[560px] text-sm">
+        {current
+          ? t("Yeni eşleşmeler şu aktarıcıyı kullanır: {x}", { x: hostOf(current) })
+          : t(
+              "Henüz bir aktarıcı seçmedin. Aktarıcı, senin ya da güvendiğin birinin çalıştırdığı küçük bir programdır; adresini buraya yaz.",
+            )}{" "}
+        {t(
+          "Aktarıcıyı işleten kişi mesajları açamaz; ama IP adresini ve ne zaman paket bıraktığını görebilir.",
+        )}
+      </p>
+      <form
+        className="flex max-w-[560px] gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const url = cleanRelay(value);
+          if (!url) {
+            setError("Adres http:// ya da https:// ile başlamalı.");
+            return;
+          }
+          setBusy(true);
+          setError(null);
+          if (await relay.check(url)) {
+            await setMyRelay(url);
+            setCurrent(url);
+            setValue("");
+          } else {
+            setError(
+              "Bu adreste bir pounfy aktarıcısı bulunamadı. Adresi ve içindeki erişim anahtarını kontrol et. https ile açılan sayfa yalnızca https aktarıcıya bağlanabilir.",
+            );
+          }
+          setBusy(false);
+        }}
+      >
+        <label className="sr-only" htmlFor="mu-aktarici">
+          {t("Aktarıcı adresi")}
+        </label>
+        <input
+          id="mu-aktarici"
+          className="pv-input min-w-0 flex-1"
+          placeholder={t("aktarıcı adresi (https://…/a/…)")}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          inputMode="url"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <button type="submit" className="pv-btn-secondary" disabled={busy || !value.trim()}>
+          {busy ? t("deneniyor…") : t("kaydet")}
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="m-0 mt-2 max-w-[560px] text-sm">
+          {t(error)}
+        </p>
+      )}
+      {current && (
+        <button
+          type="button"
+          className="pv-link mt-3 text-sm"
+          onClick={async () => {
+            await setMyRelay("");
+            setCurrent(null);
+          }}
+        >
+          {t("aktarıcıyı kaldır")}
+        </button>
+      )}
     </>
   );
 }
@@ -429,11 +670,22 @@ function NameField({ value, onChange }: { value: string; onChange: (v: string) =
   );
 }
 
-function Invite({ onReply, onBack }: { onReply: (text: string) => void; onBack: () => void }) {
+function Invite({
+  relay,
+  onReply,
+  onBack,
+}: {
+  /** Aktarıcılı sayfada seçili aktarıcının adresi; yoksa null. */
+  relay: string | null;
+  onReply: (text: string) => void;
+  onBack: () => void;
+}) {
   const t = useT();
   const [name, setName] = useState(() => myName());
   const [code, setCode] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
+  const [useRelay, setUseRelay] = useState(!!relay);
+  const viaRelay = !!relay && useRelay;
   if (!code)
     return (
       <>
@@ -445,10 +697,30 @@ function Invite({ onReply, onBack }: { onReply: (text: string) => void; onBack: 
           className="flex max-w-[480px] flex-col gap-2"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (validName(name)) setCode(await createInvite(cleanName(name)));
+            if (validName(name))
+              setCode(await createInvite(cleanName(name), viaRelay ? relay : null));
           }}
         >
           <NameField value={name} onChange={setName} />
+          {relay && (
+            <label className="mt-2 flex items-start gap-2 text-sm">
+              <input
+                id="mu-aktarici-kullan"
+                type="checkbox"
+                className="mt-1"
+                checked={useRelay}
+                onChange={(e) => setUseRelay(e.target.checked)}
+              />
+              <span>
+                {t("Bu eşleşme aktarıcıyı kullansın: {x}", { x: hostOf(relay) })}
+                <span className="pv-muted block text-[13px]">
+                  {t(
+                    "Davet aktarıcının adresini taşır; mesajlar bağlantı yerine aktarıcıdan gider.",
+                  )}
+                </span>
+              </span>
+            </label>
+          )}
           <div className="mt-2 flex gap-2">
             <button type="submit" className="pv-btn" disabled={!validName(name)}>
               {t("davet oluştur")}
@@ -469,11 +741,17 @@ function Invite({ onReply, onBack }: { onReply: (text: string) => void; onBack: 
         )}
       </p>
       <ShareCard code={code} />
-      <h2 className="m-0 mt-8 mb-2 text-base font-semibold">{t("2. onun yanıtını aç")}</h2>
+      <h2 className="m-0 mt-8 mb-2 text-base font-semibold">
+        {viaRelay ? t("2. yanıtı aktarıcıdan bekle") : t("2. onun yanıtını aç")}
+      </h2>
       <p className="pv-muted m-0 mb-3 max-w-[520px] text-sm">
-        {t(
-          "Onun ekranında bir yanıt QR'ı çıkacak. Onu bu cihazın kamerasıyla okut ya da yanıt bağlantısını buraya yapıştır. Davet bu cihazda 24 saat bekler; sayfayı kapatabilirsin.",
-        )}
+        {viaRelay
+          ? t(
+              "Karşı taraf daveti kabul edince yanıtı aktarıcıdan kendiliğinden gelir ve eşleşme tamamlanır. Bu sayfayı açık tutabilir ya da sonra geri dönebilirsin; davet bu cihazda 24 saat bekler. Yanıtı elden aldıysan aşağıya yapıştır.",
+            )
+          : t(
+              "Onun ekranında bir yanıt QR'ı çıkacak. Onu bu cihazın kamerasıyla okut ya da yanıt bağlantısını buraya yapıştır. Davet bu cihazda 24 saat bekler; sayfayı kapatabilirsin.",
+            )}
       </p>
       <form
         className="flex max-w-[480px] gap-2"
@@ -508,11 +786,17 @@ function Invite({ onReply, onBack }: { onReply: (text: string) => void; onBack: 
 function Join({
   who,
   invite,
+  relay,
+  relayPage,
   onDone,
   onBack,
 }: {
   who: string;
   invite: string;
+  /** Davetin taşıdığı aktarıcı adresi; yoksa null. */
+  relay: string | null;
+  /** Bu sayfa aktarıcıya bağlanabiliyor mu? */
+  relayPage: boolean;
   onDone: (c: Contact, reply: string) => void;
   onBack: () => void;
 }) {
@@ -534,13 +818,26 @@ function Join({
           e.preventDefault();
           if (!validName(name)) return;
           setBusy(true);
-          const r = await acceptInvite(invite, cleanName(name));
+          const r = await acceptInvite(invite, cleanName(name), relayPage);
           setBusy(false);
           if (r) onDone(r.contact, r.reply);
           else setError(true);
         }}
       >
         <NameField value={name} onChange={setName} />
+        {relay && (
+          <p className="m-0 mt-2 rounded-[10px] border border-[#E2E2E2] px-3 py-2 text-sm">
+            {relayPage
+              ? t(
+                  "Bu eşleşme şu aktarıcıyı kullanacak: {x}. Mesajların oraya mühürlü olarak bırakılır. Aktarıcıyı işleten kişi mesajları açamaz; ama IP adresini ve ne zaman paket bıraktığını görebilir. Aktarıcıya güvenmiyorsan eşleşme.",
+                  { x: hostOf(relay) },
+                )
+              : t(
+                  "Bu davet bir aktarıcı kullanıyor ({x}) ama bu sayfa ağa kapalı. Eşleşirsen mesajları bağlantıyla elden taşırsın. Aktarıcıyı kullanmak için daveti aktarıcılı sayfada aç.",
+                  { x: hostOf(relay) },
+                )}
+          </p>
+        )}
         <div className="mt-2 flex gap-2">
           <button type="submit" className="pv-btn" disabled={busy || !validName(name)}>
             {t("eşleş")}
@@ -562,13 +859,42 @@ function Join({
 function ReplyCard({
   contact,
   reply,
+  net,
   onDone,
 }: {
   contact: Contact;
   reply: string;
+  net: Net;
   onDone: () => void;
 }) {
   const t = useT();
+  if (contact.relay)
+    return (
+      <>
+        <h1 className="pv-h1">{t("{x} ile eşleştin", { x: contact.name })}</h1>
+        <p className="pv-muted mb-4 max-w-[520px]">
+          {net && outgoing().some((g) => g.p === reply)
+            ? t(
+                "Yanıtın aktarıcıya verilmek üzere kuyrukta. Aktarıcıya ulaşılınca {x} tarafında da eşleşme tamamlanır.",
+                { x: contact.name },
+              )
+            : t(
+                "Yanıtın aktarıcıya verildi. {x} sayfasını açınca onun tarafında da eşleşme tamamlanır.",
+                { x: contact.name },
+              )}
+        </p>
+        <SafetyCode code={contact.code} />
+        <details className="mt-5 max-w-[520px] text-sm">
+          <summary className="cursor-pointer">{t("yanıtı elden götür")}</summary>
+          <div className="mt-3">
+            <ShareCard code={reply} />
+          </div>
+        </details>
+        <button type="button" className="pv-btn-secondary mt-5" onClick={onDone}>
+          {t("tamam")}
+        </button>
+      </>
+    );
   return (
     <>
       <h1 className="pv-h1">{t("son adım: yanıtı {x} kişisine göster", { x: contact.name })}</h1>
@@ -614,11 +940,13 @@ function Paired({
 
 function Compose({
   id,
+  relayPage,
   onSealed,
   onBack,
 }: {
   id: string;
-  onSealed: (packet: string, expiresAt: number) => void;
+  relayPage: boolean;
+  onSealed: (packet: string, expiresAt: number, viaRelay: boolean) => void;
   onBack: () => void;
 }) {
   const t = useT();
@@ -634,9 +962,17 @@ function Compose({
         {t("kişilerime dön")}
       </button>
     );
+  const viaRelay = relayPage && !!c.relay;
   return (
     <>
       <h1 className="pv-h1">{t("{x} kişisine yaz", { x: c.name })}</h1>
+      {c.relay && !relayPage && (
+        <p className="pv-muted m-0 mt-2 max-w-[480px] text-sm">
+          {t(
+            "Bu eşleşme aktarıcı kullanıyor ama bu sayfa ağa kapalı. Mesajı bağlantıyla elden ilet ya da aktarıcılı sayfayı aç.",
+          )}
+        </p>
+      )}
       <form
         className="mt-4 flex max-w-[480px] flex-col gap-2"
         onSubmit={async (e) => {
@@ -646,7 +982,8 @@ function Compose({
           setError(false);
           try {
             const out = await sealFor(id, text.trim(), hours);
-            onSealed(out.packet, out.expiresAt);
+            const viaRelay = relayPage && (await queuePacket(id, out.packet));
+            onSealed(out.packet, out.expiresAt, viaRelay);
           } catch {
             setError(true);
             setBusy(false);
@@ -692,7 +1029,8 @@ function Compose({
             className="pv-btn"
             disabled={busy || bytes < 1 || bytes > MAX_TEXT_BYTES}
           >
-            <Stamp size={16} aria-hidden="true" /> {busy ? t("mühürleniyor…") : t("mühürle")}
+            <Stamp size={16} aria-hidden="true" />{" "}
+            {busy ? t("mühürleniyor…") : viaRelay ? t("mühürle ve gönder") : t("mühürle")}
           </button>
           <button type="button" className="pv-btn-secondary" onClick={onBack}>
             {t("vazgeç")}
@@ -711,16 +1049,66 @@ function Compose({
 function SealedCard({
   packet,
   expiresAt,
+  viaRelay,
+  net,
+  who,
   onAgain,
   onDone,
 }: {
   packet: string;
   expiresAt: number;
+  viaRelay: boolean;
+  /** Her eşitlemede yenilenir; kuyruğa yeniden bakmayı tetikler. */
+  net: Net;
+  who: string;
   onAgain: () => void;
   onDone: () => void;
 }) {
   const t = useT();
   const fmt = useFmt();
+  if (viaRelay) {
+    // `net` her eşitlemede yenilenir; kuyruğa o zaman yeniden bakılır.
+    const waiting = outgoing().some((g) => g.p === packet);
+    return (
+      <>
+        <h1 className="pv-h1">
+          {!waiting
+            ? t("aktarıcıya verildi")
+            : net.unreachable
+              ? t("mühürlendi, kuyrukta")
+              : t("gönderiliyor…")}
+        </h1>
+        <p className="pv-muted mb-4 max-w-[520px]" role="status">
+          {!waiting
+            ? t(
+                "{x} sayfasını açtığında mesaj gelen kutusuna düşer. Yalnızca o, yalnızca bir kez açabilir. {y} tarihine kadar geçerli.",
+                { x: who, y: fmt(expiresAt) },
+              )
+            : net.unreachable
+              ? t(
+                  "Aktarıcıya şu an ulaşılamıyor. Mühürlü mesaj bu cihazda kuyrukta; bağlantı gelince kendiliğinden gönderilir (en çok 3 gün bekler).",
+                )
+              : t("Mühürlü mesaj aktarıcıya veriliyor.")}
+        </p>
+        <details className="max-w-[520px] text-sm">
+          <summary className="cursor-pointer">
+            {t("başka yoldan da ilet (SMS, QR, bağlantı)")}
+          </summary>
+          <div className="mt-3">
+            <ShareCard code={packet} sms />
+          </div>
+        </details>
+        <div className="mt-6 flex gap-2">
+          <button type="button" className="pv-btn-secondary" onClick={onAgain}>
+            {t("yeni mesaj")}
+          </button>
+          <button type="button" className="pv-btn-secondary" onClick={onDone}>
+            {t("kişilerime dön")}
+          </button>
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <h1 className="pv-h1">{t("mühürlendi")}</h1>

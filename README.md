@@ -12,12 +12,13 @@ araçları isteyen kendi cihazında ya da kendi sunucusunda çalıştırır.
 
 ## Araçlar
 
-| Araç              | Ne yapar                                                                                                                                                    | Sunucu   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **Yakın**         | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                               | Gerekmez |
-| **Mühür**         | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır. | Gerekmez |
-| **Gizli oda**     | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez.                                                                               | Gerekir  |
-| **Çalışma alanı** | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                    | Gerekir  |
+| Araç                    | Ne yapar                                                                                                                                                                  | Sunucu            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| **Yakın**               | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                                             | Gerekmez          |
+| **Mühür**               | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır.               | Gerekmez          |
+| **Mühür · aktarıcıyla** | Aynı şifreleme, uzaktan: mühürlü paket bağlantı yerine sizin çalıştırdığınız küçük bir aktarıcıya bırakılır, karşı taraf oradan alır. Aktarıcı açamaz; IP adresini görür. | Kendi aktarıcınız |
+| **Gizli oda**           | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez.                                                                                             | Gerekir           |
+| **Çalışma alanı**       | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                                  | Gerekir           |
 
 Emek **Yakın** ve **Mühür**'e veriliyor. Gizli oda ve çalışma alanı çalışır durumda ama
 "olduğu gibi" duruyor; kendi sunucusuna kurmak isteyenler için.
@@ -44,7 +45,9 @@ npm install
 npm run sunucusuz && npm run sunucusuz:tek
 ```
 
-- `dist-sunucusuz/tek/pounfy.html`: iki araç tek dosyada. Bilgisayarda çift tıklayıp açın.
+- `dist-sunucusuz/tek/pounfy.html`: iki araç tek dosyada, ağa kapalı. Bilgisayarda çift tıklayıp açın.
+- `dist-sunucusuz/tek/pounfy-aktarici.html`: aktarıcılı Mühür, tek dosyada.
+- `node aktarici/sunucu.mjs`: kendi aktarıcınız (isteğe bağlı; bkz. KURULUM.md → C).
 - `dist-sunucusuz/`: aynı araçların statik klasörü. https sunan herhangi bir yere koyun;
   telefonlarda böyle kullanılır, bir kez açıldıktan sonra internetsiz çalışır.
 

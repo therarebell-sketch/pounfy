@@ -35,6 +35,7 @@ jobs:
       - run: bun install --frozen-lockfile
       # Şifreleme testleri geçmeden hiçbir şey yayınlanmaz.
       - run: npm test
+      - run: node aktarici/dene.mjs
       - run: npm run sunucusuz
       - run: npm run sunucusuz:tek
       - uses: actions/configure-pages@v5
