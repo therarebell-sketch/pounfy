@@ -103,6 +103,23 @@ async def main():
         await z.get_by_role("button", name=L["leave"]).click()
         await a.wait_for_selector(f"text=zeynep {L['left']}", timeout=20000)
 
+        # Herkes için gizli modla açılan oda: katılanda kilitli açılır.
+        locked = ("Extra secret mode was turned on by the room admin" if EN
+                  else "Ekstra gizli mod oda yöneticisi tarafından açıldı")
+        await z.goto(BASE + "/oda/aktarici/")
+        await z.fill("#oa-aktarici", RELAY)
+        await z.check("#oa-gizli")
+        await z.fill("#oa-ad", "zeynep")
+        await z.get_by_role("button", name=L["open"]).click()
+        await z.wait_for_selector(f"button[aria-label='{locked}'][disabled]", timeout=20000)
+        await z.get_by_role("button", name=L["invite"]).click()
+        link2 = await z.locator("p.font-mono").inner_text()
+        await b.goto(link2)
+        await b.fill("#oa-ad", "mert")
+        await b.get_by_role("button", name=L["join"], exact=True).click()
+        await b.wait_for_selector(f"button[aria-label='{locked}'][disabled]", timeout=20000)
+        await shot(b, "76-oa-gizli")
+
         relay_reqs = [(u, d) for (u, d) in reqs if u.startswith("http://localhost:8790/")]
         other = [u for (u, _) in reqs if not u.startswith(BASE) and not u.startswith("http://localhost:8790/")
                  and not u.startswith("data:")]

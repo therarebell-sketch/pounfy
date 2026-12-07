@@ -22,7 +22,17 @@ export const MAX_ROOM_TEXT = 3000;
 export const ROOM_HOURS = [1, 6, 24] as const;
 export type RoomHours = (typeof ROOM_HOURS)[number];
 
-export type RelayRoom = { relay: string; code: string; password: string; hours: RoomHours };
+export type RelayRoom = {
+  relay: string;
+  code: string;
+  password: string;
+  hours: RoomHours;
+  /**
+   * Odayı açan, ekstra gizli modu herkes için açtı mı? Katılma bağlantısında durur ve sonradan
+   * değişmez. Yalnızca uygulamada uygulanır: değiştirilmiş bir uygulama bunu atlayabilir.
+   */
+  secret?: boolean;
+};
 
 export type RoomMsg = {
   /** m: mesaj, k: katıldı, c: ayrıldı */
@@ -95,9 +105,12 @@ export function newRoomCode() {
 export const validRoomCode = (code: string) => /^[a-z0-9-]{3,40}$/.test(code);
 
 /** Yeni oda: kod ve parola bu cihazda üretilir. */
-export function newRelayRoom(relay: string, hours: RoomHours): RelayRoom | null {
+export function newRelayRoom(relay: string, hours: RoomHours, secret = false): RelayRoom | null {
   const r = cleanRelay(relay);
-  return r ? { relay: r, code: newRoomCode(), password: strongPassword(), hours } : null;
+  if (!r) return null;
+  const room: RelayRoom = { relay: r, code: newRoomCode(), password: strongPassword(), hours };
+  if (secret) room.secret = true;
+  return room;
 }
 
 /**
@@ -105,7 +118,9 @@ export function newRelayRoom(relay: string, hours: RoomHours): RelayRoom | null 
  * durur; tarayıcı bu kısmı hiçbir sunucuya göndermez.
  */
 export function roomLinkCode(r: RelayRoom) {
-  return LINK_PREFIX + b64url(enc.encode(JSON.stringify([r.relay, r.code, r.password, r.hours])));
+  const fields: unknown[] = [r.relay, r.code, r.password, r.hours];
+  if (r.secret) fields.push(1);
+  return LINK_PREFIX + b64url(enc.encode(JSON.stringify(fields)));
 }
 
 export function parseRoomLinkCode(input: string): RelayRoom | null {
@@ -117,14 +132,17 @@ export function parseRoomLinkCode(input: string): RelayRoom | null {
   if (!raw || raw.length > 600) return null;
   try {
     const v = JSON.parse(dec.decode(raw)) as unknown;
-    if (!Array.isArray(v) || v.length !== 4) return null;
-    const [relay, rcode, password, hours] = v as [unknown, unknown, unknown, unknown];
+    if (!Array.isArray(v) || (v.length !== 4 && v.length !== 5)) return null;
+    const [relay, rcode, password, hours, secret] = v as unknown[];
+    if (v.length === 5 && secret !== 1) return null;
     if (typeof relay !== "string" || typeof rcode !== "string" || typeof password !== "string")
       return null;
     const r = cleanRelay(relay);
     if (!r || !validRoomCode(rcode) || !validPassword(password)) return null;
     if (!ROOM_HOURS.includes(hours as RoomHours)) return null;
-    return { relay: r, code: rcode, password, hours: hours as RoomHours };
+    const room: RelayRoom = { relay: r, code: rcode, password, hours: hours as RoomHours };
+    if (secret === 1) room.secret = true;
+    return room;
   } catch {
     return null;
   }

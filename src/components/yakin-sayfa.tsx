@@ -46,7 +46,13 @@ import {
   type Wire,
 } from "@/lib/yakin";
 import { tNow, useT } from "@/lib/dil";
-import { SecretMedia, SecretText, SecretToggle, useSecretMode } from "@/components/gizli";
+import {
+  SecretMedia,
+  SecretText,
+  SecretToggle,
+  setForcedSecret,
+  useSecretMode,
+} from "@/components/gizli";
 
 // Yönlendiriciden bağımsızdır: hem sitedeki /yakin yolunda hem sunucusuz pakette kullanılır.
 
@@ -150,6 +156,11 @@ function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
   const [scanKey, setScanKey] = useState(0);
   const [incoming, setIncoming] = useState<Signal | null>(null);
   const [handoff, setHandoff] = useState<"bekliyor" | "iletildi" | "iletilemedi" | null>(null);
+  // Ev sahibi ekstra gizli modu herkes için açtı mı? (Yalnızca uygulamada uygulanır.)
+  const [roomSecret, setRoomSecret] = useState(false);
+  const roomSecretRef = useRef(false);
+  roomSecretRef.current = roomSecret;
+  useEffect(() => () => setForcedSecret(false), []);
   const peers = useRef(new Map<string, Peer>());
   const files = useRef(new Map<string, Incoming>());
   const camera = useRef<MediaStream | null>(null);
@@ -277,6 +288,7 @@ function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
       const names = open.map((p) => p.name);
       setMembers(names);
       void sendAll({ t: "uyeler", names: [meRef.current, ...names] });
+      void sendAll({ t: "ayar", gizli: roomSecretRef.current });
     }
   };
 
@@ -311,6 +323,13 @@ function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
         refreshMembers();
         break;
       }
+      case "ayar":
+        // Yalnızca ev sahibinden gelir (üyeler yalnızca ev sahibine bağlıdır).
+        if (!host) {
+          setRoomSecret(w.gizli);
+          setForcedSecret(w.gizli);
+        }
+        break;
       case "uyeler":
         if (!host) {
           const mine = w.names.indexOf(meRef.current);
@@ -552,7 +571,17 @@ function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
     }
   };
 
+  // Ev sahibi: ekstra gizli modu herkes için aç/kapat.
+  const changeRoomSecret = (on: boolean) => {
+    setRoomSecret(on);
+    roomSecretRef.current = on;
+    setForcedSecret(on);
+    void sendAll({ t: "ayar", gizli: on });
+  };
+
   const reset = () => {
+    setRoomSecret(false);
+    setForcedSecret(false);
     closeAll();
     stopCamera();
     for (const i of items) if (i.file?.url) URL.revokeObjectURL(i.file.url);
@@ -619,6 +648,8 @@ function Yakin({ back, remote }: { back?: ReactNode; remote: boolean }) {
         onFile={sendFile}
         onEnd={reset}
         onInvite={startInvite}
+        roomSecret={roomSecret}
+        onRoomSecret={changeRoomSecret}
         onCancelInvite={cancelInvite}
         onAnswer={onAnswer}
       />
@@ -1275,6 +1306,8 @@ function Chat({
   onFile,
   onEnd,
   onInvite,
+  roomSecret,
+  onRoomSecret,
   onCancelInvite,
   onAnswer,
 }: {
@@ -1295,6 +1328,8 @@ function Chat({
   onFile: (blob: Blob, name: string, kind: FileKind) => void;
   onEnd: () => void;
   onInvite: () => void;
+  roomSecret: boolean;
+  onRoomSecret: (on: boolean) => void;
   onCancelInvite: () => void;
   onAnswer: (sig: Signal) => void | Promise<void>;
 }) {
@@ -1325,16 +1360,9 @@ function Chat({
                 ? t(closed)
                 : t("doğrudan bağlantı · {n} kişi · kayıt yok", { n: members.length + 1 })}
             </p>
-            {remote && role === "host" && !closed && (
-              <p className="mt-2 rounded-[10px] bg-[#F4F4F4] px-3 py-2 text-[13px]">
-                {t(
-                  "Bu cihaz odanın sunucusu. Ekranı açık ve bu sayfayı önde tut; kapanırsa oda da kapanır.",
-                )}
-              </p>
-            )}
           </div>
           <div className="flex shrink-0 gap-2">
-            <SecretToggle />
+            <SecretToggle locked={roomSecret} />
             <button
               className={
                 safety
@@ -1373,6 +1401,35 @@ function Chat({
             </button>
           </div>
         </div>
+        {role === "host" && !closed && (
+          <label className="mt-2 flex items-start gap-2 text-[13px]">
+            <input
+              id="yakin-gizli-herkes"
+              type="checkbox"
+              className="mt-0.5"
+              checked={roomSecret}
+              onChange={(e) => onRoomSecret(e.target.checked)}
+            />
+            <span>
+              {t("ekstra gizli mod herkes için")}
+              <span className="pv-muted block">
+                {t("Üyeler kapatamaz. Yalnızca uygulamada uygulanır; ekranı korumaz, zorlaştırır.")}
+              </span>
+            </span>
+          </label>
+        )}
+        {role === "guest" && roomSecret && !closed && (
+          <p className="pv-muted mt-1 text-[13px]">
+            {t("Odayı açan, ekstra gizli modu herkes için açtı.")}
+          </p>
+        )}
+        {remote && role === "host" && !closed && (
+          <p className="mt-2 rounded-[10px] bg-[#F4F4F4] px-3 py-2 text-[13px]">
+            {t(
+              "Bu cihaz odanın sunucusu. Ekranı açık ve bu sayfayı önde tut; kapanırsa oda da kapanır.",
+            )}
+          </p>
+        )}
         {safety && (
           <div className="mt-3 rounded-[10px] bg-[#F4F4F4] px-4 py-3 text-sm">
             <p className="m-0 mb-2">

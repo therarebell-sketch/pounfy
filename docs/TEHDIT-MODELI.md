@@ -151,6 +151,8 @@ Kod: `src/components/yakin-sayfa.tsx` (`remote` kipi), `src/lib/yakin.ts`, sayfa
   - Ekran kapanırsa ya da sayfa arka plana giderse oda kopar. Bazı mobil ve şirket ağlarında
     bağlantı hiç kurulamaz.
   - Sayfa `connect-src 'none'` ile gelir, ama bu kural WebRTC'yi kapsamaz.
+  - Odayı açan, ekstra gizli modu herkes için açabilir (Yakın'ın grubunda da). Bu yalnızca
+    uygulamada uygulanır: değiştirilmiş bir uygulama kullanan üye onu kapatabilir.
 
 ### Oda · kendi aktarıcım
 
@@ -173,6 +175,8 @@ Kod: `src/lib/oda-aktarici.ts`, `src/components/oda-aktarici-sayfa.tsx`, `aktari
     paketleri silebilir ya da geciktirebilir. Eski bir paketi yeniden sunarsa aynı mesaj
     kimliği yüzünden ikinci kez gösterilmez, ama aktarıcı yeniden başlatılırsa sıra baştan başlar.
   - Oda sayfası ağa açıktır (`connect-src https: http:`).
+  - Odayı açan, ekstra gizli modu herkes için seçebilir; ayar katılma bağlantısında durur ve
+    sonradan değişmez. Yalnızca uygulamada uygulanır.
 
 ### Gizli oda · Supabase (sunucu ister)
 

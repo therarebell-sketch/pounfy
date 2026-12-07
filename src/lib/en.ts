@@ -961,4 +961,16 @@ export const EN: Record<string, string> = {
   "Gizli odanın Supabase seçeneği ve çalışma alanı bir veritabanı ister. Kodları açıktır; isteyen kendi projesine kurar ve o sunucunun işleteni olur.":
     "The secret room's Supabase option and the workspace need a database. Their code is open; whoever wants them installs them on their own project and becomes that server's operator.",
   "gizli oda · Supabase": "secret room · Supabase",
+  "ekstra gizli mod herkes için": "extra secret mode for everyone",
+  "Mesajlar herkesin ekranında karışık görünür, basılı tutunca okunur; üyeler kapatamaz. Oda açıldıktan sonra değiştirilemez.":
+    "Messages look scrambled on everyone's screen and can be read by pressing and holding; members can't turn it off. It can't be changed once the room is open.",
+  "ekstra gizli mod odada zorunlu": "extra secret mode is required in this room",
+  "Bu odada ekstra gizli mod herkes için açık.":
+    "Extra secret mode is on for everyone in this room.",
+  "Herkes için gizli mod yalnızca uygulamada uygulanır; değiştirilmiş bir uygulama kullanan onu atlayabilir. Ekran görüntüsünü engellemez, zorlaştırır.":
+    "Secret mode for everyone is enforced only in the app; someone using a modified app can bypass it. It doesn't prevent screenshots, it makes them harder.",
+  "Üyeler kapatamaz. Yalnızca uygulamada uygulanır; ekranı korumaz, zorlaştırır.":
+    "Members can't turn it off. It's enforced only in the app; it doesn't protect the screen, it makes it harder.",
+  "Odayı açan, ekstra gizli modu herkes için açtı.":
+    "The room's opener turned on extra secret mode for everyone.",
 };

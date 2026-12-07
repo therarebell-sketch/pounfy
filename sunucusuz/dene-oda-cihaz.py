@@ -60,6 +60,7 @@ async def main():
 
         async def invite_and_join(guest, name, from_chat):
             if from_chat:
+                await a.evaluate("window.scrollTo(0, 0)")
                 await a.get_by_role("button", name=L["add"]).first.click()
             else:
                 await a.get_by_role("button", name=L["invite"], exact=True).click()
@@ -103,6 +104,19 @@ async def main():
         await b.wait_for_selector("text=buradayım", timeout=10000)
         await shot(a, "64-oda-sohbet-a")
         await shot(b, "65-oda-sohbet-b")
+
+        # Odayı açan, ekstra gizli modu herkes için açar: üyelerde kilitli açılır.
+        locked = ("Extra secret mode was turned on by the room admin" if EN
+                  else "Ekstra gizli mod oda yöneticisi tarafından açıldı")
+        await a.evaluate("window.scrollTo(0, 0)")
+        await a.check("#yakin-gizli-herkes")
+        await b.wait_for_selector(f"button[aria-label='{locked}'][disabled]", timeout=10000)
+        await z.wait_for_selector(f"button[aria-label='{locked}'][disabled]", timeout=10000)
+        assert await b.locator("text=buradayım").count() == 0  # metin artık karışık görünüyor
+        await shot(b, "66-oda-gizli-b")
+        await a.evaluate("window.scrollTo(0, 0)")
+        await a.uncheck("#yakin-gizli-herkes")
+        await b.wait_for_selector("text=buradayım", timeout=10000)
         assert not errs, errs
         print("oda (bu cihaz) tamam: 3 kişi, cevap sekmeden ve yapıştırarak")
         await br.close()

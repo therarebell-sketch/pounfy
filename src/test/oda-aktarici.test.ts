@@ -27,6 +27,10 @@ describe("aktarıcı odası", () => {
     expect(parseRoomLinkCode(code.slice(0, -3))).toBeNull();
     expect(parseRoomLinkCode("ok1~" + btoa('["javascript:x","a-b-1","x",6]'))).toBeNull();
     expect(newRelayRoom("ftp://x", 1)).toBeNull();
+    // Herkes için gizli mod bağlantıda taşınır; yoksa alan da yoktur.
+    expect(parseRoomLinkCode(code)!.secret).toBeUndefined();
+    const s = newRelayRoom("https://a.test/a/k", 1, true)!;
+    expect(parseRoomLinkCode(roomLinkCode(s))!.secret).toBe(true);
   });
 
   it("aynı odadakiler açar; başka oda, değiştirilmiş paket açamaz; boy sızmaz", async () => {

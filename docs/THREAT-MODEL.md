@@ -159,6 +159,8 @@ Code: `src/components/yakin-sayfa.tsx` (`remote` mode), `src/lib/yakin.ts`, page
   - If the screen turns off or the page goes to the background, the room can drop. On some mobile
     and corporate networks no connection can be made at all.
   - The page ships with `connect-src 'none'`, but that rule does not cover WebRTC.
+  - The opener can turn on extra secret mode for everyone (also in Nearby groups). It is enforced
+    only in the app: a member using a modified app can turn it off.
 
 ### Room · my own relay
 
@@ -183,6 +185,8 @@ Code: `src/lib/oda-aktarici.ts`, `src/components/oda-aktarici-sayfa.tsx`, `aktar
     can delete or delay packets. If it re-serves an old packet, the same message id keeps it from
     being shown twice, but if the relay restarts, numbering starts over.
   - The room page is open to the network (`connect-src https: http:`).
+  - The opener can choose extra secret mode for everyone; the setting lives in the join link and
+    cannot change later. It is enforced only in the app.
 
 ### Secret room · Supabase (needs a server)
 

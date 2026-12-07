@@ -1,7 +1,7 @@
 import { Check, Copy, LogOut, Send, Server, Share2, Users } from "lucide-react";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { SecretText, SecretToggle } from "@/components/gizli";
+import { SecretText, SecretToggle, setForcedSecret } from "@/components/gizli";
 import { cleanName, validName } from "@/lib/ad";
 import { fromFile, shareLink } from "@/lib/adres";
 import { useLang, useT } from "@/lib/dil";
@@ -63,10 +63,18 @@ export function OdaAktariciSayfa({ back }: { back?: ReactNode }) {
   const [stage, setStage] = useState<Stage | null>(null);
 
   useEffect(() => {
-    const room = window.location.hash.length > 1 ? parseRoomLinkCode(window.location.hash) : null;
-    // Bağlantı parolayı taşır: adres çubuğunda ve geçmişte kalmasın.
-    if (window.location.hash.length > 1) history.replaceState(null, "", window.location.pathname);
-    setStage(room ? { s: "katil", room } : { s: "kur" });
+    const fromHash = (first: boolean) => {
+      const room = window.location.hash.length > 1 ? parseRoomLinkCode(window.location.hash) : null;
+      // Bağlantı parolayı taşır: adres çubuğunda ve geçmişte kalmasın.
+      if (window.location.hash.length > 1) history.replaceState(null, "", window.location.pathname);
+      if (room) setStage({ s: "katil", room });
+      else if (first) setStage({ s: "kur" });
+    };
+    fromHash(true);
+    // Sayfa açıkken başka bir oda bağlantısı açılırsa (aynı sekme) ona geç.
+    const onHash = () => fromHash(false);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
   const enter = useCallback(async (room: RelayRoom, me: string) => {
@@ -129,6 +137,11 @@ function Risks() {
             "Mesajlar seçtiğin süre boyunca aktarıcının belleğinde şifreli bekler, sonra silinir.",
           )}
         </li>
+        <li>
+          {t(
+            "Herkes için gizli mod yalnızca uygulamada uygulanır; değiştirilmiş bir uygulama kullanan onu atlayabilir. Ekran görüntüsünü engellemez, zorlaştırır.",
+          )}
+        </li>
       </ul>
     </div>
   );
@@ -167,6 +180,7 @@ function Create({
   const [pasteError, setPasteError] = useState(false);
   const [relay, setRelay] = useState(savedRelay);
   const [hours, setHours] = useState<RoomHours>(24);
+  const [secret, setSecret] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,7 +216,7 @@ function Create({
           } catch {
             // depolama kapalı; adres bir dahaki sefere yeniden yazılır
           }
-          const room = newRelayRoom(url, hours);
+          const room = newRelayRoom(url, hours, secret);
           if (room) onEnter(room, cleanName(name));
         }}
       >
@@ -240,6 +254,23 @@ function Create({
             </button>
           ))}
         </fieldset>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input
+            id="oa-gizli"
+            type="checkbox"
+            className="mt-1"
+            checked={secret}
+            onChange={(e) => setSecret(e.target.checked)}
+          />
+          <span>
+            {t("ekstra gizli mod herkes için")}
+            <span className="pv-muted block text-[13px]">
+              {t(
+                "Mesajlar herkesin ekranında karışık görünür, basılı tutunca okunur; üyeler kapatamaz. Oda açıldıktan sonra değiştirilemez.",
+              )}
+            </span>
+          </span>
+        </label>
         <div className="mt-3 flex flex-col gap-1.5">
           <NameInput value={name} onChange={setName} />
         </div>
@@ -304,6 +335,7 @@ function Join({ room, onEnter }: { room: RelayRoom; onEnter: (r: RelayRoom, me: 
           "Bu oda şu aktarıcıda: {x}. Mesajların oraya şifreli olarak bırakılır. Aktarıcıyı tanımıyorsan katılma.",
           { x: hostOf(room.relay) },
         )}
+        {room.secret && <> {t("Bu odada ekstra gizli mod herkes için açık.")}</>}
       </p>
       <form
         className="flex max-w-[480px] flex-col gap-1.5"
@@ -386,6 +418,12 @@ function Room({ conn, me, onLeave }: { conn: RoomConn; me: string; onLeave: () =
   const queue = useRef<string[]>([]);
   const mine = useRef(new Set<string>());
   const bottom = useRef<HTMLDivElement>(null);
+
+  // Odayı açan herkes için gizli modu seçtiyse, bu odadayken kapatılamaz.
+  useEffect(() => {
+    setForcedSecret(!!conn.room.secret);
+    return () => setForcedSecret(false);
+  }, [conn.room.secret]);
 
   const add = useCallback((list: RoomMsg[]) => {
     if (!list.length) return;
@@ -529,6 +567,9 @@ function Room({ conn, me, onLeave }: { conn: RoomConn; me: string; onLeave: () =
               y: t(HOUR_LABEL[conn.room.hours]),
             })}
           </p>
+          {conn.room.secret && (
+            <p className="pv-muted mt-0.5 text-sm">{t("ekstra gizli mod odada zorunlu")}</p>
+          )}
           {names.length > 0 && (
             <p className="pv-muted mt-0.5 truncate text-sm">
               {t("odada görülenler: {x}", { x: names.join(", ") })}
@@ -536,7 +577,7 @@ function Room({ conn, me, onLeave }: { conn: RoomConn; me: string; onLeave: () =
           )}
         </div>
         <div className="flex shrink-0 gap-2">
-          <SecretToggle />
+          <SecretToggle locked={!!conn.room.secret} />
           <button
             type="button"
             className={

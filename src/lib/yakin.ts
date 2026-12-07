@@ -204,7 +204,9 @@ export type Wire =
       from?: string | undefined;
     }
   | { t: "parca"; id: string; i: number; data: string }
-  | { t: "son"; id: string };
+  | { t: "son"; id: string }
+  /** Ev sahibinden üyelere: ekstra gizli mod herkes için açık mı? */
+  | { t: "ayar"; gizli: boolean };
 
 export const MAX_FILE = 25 * 1024 * 1024;
 export const CHUNK = 48 * 1024;
@@ -252,6 +254,7 @@ export function parseWire(raw: unknown): Wire | null {
     return id && i !== null && data !== null ? { t, id, i, data } : null;
   }
   if (t === "son") return id ? { t, id } : null;
+  if (t === "ayar") return typeof v["gizli"] === "boolean" ? { t, gizli: v["gizli"] } : null;
   return null;
 }
 
