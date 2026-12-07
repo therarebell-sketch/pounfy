@@ -872,4 +872,41 @@ export const EN: Record<string, string> = {
   "Küçük, açık kaynak araçlar. Hesap yok, kurulum yok. Yakın ve Mühür sunucusuz çalışır, bir kez açıldıktan sonra internetsiz de açılır ve hiçbir yere veri göndermez. Oda ve aktarıcı, senin seçtiğin bir sunucuyu kullanır.":
     "Small, open-source tools. No account, no install. Nearby and Seal work without a server, open offline after the first visit and send data nowhere. Rooms and the relay use a server you choose.",
   oda: "room",
+  "oda · kendi aktarıcım": "room · my own relay",
+  "Aktarıcıyı işleten, bağlananların IP adreslerini, mesajların zamanını ve boyunu görür; içini göremez.":
+    "Whoever runs the relay sees the IP addresses of whoever connects and the time and size of messages; not what's inside.",
+  "Katılma bağlantısı odanın parolasını taşır: gören herkes odaya girer.":
+    "The join link carries the room's password: anyone who sees it can enter the room.",
+  "Odanın anahtarı değişmez. Parolayı öğrenen, aktarıcıda bekleyen bütün mesajları okur.":
+    "The room key never changes. Whoever learns the password can read every message waiting at the relay.",
+  "Mesajlar seçtiğin süre boyunca aktarıcının belleğinde şifreli bekler, sonra silinir.":
+    "Messages wait encrypted in the relay's memory for the time you chose, then are deleted.",
+  "aktarıcında bir oda aç": "open a room on your relay",
+  "Senin ya da güvendiğin birinin çalıştırdığı aktarıcı, odanın sunucusu olur. Mesajlar bu cihazda şifrelenir; aktarıcı yalnızca şifreli paketleri tutar. Odanın kodu ve parolası bu cihazda üretilir.":
+    "A relay run by you or someone you trust becomes the room's server. Messages are encrypted on this device; the relay only holds encrypted packets. The room's code and password are generated on this device.",
+  "aktarıcı adresi": "relay address",
+  "Aktarıcı nasıl kurulur: depodaki docs/KURULUM.md, C bölümü.":
+    "How to set up a relay: docs/SETUP.md in the repository, part C.",
+  "mesajlar ne kadar kalsın?": "how long should messages stay?",
+  "odayı aç": "open the room",
+  "katılma bağlantın mı var?": "have a join link?",
+  "Katılma bağlantısı": "Join link",
+  "{x} odasına katıl": "join the room {x}",
+  "Bu oda şu aktarıcıda: {x}. Mesajların oraya şifreli olarak bırakılır. Aktarıcıyı tanımıyorsan katılma.":
+    "This room is on this relay: {x}. Your messages are left there encrypted. If you don't know the relay, don't join.",
+  "Bu bağlantı odanın parolasını taşır: gören herkes odaya girer. Yalnızca odaya alacağın kişilere gönder.":
+    "This link carries the room's password: anyone who sees it can enter the room. Send it only to the people you want in the room.",
+  "Mesaj çok uzun. Kısaltıp tekrar dene.": "The message is too long. Shorten it and try again.",
+  "aktarıcı: {x} · mesajlar {y} kalır": "relay: {x} · messages stay {y}",
+  "odada görülenler: {x}": "seen in the room: {x}",
+  "Odaya davet et": "Invite to the room",
+  "{x} katıldı · {y}": "{x} joined · {y}",
+  "{x} ayrıldı · {y}": "{x} left · {y}",
+  "Oda · kendi aktarıcım": "Room · my own relay",
+  "Birden çok kişiyle, kendi aktarıcın üzerinden şifreli sohbet.":
+    "Encrypted chat with several people, through your own relay.",
+  "Bu dosya Mühür'ün ve odanın aktarıcılı sürümüdür: şifreli paketleri senin seçtiğin aktarıcıya bırakır ve oradan alır. Başka hiçbir yere bağlanmaz.":
+    "This file is the relay version of Seal and rooms: it leaves encrypted packets at the relay you choose and picks them up there. It connects to nothing else.",
+  "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca şifreli paket gönderir":
+    "no account · this page only talks to the relay you chose, and only sends encrypted packets",
 };

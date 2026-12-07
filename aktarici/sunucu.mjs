@@ -4,7 +4,8 @@
 //   node aktarici/sunucu.mjs
 //
 // Ne yapar: bir cihazın bıraktığı şifreli paketi, eşleştiği cihaz gelip alana kadar bellekte
-// tutar. Ne yapamaz: paketleri açamaz, değiştiremez, sahtesini üretemez (anahtarlar yalnızca
+// tutar. Oda kutularında (/oda/) paketler alınınca silinmez; odadaki herkes okuyabilsin diye
+// süreleri dolana kadar bekler. Ne yapamaz: paketleri açamaz, değiştiremez, sahtesini üretemez (anahtarlar yalnızca
 // eşleşen iki cihazdadır). Ne görür: bağlananların IP adresini, kutu kimliklerini, paketlerin
 // boyutunu ve zamanını.
 //
@@ -18,6 +19,7 @@
 //   ADRES   dinlenecek arayüz (varsayılan 0.0.0.0)
 //   ERISIM  erişim anahtarı; verilmezse her açılışta yenisi üretilir ve ekrana yazılır
 //   SAAT    bir paketin en çok bekleyeceği süre, saat (varsayılan 72)
+//   ORAN    bir IP adresinin dakikada en çok kaç istek gönderebileceği (varsayılan 240)
 
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
@@ -30,9 +32,14 @@ const TTL_MS = Math.min(72, Math.max(1, Number(process.env.SAAT ?? 72))) * 3600_
 const MAX_PACKET = 700; // karakter; en uzun mühürlü paket 412
 const MAX_PER_BOX = 100;
 const MAX_BOXES = 50_000;
-const RATE = 240; // IP başına dakikadaki istek
+const RATE = Math.max(10, Number(process.env.ORAN ?? 240)); // IP başına dakikadaki istek
 const ID_RE = /^[A-Za-z0-9_-]{22}$/;
 const PACKET_RE = /^[A-Za-z0-9_~-]{90,700}$/;
+// Oda paketleri: en uzun oda mesajı ~5.500 karakter.
+const ROOM_PACKET_RE = /^[A-Za-z0-9_-]{40,6000}$/;
+const MAX_PER_ROOM = 500; // dolunca en eski paket düşer
+const MAX_LIST = 200; // tek yanıtta en çok paket
+const MAX_CHARS = 200_000_000; // bellekteki bütün paketlerin toplam boyu (~200 MB)
 if (!/^[A-Za-z0-9_-]{8,128}$/.test(KEY)) {
   console.error("ERISIM yalnızca harf, rakam, - ve _ içermeli; en az 8 karakter olmalı.");
   process.exit(1);
@@ -40,13 +47,20 @@ if (!/^[A-Za-z0-9_-]{8,128}$/.test(KEY)) {
 
 /** kutu kimliği → { n: sıradaki numara, items: [{ n, p, exp }] } ; yalnızca bellekte */
 const boxes = new Map();
+/** oda kutusu kimliği → { n, items: [{ n, p, exp }] } ; yalnızca bellekte */
+const rooms = new Map();
 /** IP → { count, reset } ; hız sınırı için, bir dakikada sıfırlanır */
 const hits = new Map();
+let chars = 0;
 
 function purge(now = Date.now()) {
-  for (const [id, box] of boxes) {
-    box.items = box.items.filter((x) => x.exp > now);
-    if (box.items.length === 0) boxes.delete(id);
+  for (const map of [boxes, rooms]) {
+    for (const [id, box] of map) {
+      const keep = box.items.filter((x) => x.exp > now);
+      for (const x of box.items) if (x.exp <= now) chars -= x.p.length;
+      box.items = keep;
+      if (box.items.length === 0) map.delete(id);
+    }
   }
   for (const [ip, h] of hits) if (h.reset <= now) hits.delete(ip);
 }
@@ -106,6 +120,44 @@ const server = createServer(async (req, res) => {
 
     if (rest === "" && req.method === "GET") return send(res, 200, { "pounfy-aktarici": 1 });
 
+    // Oda kutusu: GET ?sonra=n → n'den sonraki paketler; POST ?saat=h → h saat bekleyen paket.
+    const r = /^\/oda\/([^/]+)$/.exec(rest);
+    if (r) {
+      if (!ID_RE.test(r[1])) return send(res, 404, { hata: "yok" });
+      const id = r[1];
+      const now = Date.now();
+      const query = new URL(req.url ?? "/", "http://x").searchParams;
+      if (req.method === "GET") {
+        const after = Math.max(0, Number.parseInt(query.get("sonra") ?? "0", 10) || 0);
+        const room = rooms.get(id);
+        const items = room ? room.items.filter((x) => x.exp > now && x.n > after) : [];
+        return send(res, 200, {
+          paketler: items.slice(0, MAX_LIST).map((x) => ({ n: x.n, p: x.p })),
+          son: room ? room.n : 0,
+        });
+      }
+      if (req.method === "POST") {
+        const packet = (await readBody(req, 6016)).trim();
+        if (!ROOM_PACKET_RE.test(packet)) return send(res, 400, { hata: "gecersiz" });
+        const hours = Math.min(
+          72,
+          Math.max(1, Number.parseInt(query.get("saat") ?? "24", 10) || 24),
+        );
+        let room = rooms.get(id);
+        if (!room) {
+          if (boxes.size + rooms.size >= MAX_BOXES) return send(res, 507, { hata: "dolu" });
+          rooms.set(id, (room = { n: 0, items: [] }));
+        }
+        if (room.items.some((x) => x.p === packet)) return send(res, 200, { durum: "vardi" });
+        if (chars + packet.length > MAX_CHARS) return send(res, 507, { hata: "dolu" });
+        room.items.push({ n: ++room.n, p: packet, exp: now + Math.min(hours * 3600_000, TTL_MS) });
+        chars += packet.length;
+        while (room.items.length > MAX_PER_ROOM) chars -= room.items.shift().p.length;
+        return send(res, 201, { durum: "ok", n: room.n });
+      }
+      return send(res, 405, { hata: "yontem" });
+    }
+
     const m = /^\/kutu\/([^/]+)(\/sil)?$/.exec(rest);
     if (!m || !ID_RE.test(m[1])) return send(res, 404, { hata: "yok" });
     const id = m[1];
@@ -127,7 +179,9 @@ const server = createServer(async (req, res) => {
       }
       if (box.items.some((x) => x.p === packet)) return send(res, 200, { durum: "vardi" });
       if (box.items.length >= MAX_PER_BOX) return send(res, 507, { hata: "kutu_dolu" });
+      if (chars + packet.length > MAX_CHARS) return send(res, 507, { hata: "dolu" });
       box.items.push({ n: ++box.n, p: packet, exp: now + TTL_MS });
+      chars += packet.length;
       return send(res, 201, { durum: "ok" });
     }
 
@@ -143,6 +197,7 @@ const server = createServer(async (req, res) => {
       }
       const box = boxes.get(id);
       if (box) {
+        for (const x of box.items) if (list.includes(x.n)) chars -= x.p.length;
         box.items = box.items.filter((x) => !list.includes(x.n));
         if (box.items.length === 0) boxes.delete(id);
       }

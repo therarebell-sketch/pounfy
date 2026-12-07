@@ -27,15 +27,17 @@ Setup and https: [docs/SETUP.md](../docs/SETUP.md) → C. What it protects and w
 
 ## Endpoints
 
-| Request                            | What it does                                                       |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| `GET /a/<key>`                     | `{"pounfy-aktarici":1}`                                            |
-| `POST /a/<key>/kutu/<mailbox>`     | Leaves the encrypted packet in the body in the mailbox (201).      |
-| `GET /a/<key>/kutu/<mailbox>`      | `{"paketler":[{"n":1,"p":"…"}]}` (`paketler` = packets)            |
-| `POST /a/<key>/kutu/<mailbox>/sil` | Deletes the packets numbered `[n,…]` in the body (`sil` = delete). |
+| Request                            | What it does                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /a/<key>`                     | `{"pounfy-aktarici":1}`                                                                          |
+| `POST /a/<key>/kutu/<mailbox>`     | Leaves the encrypted packet in the body in the mailbox (201).                                    |
+| `GET /a/<key>/kutu/<mailbox>`      | `{"paketler":[{"n":1,"p":"…"}]}` (`paketler` = packets)                                          |
+| `POST /a/<key>/kutu/<mailbox>/sil` | Deletes the packets numbered `[n,…]` in the body (`sil` = delete).                               |
+| `POST /a/<key>/oda/<room>?saat=h`  | Leaves an encrypted room packet for `h` hours (1–72, default 24). `oda` = room.                  |
+| `GET /a/<key>/oda/<room>?sonra=n`  | Packets after number `n` (`sonra` = after). Reading does not delete: everyone in the room reads. |
 
 `<mailbox>` is a 22-character id derived from the shared secret of the two paired devices.
-Limits: a packet is at most 700 characters, 100 packets per mailbox, 240 requests per minute per IP.
+Limits: a mailbox packet is at most 700 characters and a room packet 6,000; 100 packets per mailbox, the newest 500 per room; 240 requests per minute per IP (`ORAN`).
 
 ---
 
@@ -62,12 +64,14 @@ Kurulum ve https: [docs/KURULUM.md](../docs/KURULUM.md) → C. Neyi korur, neyi 
 
 ### Uçlar
 
-| İstek                               | Ne yapar                                       |
-| ----------------------------------- | ---------------------------------------------- |
-| `GET /a/<anahtar>`                  | `{"pounfy-aktarici":1}`                        |
-| `POST /a/<anahtar>/kutu/<kutu>`     | Gövdedeki şifreli paketi kutuya bırakır (201). |
-| `GET /a/<anahtar>/kutu/<kutu>`      | `{"paketler":[{"n":1,"p":"…"}]}`               |
-| `POST /a/<anahtar>/kutu/<kutu>/sil` | Gövdedeki `[n,…]` numaralı paketleri siler.    |
+| İstek                                | Ne yapar                                                            |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `GET /a/<anahtar>`                   | `{"pounfy-aktarici":1}`                                             |
+| `POST /a/<anahtar>/kutu/<kutu>`      | Gövdedeki şifreli paketi kutuya bırakır (201).                      |
+| `GET /a/<anahtar>/kutu/<kutu>`       | `{"paketler":[{"n":1,"p":"…"}]}`                                    |
+| `POST /a/<anahtar>/kutu/<kutu>/sil`  | Gövdedeki `[n,…]` numaralı paketleri siler.                         |
+| `POST /a/<anahtar>/oda/<oda>?saat=h` | Şifreli oda paketini `h` saat bekletir (1–72, varsayılan 24).       |
+| `GET /a/<anahtar>/oda/<oda>?sonra=n` | `n` numaradan sonraki paketler. Okumak silmez: odadaki herkes okur. |
 
 `<kutu>` 22 karakterlik bir kimliktir; eşleşen iki cihazın ortak sırrından türetilir.
-Sınırlar: paket en çok 700 karakter, kutu başına 100 paket, IP başına dakikada 240 istek.
+Sınırlar: kutu paketi en çok 700, oda paketi 6.000 karakter; kutu başına 100 paket, oda başına en yeni 500 paket; IP başına dakikada 240 istek (`ORAN`).

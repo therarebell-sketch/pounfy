@@ -115,6 +115,7 @@ export default defineConfig({
             aktarici: path.resolve(here, "aktarici/index.html"),
             oda: path.resolve(here, "oda/index.html"),
             "oda-cihaz": path.resolve(here, "oda/cihaz/index.html"),
+            "oda-aktarici": path.resolve(here, "oda/aktarici/index.html"),
             nasil: path.resolve(here, "nasil/index.html"),
           },
         },

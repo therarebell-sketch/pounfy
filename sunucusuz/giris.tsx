@@ -4,6 +4,7 @@ import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Logo } from "@/components/logo";
 import { MuhurSayfa, type RelayApi } from "@/components/muhur-sayfa";
+import type { OdaAktariciSayfa as OdaAktariciT } from "@/components/oda-aktarici-sayfa";
 import { NasilSayfa } from "@/components/nasil-sayfa";
 import { OdaSayfa } from "@/components/oda-sayfa";
 import { YakinSayfa } from "@/components/yakin-sayfa";
@@ -87,13 +88,17 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-[720px] px-6 pt-10 pb-12">{children}</main>
       <footer className="pv-muted mx-auto max-w-[720px] px-6 pb-10 text-[13px]">
-        {withRelay
-          ? t("hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir")
-          : page === "oda"
-            ? t("hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez")
-            : page === "oda-cihaz"
-              ? t("hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur")
-              : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
+        {withRelay && page === "oda-aktarici"
+          ? t("hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca şifreli paket gönderir")
+          : withRelay
+            ? t(
+                "hesap yok · bu sayfa yalnızca seçtiğin aktarıcıya, yalnızca mühürlü paket gönderir",
+              )
+            : page === "oda"
+              ? t("hesap yok · sunucuyu sen seçersin · pounfy sunucu işletmez")
+              : page === "oda-cihaz"
+                ? t("hesap yok · kayıt yok · bağlanmak için yalnızca bir STUN sunucusuna sorulur")
+                : t("sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez")}
         <br />
         {t("açık kaynak (AGPL) · bağımsız güvenlik denetiminden geçmedi")}
       </footer>
@@ -179,7 +184,7 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
         </h1>
         <p className="pv-muted mb-8 max-w-[560px] text-lg">
           {t(
-            "Bu dosya Mühür'ün aktarıcılı sürümüdür: mühürlü mesajları senin seçtiğin aktarıcıya bırakır ve oradan alır. Başka hiçbir yere bağlanmaz.",
+            "Bu dosya Mühür'ün ve odanın aktarıcılı sürümüdür: şifreli paketleri senin seçtiğin aktarıcıya bırakır ve oradan alır. Başka hiçbir yere bağlanmaz.",
           )}
         </p>
         <div className="flex max-w-[520px] flex-col gap-3">
@@ -189,6 +194,13 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
             icon={<Server size={20} aria-hidden="true" />}
             title={t("Mühür · aktarıcıyla")}
             text={t("Uzaktaki biriyle, kendi aktarıcın üzerinden mühürlü mesajlaş.")}
+          />
+          <Card
+            href=""
+            onClick={() => open("oda")}
+            icon={<Users size={20} aria-hidden="true" />}
+            title={t("Oda · kendi aktarıcım")}
+            text={t("Birden çok kişiyle, kendi aktarıcın üzerinden şifreli sohbet.")}
           />
         </div>
         <button type="button" className="pv-link mt-6 text-sm" onClick={() => open("nasil")}>
@@ -266,25 +278,30 @@ function Home({ open, relay }: { open?: (tool: Tool) => void; relay?: boolean })
   );
 }
 
-type Tool = "yakin" | "muhur" | "nasil";
+type Tool = "yakin" | "muhur" | "oda" | "nasil";
 
 /** Tek dosyalık sürüm: araçlar aynı dosyada; aralarında sayfa yüklenmeden geçilir. */
-function Single({ relay }: { relay?: RelayApi | undefined }) {
+function Single({ relay, oda }: { relay?: RelayApi | undefined; oda?: typeof OdaAktariciT }) {
   const [tool, setTool] = useState<Tool | null>(null);
   const back = <Back onClick={() => setTool(null)} />;
   if (tool === "yakin" && !relay) return <YakinSayfa back={back} />;
   if (tool === "muhur") return <MuhurSayfa back={back} relay={relay} />;
+  if (tool === "oda" && oda) {
+    const Oda = oda;
+    return <Oda back={back} />;
+  }
   // Tek dosyada araçlar arası geçiş bağlantıyla olmaz; sayfa yalnızca bilgi verir.
   if (tool === "nasil") return <NasilSayfa back={back} />;
   return <Home open={setTool} relay={!!relay} />;
 }
 
-function render(relay?: RelayApi) {
+function render(relay?: RelayApi, oda?: typeof OdaAktariciT) {
+  const Oda = oda;
   createRoot(document.getElementById("kok")!).render(
     <StrictMode>
       <Shell>
         {page === "tek" ? (
-          <Single relay={relay} />
+          <Single relay={relay} oda={oda} />
         ) : page === "yakin" ? (
           <YakinSayfa back={<Back />} />
         ) : page === "muhur" ? (
@@ -296,12 +313,14 @@ function render(relay?: RelayApi) {
             back={<Back />}
             choices={[
               { id: "cihaz", href: `${root}oda/cihaz/` },
-              { id: "aktarici" },
+              { id: "aktarici", href: `${root}oda/aktarici/` },
               { id: "supabase" },
             ]}
           />
         ) : page === "oda-cihaz" ? (
           <YakinSayfa remote back={<Back href={`${root}oda/`} label="oda" />} />
+        ) : page === "oda-aktarici" && Oda ? (
+          <Oda back={<Back href={`${root}oda/`} label="oda" />} />
         ) : page === "nasil" ? (
           <NasilSayfa
             back={<Back />}
@@ -317,10 +336,11 @@ function render(relay?: RelayApi) {
   );
 }
 
-// Ağ kodu (muhur-aktarici) yalnızca aktarıcılı sayfada yüklenir. Aktarıcısız tek dosyada
-// __AKTARICI__ derleme sırasında false olur ve bu kod dosyaya hiç girmez.
+// Ağ kodu (muhur-aktarici, oda-aktarici) yalnızca ağa açık sayfalarda yüklenir. Ağa kapalı tek
+// dosyada __AKTARICI__ derleme sırasında false olur ve bu kod dosyaya hiç girmez.
 if (withRelay) {
-  void import("@/lib/muhur-aktarici").then((m) =>
-    render({ sync: m.syncRelay, check: m.checkRelay }),
-  );
+  void Promise.all([
+    import("@/lib/muhur-aktarici"),
+    page === "oda-aktarici" || page === "tek" ? import("@/components/oda-aktarici-sayfa") : null,
+  ]).then(([m, o]) => render({ sync: m.syncRelay, check: m.checkRelay }, o?.OdaAktariciSayfa));
 } else render();
