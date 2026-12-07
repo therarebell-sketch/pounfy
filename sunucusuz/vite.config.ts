@@ -3,7 +3,7 @@
 // Veritabanı, sunucu kodu ya da ağ çağrısı içermez.
 //
 //   npm run sunucusuz        → dist-sunucusuz/  (klasör; https üzerinden yayınlanır, internetsiz açılır)
-//   npm run sunucusuz:tek    → dist-sunucusuz/tek/pounfy-yakin.html, pounfy-muhur.html (tek dosya)
+//   npm run sunucusuz:tek    → dist-sunucusuz/tek/pounfy.html (iki araç tek dosyada)
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -89,13 +89,13 @@ export default defineConfig({
   resolve: { alias: { "@": path.resolve(here, "../src") } },
   build: single
     ? {
-        outDir: path.join(out, "tek", single),
+        outDir: path.join(out, "tek"),
         emptyOutDir: true,
         assetsInlineLimit: 100_000_000,
         cssCodeSplit: false,
         modulePreload: false,
         rollupOptions: {
-          input: path.resolve(here, single, "index.html"),
+          input: path.resolve(here, "tek/index.html"),
           output: { inlineDynamicImports: true },
         },
       }

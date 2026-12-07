@@ -1,6 +1,6 @@
 // Sunucusuz paketin giriş noktası: yönlendirici, veritabanı ve ağ çağrısı yok.
 import { ArrowLeft, ArrowRight, Moon, Radio, Stamp, Sun } from "lucide-react";
-import { StrictMode, useEffect, type ReactNode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Logo } from "@/components/logo";
 import { MuhurSayfa } from "@/components/muhur-sayfa";
@@ -88,43 +88,62 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function Back() {
+function Back({ onClick }: { onClick?: () => void }) {
   const t = useT();
-  if (fromFile()) return null;
-  return (
-    <a href={root} className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
+  const body = (
+    <>
       <ArrowLeft size={15} aria-hidden="true" /> {t("araçlar")}
+    </>
+  );
+  // Tek dosyalık sürümde sayfa değişmez; araçlar aynı dosyanın içinde açılır.
+  return onClick ? (
+    <button type="button" className="pv-link pv-muted mb-6 inline-flex items-center gap-1.5 text-sm" onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <a href={root} className="pv-muted mb-6 inline-flex items-center gap-1.5 text-sm">
+      {body}
     </a>
   );
 }
 
 function Card({
   href,
+  onClick,
   icon,
   title,
   text,
 }: {
   href: string;
+  onClick?: (() => void) | undefined;
   icon: ReactNode;
   title: string;
   text: string;
 }) {
-  return (
-    <a
-      href={href}
-      className="flex items-center gap-3 rounded-[14px] border border-[#E2E2E2] px-5 py-4 no-underline hover:bg-[#FAFAFA]"
-    >
+  const cls =
+    "flex w-full items-center gap-3 rounded-[14px] border border-[#E2E2E2] bg-white px-5 py-4 text-left no-underline hover:bg-[#FAFAFA]";
+  const body = (
+    <>
       <span className="shrink-0">{icon}</span>
       <span className="flex-1">
         <span className="block font-medium">{title}</span>
         <span className="pv-muted block text-sm">{text}</span>
       </span>
       <ArrowRight size={16} aria-hidden="true" />
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <a href={href} className={cls}>
+      {body}
     </a>
   );
 }
 
-function Home() {
+function Home({ open }: { open?: (tool: Tool) => void }) {
   const t = useT();
   return (
     <section className="pt-4 max-sm:pt-0">
@@ -139,12 +158,14 @@ function Home() {
       <div className="flex max-w-[520px] flex-col gap-3">
         <Card
           href={`${root}yakin/`}
+          onClick={open && (() => open("yakin"))}
           icon={<Radio size={20} aria-hidden="true" />}
           title={t("Yakın")}
           text={t("Yan yanaysanız QR okutun; mesaj, dosya ve ses doğrudan cihazdan cihaza gitsin.")}
         />
         <Card
           href={`${root}muhur/`}
+          onClick={open && (() => open("muhur"))}
           icon={<Stamp size={20} aria-hidden="true" />}
           title={t("Mühür")}
           text={t(
@@ -161,10 +182,23 @@ function Home() {
   );
 }
 
+type Tool = "yakin" | "muhur";
+
+/** Tek dosyalık sürüm: iki araç aynı dosyada; aralarında sayfa yüklenmeden geçilir. */
+function Single() {
+  const [tool, setTool] = useState<Tool | null>(null);
+  const back = <Back onClick={() => setTool(null)} />;
+  if (tool === "yakin") return <YakinSayfa back={back} />;
+  if (tool === "muhur") return <MuhurSayfa back={back} />;
+  return <Home open={setTool} />;
+}
+
 createRoot(document.getElementById("kok")!).render(
   <StrictMode>
     <Shell>
-      {page === "yakin" ? (
+      {page === "tek" ? (
+        <Single />
+      ) : page === "yakin" ? (
         <YakinSayfa back={<Back />} />
       ) : page === "muhur" ? (
         <MuhurSayfa back={<Back />} />
