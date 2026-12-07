@@ -349,14 +349,14 @@ function SealedView({
       </p>
       <div className="flex max-w-[480px] flex-col gap-2">
         <label className="text-sm" htmlFor="m-kapi">
-          {t("SMS kapısı (B) numarası")}
+          {t("Aktarıcı (B) numarası")}
         </label>
         <input
           id="m-kapi"
           type="tel"
           inputMode="tel"
           className="pv-input"
-          placeholder={t("örn. şirketin ofis hattı")}
+          placeholder={t("örn. güvendiğin birinin hattı")}
           value={gate}
           onChange={(e) => {
             setGate(e.target.value);
@@ -365,7 +365,7 @@ function SealedView({
         />
         <p className="pv-muted m-0 text-[13px]">
           {t(
-            "Şirketinin belirlediği hat. Bu cihazda hatırlanır. Boş bırakırsan alıcıyı SMS uygulamasında seçersin.",
+            "Aktarıcı olarak seçtiğin hat: internete bağlı, güvendiğin bir cihaz. Bu cihazda hatırlanır. Boş bırakırsan alıcıyı SMS uygulamasında seçersin.",
           )}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -530,7 +530,7 @@ function Receive({
       </p>
       <h1 className="pv-h1">{t("mühürlü bir mesaj geldi")}</h1>
       <p className="pv-muted mb-6">
-        {t("İçini yalnızca odadakiler açabilir. Aracıysan açamazsın ama odaya iletebilirsin.")}
+        {t("İçini yalnızca odadakiler açabilir. Aktarıcıysan açamazsın ama odaya iletebilirsin.")}
       </p>
 
       <h2 className="m-0 mb-2 text-base font-semibold">{t("odadaysan aç")}</h2>
@@ -585,10 +585,10 @@ function Receive({
         </p>
       )}
 
-      <h2 className="m-0 mt-8 mb-2 text-base font-semibold">{t("aracıysan odaya ilet")}</h2>
+      <h2 className="m-0 mt-8 mb-2 text-base font-semibold">{t("aktarıcıysan odaya ilet")}</h2>
       <p className="pv-muted m-0 mb-3 max-w-[480px] text-sm">
         {t(
-          "SMS kapısı (B) olarak bu mesajı aldıysan odaya bırak. Ne sen ne sunucu içini görebilir; odadakiler mesajı odada görür.",
+          "Aktarıcı (B) olarak bu mesajı aldıysan odaya bırak. Ne sen ne sunucu içini görebilir; odadakiler mesajı odada görür.",
         )}
       </p>
       <button

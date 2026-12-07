@@ -680,4 +680,13 @@ export const EN: Record<string, string> = {
   "Açık kaynak (AGPL). Kodu inceleyebilir, kendi cihazında ya da sunucunda çalıştırabilirsin. Yazılım olduğu gibi sunulur; garanti verilmez.":
     "Open source (AGPL). You can inspect the code and run it on your own device or server. The software is provided as is, with no warranty.",
   "nasıl çalışır?": "how does it work?",
+  "Aktarıcı (B) numarası": "Relay (B) number",
+  "örn. güvendiğin birinin hattı": "e.g. the line of someone you trust",
+  "Aktarıcı olarak seçtiğin hat: internete bağlı, güvendiğin bir cihaz. Bu cihazda hatırlanır. Boş bırakırsan alıcıyı SMS uygulamasında seçersin.":
+    "The line you chose as your relay: a device you trust that has internet. Remembered on this device. Leave it empty to pick the recipient in your SMS app.",
+  "İçini yalnızca odadakiler açabilir. Aktarıcıysan açamazsın ama odaya iletebilirsin.":
+    "Only people in the room can open it. If you're the relay you can't open it, but you can forward it to the room.",
+  "aktarıcıysan odaya ilet": "forward it to the room if you're the relay",
+  "Aktarıcı (B) olarak bu mesajı aldıysan odaya bırak. Ne sen ne sunucu içini görebilir; odadakiler mesajı odada görür.":
+    "If you received this as the relay (B), drop it into the room. Neither you nor the server can read it; people in the room will see it there.",
 };

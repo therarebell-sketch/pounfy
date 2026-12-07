@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="tr" data-resolution="landscape">
+<html lang="en" data-resolution="landscape">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1920, height=1080" />
+    <!-- Bu dosya uret.py tarafından üretilir; elle düzenlemeyin. -->
     <script src="assets/gsap.min.js"></script>
     <style>
-      @font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal;
+@font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal;
         src: url("assets/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
         unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
       @font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal;
@@ -39,84 +40,124 @@
       .note { font-size: 32px; color: var(--muted); margin-top: 34px; }
       .end-small { font-size: 34px; margin-top: 18px; }
       .warn { font-size: 30px; color: var(--muted); margin-top: 56px; padding: 14px 26px; border: 2px solid var(--line); border-radius: 999px; }
+
+      h2 { font-size: 72px; }
+      .line { font-size: 34px; padding: 18px 0; }
+      .col { width: 740px; }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="33" data-width="1920" data-height="1080">
-
-      <!-- 1 · açılış -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="57.2" data-width="1920" data-height="1080">
       <section id="s1" class="clip center" data-start="0" data-duration="4.2" data-track-index="0">
         <div id="s1-brand" class="center">
           <svg viewBox="0 0 503.32 500" class="logo" aria-hidden="true"><g class="lg1" fill="#000000"><path d="M503.32,332.62v139.31c0,15.5-4.31,28.07-9.63,28.07h-83.24c-5.32,0-9.63-12.57-9.63-28.07v-105.01h-16.88c-9.48,0-17.16,5.82-17.16,12.99v107.09c0,7.18-7.69,13-17.17,13h-115.37c-9.48,0-17.16-5.82-17.16-13v-111.24c0-7.18-7.69-12.99-17.17-12.99h-60.43c-9.48,0-17.16-5.82-17.16-12.99v-30.15c0-7.18,7.68-12.99,17.16-12.99h85.17c9.48,0,17.16-5.82,17.16-12.99v-21.85c0-7.18,7.68-12.99,17.16-12.99h134.61c9.47,0,17.16-5.82,17.16-13v-53.01c0-7.18,7.68-12.99,17.16-12.99,4.74,0,9.03,1.45,12.14,3.8,3.1,2.35,5.02,5.6,5.02,9.19v98.76c0,7.18,7.68,12.99,17.16,12.99h31.47C499.01,304.55,503.32,317.12,503.32,332.62Z"></path></g><g class="lg1" fill="#8a8a8a"><path d="M500,10.04v49.82c0,5.54-4.31,10.03-9.63,10.03h-83.25c-5.32,0-9.63-4.49-9.63-10.03V10.04c0-5.55,4.31-10.04,9.63-10.04h83.25C495.69,0,500,4.49,500,10.04Z"></path></g><g class="lg1" fill="#2e2e2e"><path d="M177.63,440.13v49.82c0,5.55-4.31,10.04-9.63,10.04h-83.25c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C173.32,430.1,177.63,434.59,177.63,440.13Z"></path><path d="M102.51,440.14v49.82c0,5.55-4.31,10.04-9.63,10.04H9.63c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C98.2,430.11,102.51,434.6,102.51,440.14Z"></path><path d="M102.51,397.31v49.82c0,5.55-4.31,10.04-9.63,10.04H9.63c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C98.2,387.28,102.51,391.77,102.51,397.31Z"></path></g><g class="lg1" fill="#a8a8a8"><path d="M105.28,228.01v64.47c0,7.18-4.42,12.99-9.89,12.99H9.89c-5.46,0-9.89-5.81-9.89-12.99v-64.47c0-7.17,4.43-12.99,9.89-12.99h85.5C100.86,215.02,105.28,220.84,105.28,228.01Z"></path></g><g class="lg1" fill="#525252"><path d="M182.66,12.99v16.65c0,7.18-7.68,12.99-17.16,12.99h-85.17c-9.48,0-17.16,5.82-17.16,12.99v100.85c0,7.18-7.68,12.99-17.16,12.99h-28.85c-9.48,0-17.16-5.81-17.16-12.99V12.99c0-7.17,7.68-12.99,17.16-12.99h148.34C174.98,0,182.66,5.82,182.66,12.99Z"></path></g><g class="lg1" fill="#6e6e6e"><path d="M388.44,79.34h-33.7V6.98c0-3.76-5.2-6.81-11.58-6.81h-32.98c-.8-.1-1.62-.17-2.48-.17h-100.23c-6.41,0-11.61,3.06-11.61,6.83v73.17h-46.23c-1.12,0-2.25.05-3.34.17-10.12.98-17.9,6.35-17.9,12.82v143.48c0,7.18,9.52,12.99,21.24,12.99h183.63c11.76,0,21.26-5.81,21.26-12.99v-6.25c0-7.17-9.5-12.99-21.26-12.99h-74.81c-11.72,0-21.26-5.81-21.26-12.99v-22.95l-12.05-5.22-.12-.05h1.88l10.29-.04h.16v.04h151.09c11.74,0,21.24-5.81,21.24-12.99v-70.7C409.68,85.15,400.18,79.34,388.44,79.34ZM321.35,79.34h-92.07V25.94c0-3.7,4.99-6.7,11.18-6.81.8.09,1.62.14,2.47.14h66.82c6.4,0,11.6,3.06,11.6,6.83V79.34Z"></path></g></svg>
           <div id="s1-word" class="wordmark">pounfy</div>
         </div>
         <div id="s1-claim" class="center" style="position:absolute; inset:0">
-          <div id="s1-l1" class="big">internet yok. sunucu yok.</div>
-          <div id="s1-l2" class="big muted">yine de konuş.</div>
+          <div id="s1-l1" class="big">no internet. no server.</div>
+          <div id="s1-l2" class="big muted">talk anyway.</div>
         </div>
       </section>
 
-      <!-- 2 · yakın -->
-      <section id="s2" class="clip" data-start="4.2" data-duration="7.6" data-track-index="1">
+      <section id="s3" class="clip" data-start="11.4" data-duration="10.4" data-track-index="2">
         <div class="col">
-          <div class="label s2-t"><b>1</b> yakın</div>
-          <h2 class="s2-t">yan yanaysan,<br />doğrudan konuş</h2>
-          <div class="line s2-b"><span>—</span> QR okut, bağlan</div>
-          <div class="line s2-b"><span>—</span> mesaj, dosya, sesli not</div>
-          <div class="line s2-b" style="border-bottom: 2px solid var(--line)"><span>—</span> hiçbir sunucuya uğramaz</div>
-        </div>
-        <div id="s2-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/21-yakin-davet.png" alt="" /></div>
-        <div id="s2-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/23-yakin-sohbet-a.png" alt="" /></div>
-        <div id="s2-chip" class="chip dark" style="left: 140px; top: 900px">uçak modunda · Wi‑Fi ya da hotspot yeter</div>
-      </section>
-
-      <!-- 3 · mühür -->
-      <section id="s3" class="clip" data-start="11.8" data-duration="10.6" data-track-index="2">
-        <div class="col">
-          <div class="label s3-t"><b>2</b> mühür</div>
-          <h2 class="s3-t">şifreli mesajı<br />istediğin yoldan taşı</h2>
-          <div class="line s3-b"><span>1</span> yaz ve mühürle</div>
-          <div class="line s3-b"><span>2</span> her mesajda yeni anahtar</div>
-          <div class="line s3-b"><span>3</span> SMS, QR ya da kâğıtla taşı</div>
-          <div class="line s3-b" style="border-bottom: 2px solid var(--line)"><span>4</span> yalnızca o, yalnızca bir kez açar</div>
+          <div class="label s3-t"><b>2</b> seal</div>
+          <h2 class="s3-t">seal it. carry it<br />any way you like</h2>
+          <div class="line s3-b"><span>1</span> write and seal</div>
+          <div class="line s3-b"><span>2</span> a fresh key for every message</div>
+          <div class="line s3-b"><span>3</span> carry it by SMS, QR or paper</div>
+          <div class="line s3-b" style="border-bottom: 2px solid var(--line)"><span>4</span> only they can open it, only once</div>
         </div>
         <div id="s3-p1" class="phone" style="left: 930px; top: 130px">
-          <img id="s3-yaz" src="assets/06-yaz.png" alt="" />
-          <img id="s3-muhur" src="assets/07-muhurlendi.png" alt="" />
+          <img id="s3-yaz" src="assets/en/06-yaz.png" alt="" />
+          <img id="s3-muhur" src="assets/en/07-muhurlendi.png" alt="" />
         </div>
-        <div id="s3-p2" class="phone" style="left: 1440px; top: 130px"><img src="assets/09-mesaj.png" alt="" /></div>
+        <div id="s3-p2" class="phone" style="left: 1440px; top: 130px"><img src="assets/en/09-mesaj.png" alt="" /></div>
         <div id="s3-via1" class="via" style="left: 1326px; top: 396px">SMS</div>
-        <div id="s3-via2" class="via" style="left: 1334px; top: 446px">QR</div>
-        <div id="s3-via3" class="via" style="left: 1322px; top: 496px">kâğıt</div>
+        <div id="s3-via2" class="via" style="left: 1326px; top: 446px">QR</div>
+        <div id="s3-via3" class="via" style="left: 1326px; top: 496px">paper</div>
         <div id="s3-packet" class="packet mono" style="left: 990px; top: 560px">#AmHONqvr1TQPTKv…</div>
-        <div id="s3-chip" class="chip dark" style="left: 140px; top: 940px">taşıyan içini göremez, değiştiremez</div>
+        <div id="s3-chip" class="chip dark" style="left: 140px; top: 950px">the carrier can’t read or change it</div>
       </section>
 
-      <!-- 4 · üç gerçek -->
-      <section id="s4" class="clip center" data-start="22.4" data-duration="4.6" data-track-index="3" style="align-items: flex-start; padding-left: 220px">
-        <div class="fact s4-f">sunucu yok.</div>
-        <div class="fact s4-f">hesap yok.</div>
-        <div class="fact s4-f">sayfa ağa veri gönderemez.</div>
-        <div id="s4-note" class="note mono">Content-Security-Policy: connect-src 'none'</div>
+      <section id="s2" class="clip" data-start="4.2" data-duration="7.2" data-track-index="1">
+        <div class="col">
+          <div class="label s2-t"><b>1</b> nearby</div>
+          <h2 class="s2-t">side by side?<br />talk directly</h2>
+          <div class="line s2-b"><span>1</span> scan a QR, connect</div>
+          <div class="line s2-b"><span>2</span> messages, files, voice notes</div>
+          <div class="line s2-b" style="border-bottom: 2px solid var(--line)"><span>3</span> nothing touches a server</div>
+        </div>
+        <div id="s2-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/21-yakin-davet.png" alt="" /></div>
+        <div id="s2-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/23-yakin-sohbet-a.png" alt="" /></div>
+        <div id="s2-chip" class="chip dark" style="left: 140px; top: 950px">works in airplane mode · Wi‑Fi or a hotspot is enough</div>
       </section>
 
-      <!-- 5 · kapanış -->
-      <section id="s5" class="clip center" data-start="27" data-duration="6" data-track-index="4">
+      <section id="s4" class="clip" data-start="21.8" data-duration="7.8" data-track-index="1">
+        <div class="col">
+          <div class="label s4-t"><b>3</b> your own relay</div>
+          <h2 class="s4-t">no data?<br />relay it by SMS</h2>
+          <div class="line s4-b"><span>1</span> send the sealed link by SMS to your relay</div>
+          <div class="line s4-b"><span>2</span> the relay forwards it to the room in one tap</div>
+          <div class="line s4-b" style="border-bottom: 2px solid var(--line)"><span>3</span> it can’t read it. neither can the server</div>
+        </div>
+        <div id="s4-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/34-aktarici-muhur.png" alt="" /></div>
+        <div id="s4-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/35-aktarici-ilet.png" alt="" /></div>
+        <div id="s4-chip" class="chip dark" style="left: 140px; top: 950px">you choose the relay · works with a room server you run</div>
+      </section>
+
+      <section id="s5" class="clip" data-start="29.6" data-duration="8.4" data-track-index="1">
+        <div class="col">
+          <div class="label s5-t"><b>4</b> secret room</div>
+          <h2 class="s5-t">a room that cleans<br />up after itself</h2>
+          <div class="line s5-b"><span>1</span> the password is generated on your device</div>
+          <div class="line s5-b"><span>2</span> messages vanish: 30 seconds to 24 hours</div>
+          <div class="line s5-b"><span>3</span> founder and admins set the rules</div>
+          <div class="line s5-b" style="border-bottom: 2px solid var(--line)"><span>4</span> delete the room for everyone, instantly</div>
+        </div>
+        <div id="s5-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/30-oda.png" alt="" /></div>
+        <div id="s5-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/31-oda-ayar.png" alt="" /></div>
+        <div id="s5-chip" class="chip dark" style="left: 140px; top: 950px">self-hosted · the server only sees ciphertext</div>
+      </section>
+
+      <section id="s6" class="clip" data-start="38.0" data-duration="8.0" data-track-index="1">
+        <div class="col">
+          <div class="label s6-t"><b>5</b> extra secret mode</div>
+          <h2 class="s6-t">keep it from<br />wandering eyes</h2>
+          <div class="line s6-b"><span>1</span> text shows as scrambled characters</div>
+          <div class="line s6-b"><span>2</span> press and hold to read a few words</div>
+          <div class="line s6-b"><span>3</span> scrambles on screenshot keys and lost focus</div>
+          <div class="line s6-b" style="border-bottom: 2px solid var(--line)"><span>4</span> admins can turn it on for everyone</div>
+        </div>
+        <div id="s6-p1" class="phone" style="left: 960px; top: 150px"><img src="assets/en/32-oda-gizli.png" alt="" /></div>
+        <div id="s6-p2" class="phone" style="left: 1400px; top: 110px"><img src="assets/en/33-oda-gizli-oku.png" alt="" /></div>
+        <div id="s6-chip" class="chip dark" style="left: 140px; top: 950px">a deterrent, not a guarantee</div>
+      </section>
+
+      <section id="s7" class="clip center" data-start="46" data-duration="5.2" data-track-index="3" style="align-items: flex-start; padding-left: 200px">
+        <div class="fact s7-f">nearby &amp; seal need no server.</div>
+        <div class="fact s7-f">no accounts. no sign-up.</div>
+        <div class="fact s7-f">rooms run on a server you own.</div>
+        <div id="s7-note" class="note mono">nearby &amp; seal pages can’t send data: connect-src 'none'</div>
+      </section>
+
+      <section id="s8" class="clip center" data-start="51.2" data-duration="6" data-track-index="4">
         <svg viewBox="0 0 503.32 500" class="logo" aria-hidden="true"><g class="lg2" fill="#000000"><path d="M503.32,332.62v139.31c0,15.5-4.31,28.07-9.63,28.07h-83.24c-5.32,0-9.63-12.57-9.63-28.07v-105.01h-16.88c-9.48,0-17.16,5.82-17.16,12.99v107.09c0,7.18-7.69,13-17.17,13h-115.37c-9.48,0-17.16-5.82-17.16-13v-111.24c0-7.18-7.69-12.99-17.17-12.99h-60.43c-9.48,0-17.16-5.82-17.16-12.99v-30.15c0-7.18,7.68-12.99,17.16-12.99h85.17c9.48,0,17.16-5.82,17.16-12.99v-21.85c0-7.18,7.68-12.99,17.16-12.99h134.61c9.47,0,17.16-5.82,17.16-13v-53.01c0-7.18,7.68-12.99,17.16-12.99,4.74,0,9.03,1.45,12.14,3.8,3.1,2.35,5.02,5.6,5.02,9.19v98.76c0,7.18,7.68,12.99,17.16,12.99h31.47C499.01,304.55,503.32,317.12,503.32,332.62Z"></path></g><g class="lg2" fill="#8a8a8a"><path d="M500,10.04v49.82c0,5.54-4.31,10.03-9.63,10.03h-83.25c-5.32,0-9.63-4.49-9.63-10.03V10.04c0-5.55,4.31-10.04,9.63-10.04h83.25C495.69,0,500,4.49,500,10.04Z"></path></g><g class="lg2" fill="#2e2e2e"><path d="M177.63,440.13v49.82c0,5.55-4.31,10.04-9.63,10.04h-83.25c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C173.32,430.1,177.63,434.59,177.63,440.13Z"></path><path d="M102.51,440.14v49.82c0,5.55-4.31,10.04-9.63,10.04H9.63c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C98.2,430.11,102.51,434.6,102.51,440.14Z"></path><path d="M102.51,397.31v49.82c0,5.55-4.31,10.04-9.63,10.04H9.63c-5.32,0-9.63-4.49-9.63-10.04v-49.82c0-5.54,4.31-10.03,9.63-10.03h83.25C98.2,387.28,102.51,391.77,102.51,397.31Z"></path></g><g class="lg2" fill="#a8a8a8"><path d="M105.28,228.01v64.47c0,7.18-4.42,12.99-9.89,12.99H9.89c-5.46,0-9.89-5.81-9.89-12.99v-64.47c0-7.17,4.43-12.99,9.89-12.99h85.5C100.86,215.02,105.28,220.84,105.28,228.01Z"></path></g><g class="lg2" fill="#525252"><path d="M182.66,12.99v16.65c0,7.18-7.68,12.99-17.16,12.99h-85.17c-9.48,0-17.16,5.82-17.16,12.99v100.85c0,7.18-7.68,12.99-17.16,12.99h-28.85c-9.48,0-17.16-5.81-17.16-12.99V12.99c0-7.17,7.68-12.99,17.16-12.99h148.34C174.98,0,182.66,5.82,182.66,12.99Z"></path></g><g class="lg2" fill="#6e6e6e"><path d="M388.44,79.34h-33.7V6.98c0-3.76-5.2-6.81-11.58-6.81h-32.98c-.8-.1-1.62-.17-2.48-.17h-100.23c-6.41,0-11.61,3.06-11.61,6.83v73.17h-46.23c-1.12,0-2.25.05-3.34.17-10.12.98-17.9,6.35-17.9,12.82v143.48c0,7.18,9.52,12.99,21.24,12.99h183.63c11.76,0,21.26-5.81,21.26-12.99v-6.25c0-7.17-9.5-12.99-21.26-12.99h-74.81c-11.72,0-21.26-5.81-21.26-12.99v-22.95l-12.05-5.22-.12-.05h1.88l10.29-.04h.16v.04h151.09c11.74,0,21.24-5.81,21.24-12.99v-70.7C409.68,85.15,400.18,79.34,388.44,79.34ZM321.35,79.34h-92.07V25.94c0-3.7,4.99-6.7,11.18-6.81.8.09,1.62.14,2.47.14h66.82c6.4,0,11.6,3.06,11.6,6.83V79.34Z"></path></g></svg>
-        <div id="s5-word" class="wordmark">pounfy</div>
-        <div id="s5-a" class="end-small">açık kaynak · AGPL · tek dosya: pounfy.html</div>
-        <div id="s5-b" class="end-small muted">kendi cihazında çalıştır</div>
-        <div id="s5-warn" class="warn">deneysel · bağımsız güvenlik denetiminden geçmedi</div>
+        <div id="s8-word" class="wordmark">pounfy</div>
+        <div id="s8-a" class="end-small">open source · AGPL · single file: pounfy.html</div>
+        <div id="s8-b" class="end-small muted">run it on your own device</div>
+        <div id="s8-warn" class="warn">experimental · not independently security-audited</div>
       </section>
     </div>
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
-      const inUp = { opacity: 0, y: 46 };
-      const show = (sel, at, extra) => tl.fromTo(sel, inUp, Object.assign({ opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, extra || {}), at);
+      const show = (sel, at, extra) => tl.fromTo(sel, { opacity: 0, y: 46 }, Object.assign({ opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, extra || {}), at);
       const hide = (sel, at) => tl.to(sel, { opacity: 0, duration: 0.35, ease: "power2.in" }, at);
+      const rise = (sel, at) => tl.fromTo(sel, { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, at);
+      const pop = (sel, at) => tl.fromTo(sel, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, at);
 
-      // 1 · açılış (0 – 4.2)
+      // açılış (0 – 4.2)
       tl.fromTo(".lg1", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", stagger: 0.11 }, 0.15);
       tl.fromTo("#s1 .logo", { scale: 0.86 }, { scale: 1, duration: 1.1, ease: "power3.out" }, 0.15);
       show("#s1-word", 0.75);
@@ -126,45 +167,66 @@
       show("#s1-l2", 2.75);
       hide("#s1-claim", 3.8);
 
-      // 2 · yakın (4.2 – 11.8)
-      show(".s2-t", 4.3, { stagger: 0.12 });
-      show(".s2-b", 5.6, { stagger: 0.75 });
-      tl.fromTo("#s2-p1", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 4.6);
-      tl.fromTo("#s2-p2", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 6.4);
-      tl.fromTo("#s2-chip", { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)" }, 8.2);
-      hide("#s2", 11.4);
-
-      // 3 · mühür (11.8 – 22.4)
-      show(".s3-t", 11.9, { stagger: 0.12 });
+      // mühür (11.4 – 21.8)
+      show(".s3-t", 11.5, { stagger: 0.12 });
       tl.set(".s3-b", { opacity: 0 }, 0);
       tl.set(["#s3-muhur", "#s3-packet", "#s3-via1", "#s3-via2", "#s3-via3", "#s3-p2", "#s3-chip"], { opacity: 0 }, 0);
-      tl.fromTo("#s3-p1", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 12.2);
-      show(".s3-b:nth-of-type(2)", 13.0);
-      tl.to("#s3-muhur", { opacity: 1, duration: 0.45, ease: "power2.inOut" }, 14.6);
-      show(".s3-b:nth-of-type(3)", 14.8);
-      tl.fromTo("#s3-packet", { opacity: 0, scale: 0.8, x: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 16.2);
-      show(".s3-b:nth-of-type(4)", 16.6);
-      tl.to(["#s3-via1", "#s3-via2", "#s3-via3"], { opacity: 1, duration: 0.3, stagger: 0.18 }, 16.7);
-      tl.fromTo("#s3-p2", { opacity: 0, y: 140 }, { opacity: 1, y: 0, duration: 0.8, ease: "power3.out" }, 17.2);
-      tl.to("#s3-packet", { x: 470, duration: 1.5, ease: "power2.inOut" }, 17.6);
-      tl.to("#s3-packet", { opacity: 0, scale: 0.85, duration: 0.3 }, 19.1);
-      show(".s3-b:nth-of-type(5)", 19.2);
-      tl.to("#s3-chip", { opacity: 1, duration: 0.4 }, 19.9);
-      hide("#s3", 22.0);
+      rise("#s3-p1", 11.8);
+      show(".s3-b:nth-of-type(2)", 12.6);
+      tl.to("#s3-muhur", { opacity: 1, duration: 0.45, ease: "power2.inOut" }, 14.2);
+      show(".s3-b:nth-of-type(3)", 14.4);
+      tl.fromTo("#s3-packet", { opacity: 0, scale: 0.8, x: 0 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 15.8);
+      show(".s3-b:nth-of-type(4)", 16.2);
+      tl.to(["#s3-via1", "#s3-via2", "#s3-via3"], { opacity: 1, duration: 0.3, stagger: 0.18 }, 16.3);
+      rise("#s3-p2", 16.8);
+      tl.to("#s3-packet", { x: 470, duration: 1.5, ease: "power2.inOut" }, 17.2);
+      tl.to("#s3-packet", { opacity: 0, scale: 0.85, duration: 0.3 }, 18.7);
+      show(".s3-b:nth-of-type(5)", 18.8);
+      tl.to("#s3-chip", { opacity: 1, duration: 0.4 }, 19.4);
+      hide("#s3", 21.4);
 
-      // 4 · üç gerçek (22.4 – 27)
-      show(".s4-f", 22.6, { stagger: 0.7 });
-      show("#s4-note", 24.9);
-      hide("#s4", 26.6);
+      // nearby (4.2 – 11.4)
+      show(".s2-t", 4.30, { stagger: 0.12 });
+      show(".s2-b", 5.50, { stagger: 0.90 });
+      rise("#s2-p1", 4.60);
+      rise("#s2-p2", 6.40);
+      pop("#s2-chip", 8.40);
+      hide("#s2", 11.00);
+      // relay (21.8 – 29.6)
+      show(".s4-t", 21.90, { stagger: 0.12 });
+      show(".s4-b", 23.10, { stagger: 0.90 });
+      rise("#s4-p1", 22.20);
+      rise("#s4-p2", 24.00);
+      pop("#s4-chip", 26.60);
+      hide("#s4", 29.20);
+      // room (29.6 – 38.0)
+      show(".s5-t", 29.70, { stagger: 0.12 });
+      show(".s5-b", 30.90, { stagger: 0.90 });
+      rise("#s5-p1", 30.00);
+      rise("#s5-p2", 31.80);
+      pop("#s5-chip", 35.00);
+      hide("#s5", 37.60);
+      // secret (38.0 – 46.0)
+      show(".s6-t", 38.10, { stagger: 0.12 });
+      show(".s6-b", 39.30, { stagger: 0.90 });
+      rise("#s6-p1", 38.40);
+      rise("#s6-p2", 40.20);
+      pop("#s6-chip", 43.00);
+      hide("#s6", 45.60);
 
-      // 5 · kapanış (27 – 31)
-      tl.fromTo(".lg2", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", stagger: 0.09 }, 27.1);
-      tl.fromTo("#s5 .logo", { scale: 0.86 }, { scale: 1, duration: 1, ease: "power3.out" }, 27.1);
-      show("#s5-word", 27.6);
-      show("#s5-a", 28.1);
-      show("#s5-b", 28.5);
-      show("#s5-warn", 29.0);
-      tl.to({}, { duration: 0.1 }, 32.9);
+      // üç gerçek (46 – 51.2)
+      show(".s7-f", 46.2, { stagger: 0.75 });
+      show("#s7-note", 48.7);
+      hide("#s7", 50.8);
+
+      // kapanış (51.2 – 57.2)
+      tl.fromTo(".lg2", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", stagger: 0.09 }, 51.3);
+      tl.fromTo("#s8 .logo", { scale: 0.86 }, { scale: 1, duration: 1, ease: "power3.out" }, 51.3);
+      show("#s8-word", 51.8);
+      show("#s8-a", 52.3);
+      show("#s8-b", 52.7);
+      show("#s8-warn", 53.2);
+      tl.to({}, { duration: 0.1 }, 57.1);
 
       window.__timelines["main"] = tl;
       tl.seek(0);
