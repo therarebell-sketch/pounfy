@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   Share2,
   Shuffle,
+  Stamp,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -186,6 +187,22 @@ function Index() {
           <span className="block font-medium">{t("Sunucusuz konuş")}</span>
           <span className="pv-muted block text-sm">
             {t("Yan yanaysanız mesajlar doğrudan telefondan telefona gitsin. İnternet gerekmez.")}
+          </span>
+        </span>
+        <ArrowRight size={16} aria-hidden="true" />
+      </Link>
+
+      <Link
+        to="/muhur"
+        className="mt-3 flex max-w-[480px] items-center gap-3 rounded-[14px] border border-[#E2E2E2] px-5 py-4 no-underline hover:bg-[#FAFAFA]"
+      >
+        <Stamp size={20} className="shrink-0" aria-hidden="true" />
+        <span className="flex-1">
+          <span className="block font-medium">{t("Mühürlü mesaj")}</span>
+          <span className="pv-muted block text-sm">
+            {t(
+              "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.",
+            )}
           </span>
         </span>
         <ArrowRight size={16} aria-hidden="true" />

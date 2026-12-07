@@ -2,6 +2,8 @@
 // doğrudan WebRTC bağlantısı. Sunucu yok; bağlantı bilgisi iki kısa kodla (QR) elden ele geçer.
 // WebRTC veri kanalı DTLS ile şifrelidir; mesajlar hiçbir yere yazılmaz.
 
+import { shareLink } from "./adres";
+
 export type Signal = {
   kind: "o" | "a"; // o: davet (offer), a: cevap (answer)
   setup: string;
@@ -54,7 +56,7 @@ export function packSignal(sdp: string, kind: Signal["kind"]): string {
 /** Kodu, telefon kamerasıyla okutulunca siteyi açan bir bağlantıya çevirir.
  *  Kod # işaretinden sonra durur; bu kısım tarayıcıdan sunucuya hiç gönderilmez. */
 export function signalLink(code: string) {
-  return `${window.location.origin}/yakin#${code}`;
+  return shareLink(code);
 }
 
 /** Ham kodu ya da bağlantıyı (QR'dan, yapıştırmadan) çözer. */

@@ -1,8 +1,8 @@
 // pounfy service worker: /yakin (sunucusuz konuş) ve /m (mühürlü mesaj) internet yokken de
 // açılsın diye bu sayfaları ve gereken dosyaları önbellekte tutar. Mesaj ya da kişisel veri saklamaz.
-const CACHE = "pervay-v4"; // değişince eski önbellek silinir
+const CACHE = "pervay-v5"; // değişince eski önbellek silinir
 const OFFLINE_PAGE = "/yakin";
-const OFFLINE_PAGES = ["/yakin", "/m"];
+const OFFLINE_PAGES = ["/yakin", "/m", "/muhur"];
 const STATIC = [
   "/logo.svg",
   "/manifest.webmanifest",

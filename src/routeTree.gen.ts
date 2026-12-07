@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as KonularRouteImport } from './routes/konular'
 import { Route as MRouteImport } from './routes/m'
+import { Route as MuhurRouteImport } from './routes/muhur'
 import { Route as YakinRouteImport } from './routes/yakin'
 import { Route as KonuSlugRouteImport } from './routes/konu.$slug'
 import { Route as OdaKodRouteImport } from './routes/oda.$kod'
@@ -32,6 +33,11 @@ const KonularRoute = KonularRouteImport.update({
 const MRoute = MRouteImport.update({
   id: '/m',
   path: '/m',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MuhurRoute = MuhurRouteImport.update({
+  id: '/muhur',
+  path: '/muhur',
   getParentRoute: () => rootRouteImport,
 } as any)
 const YakinRoute = YakinRouteImport.update({
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/konular': typeof KonularRoute
   '/m': typeof MRoute
+  '/muhur': typeof MuhurRoute
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/konular': typeof KonularRoute
   '/m': typeof MRoute
+  '/muhur': typeof MuhurRoute
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/konular': typeof KonularRoute
   '/m': typeof MRoute
+  '/muhur': typeof MuhurRoute
   '/yakin': typeof YakinRoute
   '/konu/$slug': typeof KonuSlugRoute
   '/oda/$kod': typeof OdaKodRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/konular'
     | '/m'
+    | '/muhur'
     | '/yakin'
     | '/konu/$slug'
     | '/oda/$kod'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/'
     | '/konular'
     | '/m'
+    | '/muhur'
     | '/yakin'
     | '/konu/$slug'
     | '/oda/$kod'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/konular'
     | '/m'
+    | '/muhur'
     | '/yakin'
     | '/konu/$slug'
     | '/oda/$kod'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   KonularRoute: typeof KonularRoute
   MRoute: typeof MRoute
+  MuhurRoute: typeof MuhurRoute
   YakinRoute: typeof YakinRoute
   KonuSlugRoute: typeof KonuSlugRoute
   OdaKodRoute: typeof OdaKodRoute
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/m'
       fullPath: '/m'
       preLoaderRoute: typeof MRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/muhur': {
+      id: '/muhur'
+      path: '/muhur'
+      fullPath: '/muhur'
+      preLoaderRoute: typeof MuhurRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/yakin': {
@@ -219,6 +239,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   KonularRoute: KonularRoute,
   MRoute: MRoute,
+  MuhurRoute: MuhurRoute,
   YakinRoute: YakinRoute,
   KonuSlugRoute: KonuSlugRoute,
   OdaKodRoute: OdaKodRoute,

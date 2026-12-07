@@ -486,4 +486,89 @@ export const EN: Record<string, string> = {
   "Mühürlenemedi. Metni kısaltıp tekrar dene.": "Couldn't seal. Shorten the text and try again.",
   "Bu oda bilgileriyle açılmadı: ya başka bir odanın mesajı, ya parola yanlış, ya da paket yolda değiştirilmiş.":
     "It didn't open with these room details: it's for another room, the password is wrong, or the packet was changed on the way.",
+  olmadı: "that didn't work",
+  "kişilerime dön": "back to my contacts",
+  "internet olmadan, sunucu olmadan": "no internet, no server",
+  "Biriyle bir kez eşleş. Sonra yazdığın her mesaj bu cihazda, her seferinde yeni bir anahtarla mühürlenir ve kısa bir bağlantıya dönüşür. Bağlantıyı SMS, QR ya da istediğin yoldan ilet; yalnızca eşleştiğin kişi açabilir. Bu sayfa hiçbir yere veri göndermez.":
+    "Pair with someone once. After that, every message you write is sealed on this device with a fresh key each time and turned into a short link. Pass the link on by SMS, QR or any way you like; only the person you paired with can open it. This page sends no data anywhere.",
+  kişilerim: "my contacts",
+  "Henüz kimseyle eşleşmedin.": "You haven't paired with anyone yet.",
+  "{x} için güvenlik kodu": "Safety code for {x}",
+  "{x} ile eşleşmeyi sil": "Remove pairing with {x}",
+  yaz: "write",
+  "Eşleşme silinsin mi? Bu kişiden gelen mesajlar artık açılamaz.":
+    "Remove this pairing? Messages from this person can no longer be opened.",
+  "kişi ekle": "add contact",
+  "gelen bir bağlantın mı var?": "got a link?",
+  "Bağlantıyı yapıştır": "Paste the link",
+  "bağlantıyı buraya yapıştır": "paste the link here",
+  "Güvenlik kodu. İkinizin ekranında aynı olmalı. Yüz yüze QR okuttuysanız yeterlidir; bağlantıyla eşleştiyseniz kodu sesli arayarak karşılaştırın.":
+    "Safety code. It must be the same on both screens. If you scanned QR codes face to face, that's enough; if you paired by link, compare the code on a voice call.",
+  "QR kodu": "QR code",
+  "Karşı taraf seni hangi adla görsün?": "What name should the other person see for you?",
+  "adın ya da mahlasın": "your name or pen name",
+  "Eşleşme bir kez yapılır. En güvenlisi yan yanayken QR okutmaktır.":
+    "Pairing is done once. Scanning QR codes side by side is the safest way.",
+  "davet oluştur": "create invite",
+  "1. bunu karşı tarafa göster": "1. show this to the other person",
+  "Telefonunun kamerasıyla bu QR'ı okutsun ya da bağlantıyı ona gönder. Bu kod gizli değildir; ama doğru kişiye ulaştığından emin ol.":
+    "Have them scan this QR with their phone camera, or send them the link. This code isn't secret, but make sure it reaches the right person.",
+  "2. onun yanıtını aç": "2. open their reply",
+  "Onun ekranında bir yanıt QR'ı çıkacak. Onu bu cihazın kamerasıyla okut ya da yanıt bağlantısını buraya yapıştır. Davet bu cihazda 24 saat bekler; sayfayı kapatabilirsin.":
+    "A reply QR will appear on their screen. Scan it with this device's camera or paste the reply link here. The invite waits on this device for 24 hours; you can close the page.",
+  "Yanıt bağlantısı": "Reply link",
+  "yanıt bağlantısını yapıştır": "paste the reply link",
+  tamamla: "finish",
+  "{x} seninle eşleşmek istiyor": "{x} wants to pair with you",
+  "Eşleşince birbirinize mühürlü mesaj gönderebilirsiniz. Bu daveti gerçekten o kişiden aldığından emin ol.":
+    "Once paired you can send each other sealed messages. Make sure this invite really came from that person.",
+  eşleş: "pair",
+  "Davet geçersiz. Karşı taraftan yeni bir davet iste.":
+    "Invalid invite. Ask the other person for a new one.",
+  "son adım: yanıtı {x} kişisine göster": "last step: show the reply to {x}",
+  "Bu QR'ı daveti oluşturduğu cihazın kamerasıyla okutsun ya da bağlantıyı ona gönder. O açınca eşleşme tamamlanır.":
+    "Have them scan this QR with the camera of the device that created the invite, or send them the link. Pairing completes when they open it.",
+  tamam: "done",
+  "{x} ile eşleştin": "you're paired with {x}",
+  "{x} kişisine yaz": "write to {x}",
+  "Bu bağlantıyı istediğin yoldan ilet. Yalnızca eşleştiğin kişi, yalnızca bir kez açabilir. {x} tarihine kadar geçerli.":
+    "Pass this link on any way you like. Only the person you paired with can open it, and only once. Valid until {x}.",
+  "açılıyor…": "opening…",
+  "Bu cihazda kilit kurulu. Mesajı açmak için Face ID ya da parmak izinle onayla.":
+    "This device has a lock. Confirm with Face ID or your fingerprint to open the message.",
+  "{x} kişisinden gelen bu mesajın süresi {y} tarihinde doldu; gösterilmiyor.":
+    "This message from {x} expired on {y}; it isn't shown.",
+  "Eşleştiğin cihazdan geldi ve yolda değiştirilmedi. Bu mesaj saklanmaz: sayfayı kapatınca bir daha açılamaz.":
+    "It came from the device you paired with and wasn't changed on the way. This message isn't stored: once you close the page it can't be opened again.",
+  yanıtla: "reply",
+  "bu mesaj zaten açıldı": "this message was already opened",
+  açılamadı: "couldn't open",
+  "Bu bağlantı bu cihazda {x} tarihinde açıldı. Her mühürlü mesaj yalnızca bir kez açılır.":
+    "This link was opened on this device on {x}. Each sealed message opens only once.",
+  "Bu mesaj bu cihazda eşleştiğin birinden gelmiyor, yolda değiştirilmiş ya da daha önce açılmış. Eşleşmeyi yaptığın cihazda ve tarayıcıda açmayı dene.":
+    "This message isn't from someone you paired with on this device, was changed on the way, or was already opened. Try opening it on the device and browser where you paired.",
+  "Bu bağlantı tanınmadı: eksik ya da bozuk olabilir.":
+    "This link wasn't recognised: it may be incomplete or broken.",
+  "Bu yanıt bu cihazdaki bir davete uymuyor. Yanıtı, daveti oluşturduğun cihazda ve tarayıcıda aç. Davetler 24 saat geçerlidir.":
+    "This reply doesn't match an invite on this device. Open it on the device and browser where you created the invite. Invites are valid for 24 hours.",
+  "Mühürlü mesaj": "Sealed message",
+  "Bir kez eşleş; şifreli mesajı SMS, QR ya da istediğin yoldan ilet. Sunucu gerekmez.":
+    "Pair once; pass the encrypted message on by SMS, QR or any way you like. No server needed.",
+  "Bu sayfa diskteki dosyadan açıldı; bu yüzden bağlantı yerine kod veriliyor. Karşı taraf kodu kendi sayfasındaki kutuya yapıştırır.":
+    "This page was opened from a file on disk, so you get a code instead of a link. The other person pastes the code into the box on their own page.",
+  "kodu kopyala": "copy code",
+  "sunucu yok · hesap yok · bu sayfa hiçbir yere veri göndermez":
+    "no server · no account · this page sends no data anywhere",
+  "açık kaynak (AGPL) · bağımsız güvenlik denetiminden geçmedi":
+    "open source (AGPL) · not independently security-audited",
+  araçlar: "tools",
+  "İnternet yokken de konuş": "Talk even without internet",
+  "İki küçük araç. Sunucu yok, hesap yok, kurulum yok. Sayfa bir kez açıldıktan sonra internetsiz çalışır ve hiçbir yere veri göndermez.":
+    "Two small tools. No server, no account, no install. Once the page has been opened it works offline and sends no data anywhere.",
+  Yakın: "Nearby",
+  "Yan yanaysanız QR okutun; mesaj, dosya ve ses doğrudan cihazdan cihaza gitsin.":
+    "If you're side by side, scan a QR; messages, files and voice go directly from device to device.",
+  Mühür: "Seal",
+  "Bu araçlar bir hizmet değildir: kimsenin mesajını taşımaz ya da saklamaz. Şifreleme cihazında yapılır; iletimi sen seçersin.":
+    "These tools are not a service: they carry or store no one's messages. Encryption happens on your device; you choose how to deliver.",
 };

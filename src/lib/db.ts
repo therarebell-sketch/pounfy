@@ -3,6 +3,9 @@ import { queryOptions } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { tr } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
+import { cleanName } from "./ad";
+
+export { cleanName, toneStyle, validName } from "./ad";
 
 // Konu ve oda tabloları otomatik üretilen tiplerde yok; bu yüzden tipsiz istemci kullanılıyor.
 export const db = supabase as unknown as SupabaseClient;
@@ -142,24 +145,6 @@ export function randomRoomCode() {
   return `${renkler[n[0]! % renkler.length]}-${seyler[n[1]! % seyler.length]}-${(n[2]! % 90) + 10}`;
 }
 
-// Her konuşmacının balon tonu: kurucudan (siyah) açığa doğru, aralarında 3 basamak fark.
-// 6 tondan sonra tonlar tekrar eder ama balon çerçeveli olur.
-const TONES = ["#111111", "#404040", "#6b6b6b", "#969696", "#c2c2c2", "#ededed"];
-export function toneStyle(tone: number) {
-  const i = ((tone % TONES.length) + TONES.length) % TONES.length;
-  const bg = TONES[i]!;
-  const ring = tone >= TONES.length;
-  const shadows = [
-    i === TONES.length - 1 ? "inset 0 0 0 1px #d0d0d0" : "",
-    ring ? "0 0 0 2px #ffffff, 0 0 0 3.5px #111111" : "",
-  ].filter(Boolean);
-  return {
-    backgroundColor: bg,
-    color: i < 3 ? "#ffffff" : "#111111",
-    boxShadow: shadows.join(", ") || undefined,
-  };
-}
-
 // Oda parolası adres çubuğuna ya da tarayıcı deposuna yazılmaz; yalnızca bu sekmenin belleğinde durur.
 const roomPasswords = new Map<string, string>();
 export const rememberRoomPassword = (code: string, password: string) =>
@@ -169,9 +154,6 @@ export const forgetRoomPassword = (code: string) => roomPasswords.delete(code);
 
 // Mahlas zorunlu: 2–24 karakter. O da yalnızca bu sekmenin belleğinde durur.
 const roomNames = new Map<string, string>();
-export const cleanName = (name: string) => name.replace(/\s+/g, " ").trim();
-export const validName = (name: string) =>
-  cleanName(name).length >= 2 && cleanName(name).length <= 24;
 export const rememberRoomName = (code: string, name: string) =>
   roomNames.set(code, cleanName(name));
 export const roomName = (code: string) => roomNames.get(code);
