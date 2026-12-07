@@ -12,12 +12,12 @@ araçları isteyen kendi cihazında ya da kendi sunucusunda çalıştırır.
 
 ## Araçlar
 
-| Araç | Ne yapar | Sunucu |
-| --- | --- | --- |
-| **Yakın** | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup. | Gerekmez |
-| **Mühür** | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır. | Gerekmez |
-| **Gizli oda** | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez. | Gerekir |
-| **Çalışma alanı** | Kalıcı şifreli kanallar ve görev takibi. | Gerekir |
+| Araç              | Ne yapar                                                                                                                                                    | Sunucu   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **Yakın**         | Yan yanaki cihazlar QR okutarak internetsiz, doğrudan konuşur: mesaj, dosya, sesli not, grup.                                                               | Gerekmez |
+| **Mühür**         | İki kişi bir kez eşleşir; sonra her mesaj cihazda yeni bir anahtarla şifrelenip kısa bir bağlantıya dönüşür. Bağlantı SMS, QR, e-posta ya da elden taşınır. | Gerekmez |
+| **Gizli oda**     | Kod ve parolayla açılan geçici, şifreli sohbet odası; sunucu içeriği göremez.                                                                               | Gerekir  |
+| **Çalışma alanı** | Kalıcı şifreli kanallar ve görev takibi.                                                                                                                    | Gerekir  |
 
 Emek **Yakın** ve **Mühür**'e veriliyor. Gizli oda ve çalışma alanı çalışır durumda ama
 "olduğu gibi" duruyor; kendi sunucusuna kurmak isteyenler için.
@@ -77,7 +77,7 @@ python3 sunucusuz/dene-yakin.py           # tarayıcıda uçtan uca (Yakın)
 
 ## Katkı ve inceleme
 
-En çok ihtiyaç duyulan şey şifreleme kodunun incelenmesi. `src/lib/mandal.ts` yaklaşık 400
+En çok ihtiyaç duyulan şey şifreleme kodunun incelenmesi. `src/lib/mandal.ts` yaklaşık 470
 satırdır. Güvenlik açığı bildirmek için: [docs/TEHDIT-MODELI.md](docs/TEHDIT-MODELI.md#açık-bildirme).
 
 ## Lisans ve sorumluluk
@@ -89,8 +89,8 @@ kurallarına karşı sorumlusudur. Bu yazılımı kimseye zarar vermek için kul
 ---
 
 **English, briefly.** pounfy is a set of open-source (AGPL) encrypted communication tools that
-work without internet and without a server. *Nearby* connects devices on the same Wi-Fi/hotspot
-directly over WebRTC using QR codes. *Seal* pairs two people once, then turns each message into
+work without internet and without a server. _Nearby_ connects devices on the same Wi-Fi/hotspot
+directly over WebRTC using QR codes. _Seal_ pairs two people once, then turns each message into
 a short link encrypted with a fresh key (Signal's public Double Ratchet recipe on WebCrypto);
 you carry the link by SMS, QR, email or paper. Build with `npm run sunucusuz` (static folder)
 or `npm run sunucusuz:tek` (single HTML file). **Experimental and not independently audited** —

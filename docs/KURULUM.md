@@ -5,10 +5,10 @@ kurduğu şeyin işleteni ve sorumlusudur (bkz. [Sorumluluk](#sorumluluk)).
 
 İki ayrı parça vardır. Çoğu kişinin yalnızca birincisine ihtiyacı olur.
 
-| Parça | İçinde ne var | Sunucu | Veritabanı |
-| --- | --- | --- | --- |
-| **A. Sunucusuz araçlar** | Yakın, Mühür | Hayır | Hayır |
-| **B. Sunucu isteyen araçlar** | Gizli oda, çalışma alanı | Evet | Evet (Supabase / PostgreSQL) |
+| Parça                         | İçinde ne var            | Sunucu | Veritabanı                   |
+| ----------------------------- | ------------------------ | ------ | ---------------------------- |
+| **A. Sunucusuz araçlar**      | Yakın, Mühür             | Hayır  | Hayır                        |
+| **B. Sunucu isteyen araçlar** | Gizli oda, çalışma alanı | Evet   | Evet (Supabase / PostgreSQL) |
 
 Gerekenler: [Node.js](https://nodejs.org) 20 ya da üstü ve bu deponun bir kopyası.
 
