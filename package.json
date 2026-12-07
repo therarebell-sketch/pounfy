@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sunucusuz": "vite build -c sunucusuz/vite.config.ts",
-    "sunucusuz:tek": "POUNFY_TEK=1 vite build -c sunucusuz/vite.config.ts && node sunucusuz/tek-dosya.mjs"
+    "sunucusuz:tek": "POUNFY_TEK=1 vite build -c sunucusuz/vite.config.ts && node sunucusuz/tek-dosya.mjs",
+    "kurulum:sql": "node docs/kurulum-sql.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
